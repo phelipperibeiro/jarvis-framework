@@ -278,6 +278,7 @@ export const OBSOLETE_PATHS = Object.freeze([
   // QA_SPECIALIZATIONS sai pelo passo de itens órfãos do upgrade, com confirmação. No Kiro, a cópia em steering/.
   "skills/eng-qa-planner",
   "steering/skills/skill-eng-qa-planner.md",
+  "steering/skill-eng-qa-planner.md", // cópia antiga, da raiz de steering/, que upgrades antigos deixaram
 ]);
 
 /**

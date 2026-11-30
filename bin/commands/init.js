@@ -886,7 +886,7 @@ async function runUpgrade(cwd, flags) {
   }
 
   // 3.1b Itens de *_SPECIALIZATIONS sem skill instalado (#219), com o ENV.md já gravado e depois do
-  // sync. O órfão vem de pasta que o sync tirou (OBSOLETE_PATHS, como o eng-qa-planner) ou que foi
+  // sync. O órfão vem de pasta que o sync tirou (OBSOLETE_PATHS, como um skill fundido numa base) ou que foi
   // apagada à mão: o fluxo de obsoletos acima nunca remove um skill registrado. Exceção declarada à
   // regra "o upgrade só acrescenta chaves": o item sai da lista só com `s` no terminal, numa pergunta
   // só para todos (decisão da #219; item a item, só pelo 8.6 do /jarvis-init upgrade na IDE); com
@@ -896,7 +896,7 @@ async function runUpgrade(cwd, flags) {
     ideSkillsDir,
   });
   let orphansRemoved = [];
-  let orphanErrors = [];
+  const orphanErrors = [];
   if (orphans.length > 0) {
     logger.info(`${YELLOW}🧹 Itens de *_SPECIALIZATIONS sem skill instalado:${NC}`);
     for (const o of orphans) {
@@ -921,6 +921,10 @@ async function runUpgrade(cwd, flags) {
       }
     } else if (asked) {
       logger.info(`${DIM}  Nada alterado. Edite ${keys} no ENV.md se quiser.${NC}`);
+    } else if (flags.yes) {
+      logger.info(
+        `${DIM}  Nada alterado. Edite ${keys} no ENV.md ou rode o upgrade num terminal, sem --yes.${NC}`
+      );
     } else {
       logger.info(
         `${DIM}  Nada alterado. Edite ${keys} no ENV.md ou rode o upgrade num terminal.${NC}`

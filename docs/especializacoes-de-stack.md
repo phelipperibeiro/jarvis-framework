@@ -54,7 +54,7 @@ O criador:
 6. **mostra tudo para você revisar**: confirmar, ajustar ou cancelar. **Nada é gravado antes da sua confirmação**;
 7. grava `eng-backend-golang` em `$IDE/skills/` e acrescenta o nome ao **final** da lista, sem duplicar nem mexer nos outros itens.
 
-Se a pasta já existir ou se o item já estiver na lista, ele pergunta antes de sobrescrever. Se a pasta veio de uma versão antiga do framework (uma especialização que saiu do core na #219), ela é sua: o framework não a atualiza mais, e ele sugere registrá-la, criar com outro nome ou sobrescrever.
+Se a pasta já existir ou se o item já estiver na lista, ele pergunta antes de sobrescrever. Se a pasta veio de uma versão antiga do framework (uma especialização que ele não traz mais), ela é sua: o framework não a atualiza mais, e ele sugere registrá-la, criar com outro nome ou sobrescrever.
 
 ### Opção 3: registrar um skill que já existe
 

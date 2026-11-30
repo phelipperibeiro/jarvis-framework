@@ -47,9 +47,6 @@ skills/
 ├── eng-qa/               # Base neutra de QA (estratégia, design de casos, automação, não funcionais, gestão de defeitos); especializações em QA_SPECIALIZATIONS se somam a ela
 │   ├── SKILL.md
 │   └── references/
-│   ├── SKILL.md
-│   └── references/
-│   └── SKILL.md
 ├── eng-platform/         # Base neutra de platform/infra (+ especializações em PLATFORM_SPECIALIZATIONS)
 │   ├── SKILL.md
 │   └── references/
@@ -67,7 +64,6 @@ skills/
 ├── jarvis-init/         # Inicializacao do framework (/jarvis-init), com o passo opcional de adicionar as stacks
 │   ├── SKILL.md
 │   └── assets/
-│   └── SKILL.md
 ├── jarvis-report-issue/         # Reportar bug no próprio Jarvis (JARVIS_PROJECT)
 │   └── SKILL.md
 ├── jarvis-fork/                 # Fork guiado de um artefato do core para o overlay da empresa (COMPANY_PROFILE; CLI jarvis fork)

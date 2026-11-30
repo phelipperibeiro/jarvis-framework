@@ -692,4 +692,3 @@ test("removeSpecializationItems com chave duplicada: tira o item de todas as lin
   assert.equal(r.text, "BACKEND_SPECIALIZATIONS=a\nBACKEND_SPECIALIZATIONS=b\n");
   assert.deepEqual(r.removed, [{ key: "BACKEND_SPECIALIZATIONS", item: "x" }]);
 });
-

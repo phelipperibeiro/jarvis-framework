@@ -392,6 +392,7 @@ test("syncAssets: instalação antiga é limpa (claude, windsurf e kiro) pelo OB
       "steering/skills/skill-product-specs.md", // skills sem chamador (#244)
       "steering/skills/skill-product-specs-update.md",
       "steering/skills/skill-eng-qa-planner.md", // fundido no eng-qa, tema 16 (#219)
+      "steering/skill-eng-qa-planner.md", // cópia antiga da raiz de steering/ (#219)
       // cluster QA fora do ciclo removido (#241)
       "steering/eng.qa-refinement-entry.md",
       "steering/eng.qa-release-signoff.md",

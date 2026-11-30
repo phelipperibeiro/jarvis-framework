@@ -24,9 +24,10 @@ A especialização **soma-se** à skill base da área (`eng-backend` ou `eng-fro
 
 > **Por que só backend e frontend**: essas duas áreas têm universo de stack **aberto** — qualquer
 > linguagem ou framework novo pode aparecer num projeto, então faz sentido ler o código e gerar
-> uma especialização sob demanda. QA, data, automation e platform têm um **conjunto fixo** de
-> especializações pré-construídas pelo framework (sem `metadata.stack`); registrar uma delas é
-> só listar e marcar no `ENV.md` — não há o que detectar por código nem gerar. Ver
+> uma especialização sob demanda. QA, data, automation e platform não têm especialização no
+> framework (ele traz só as bases): a especialização dessas áreas é do projeto (sem
+> `metadata.stack`), e registrá-la é só listar e marcar no `ENV.md` — não há o que detectar por
+> código nem gerar. Ver
 > `$IDE/skills/jarvis-list-specializations/SKILL.md` para listar/registrar as especializações
 > dessas 4 áreas, e o passo 9 do `/jarvis-init` para o mesmo fluxo durante o onboarding.
 
