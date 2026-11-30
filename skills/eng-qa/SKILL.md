@@ -4,9 +4,9 @@ description: >
   Base de qualidade e testes, neutra de stack e ferramenta: estratégia e planejamento, design
   de casos, testes manuais/exploratórios, automação, API/integração/contrato,
   interface/compatibilidade/mobile, performance, confiabilidade, segurança, acessibilidade,
-  dados de teste, gestão de defeitos e arquitetura de QA; + QA_SPECIALIZATIONS (ex:
-  eng-qa-planner). Trigger: estratégia de testes, lacunas de cobertura, casos de teste, o que
-  automatizar ou qualidade de software em geral.
+  dados de teste, gestão de defeitos, arquitetura de QA e análise de cobertura da branch; +
+  QA_SPECIALIZATIONS. Trigger: estratégia de testes, lacunas de cobertura da branch antes do PR,
+  casos de teste, o que automatizar ou qualidade de software em geral.
 allowed-tools: Read Write Edit Glob Grep Bash
 metadata:
   author: jarvis-team
@@ -31,7 +31,7 @@ Garantir que o software tenha a cobertura de testes e a qualidade adequadas ao r
 ## Recursos
 
 - **ENV**: `$IDE/ENV.md` (variáveis de ambiente e configurações do projeto)
-- **Base universal**: os 15 temas em [references/](references/), carregados sob demanda
+- **Base universal**: os 16 temas em [references/](references/), carregados sob demanda
 - **Funções × skills**: [references/especializacoes.md](references/especializacoes.md) — peso por função (Test Automation, Manual, Performance, Quality Engineering etc.)
 - **Saída**: planos de teste, casos de teste e relatórios de gap no repositório atual
 
@@ -59,7 +59,7 @@ Use este skill quando:
 - Definir arquitetura de qualidade (testabilidade, quality gates, shift-left/shift-right)
 
 **NÃO usar quando:**
-- A tarefa é só escrever um teste específico numa ferramenta já decidida (ver a especialização registrada, ex: `eng-qa-planner`)
+- A tarefa é só escrever um teste específico numa ferramenta já decidida (ver a especialização registrada em `QA_SPECIALIZATIONS`, se houver)
 - Não há nenhuma decisão de qualidade ou cobertura envolvida
 
 ---
@@ -176,12 +176,13 @@ Carregue **só o tema necessário** para a tarefa, em vez de todos de uma vez.
 | 13 | [Testes de dados](references/13-dados-testes.md) | Importante | Validar reconciliação, pipelines ou migração de dados |
 | 14 | [Gestão de testes e de defeitos](references/14-gestao-testes-defeitos.md) | Fundamental | Estruturar rastreabilidade, métricas ou ciclo do defeito |
 | 15 | [Arquitetura de QA e qualidade contínua](references/15-arquitetura-qa.md) | Importante | Definir testabilidade, quality gates ou shift-right |
+| 16 | [Análise de cobertura da branch](references/16-cobertura-da-branch.md) | Importante | Avaliar as lacunas de testes do diff da branch antes do PR e gerar o plano priorizado |
 
 ---
 
 ## Funções e Peso por Área
 
-QA reúne várias funções (Test Automation, Manual Testing, Performance, Security Testing, Quality Engineering etc.) que partem da mesma base, mas pesam os 15 temas de forma diferente. Ver [references/especializacoes.md](references/especializacoes.md) para o núcleo (●) e o apoio (○) esperado de cada função.
+QA reúne várias funções (Test Automation, Manual Testing, Performance, Security Testing, Quality Engineering etc.) que partem da mesma base, mas pesam os 16 temas de forma diferente. Ver [references/especializacoes.md](references/especializacoes.md) para o núcleo (●) e o apoio (○) esperado de cada função.
 
 ---
 
@@ -251,7 +252,7 @@ Framework/ferramenta do projeto: {identificados no código}
 
 Risco priorizado: {áreas críticas identificadas}
 Gaps de cobertura: {encontrados / nenhum}
-Especialização recomendada: {ex: eng-qa-planner / nenhuma}
+Especialização recomendada: {a registrada em QA_SPECIALIZATIONS / nenhuma}
 
 Próximo passo: {implementar os testes / rodar a especialização registrada}
 ```
@@ -274,5 +275,5 @@ Não invente convenções nem comandos específicos da ferramenta: siga o códig
 
 ## Recursos Adicionais
 
-- **Base universal**: os 15 temas em [references/](references/)
+- **Base universal**: os 16 temas em [references/](references/)
 - **Funções × skills**: [references/especializacoes.md](references/especializacoes.md)
