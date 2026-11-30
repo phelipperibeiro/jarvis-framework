@@ -132,7 +132,7 @@ COMPANY_PROFILE=stark-industries
 # Especializações por área
 # =============================================================================
 # Skills especializados que o Jarvis carrega junto com o skill base de cada área.
-# Lista de nomes de skill separados por vírgula. Ex: eng-backend-golang,eng-backend-nestjs
+# Lista de nomes de skill separados por vírgula. Ex: eng-backend-golang,eng-backend-laravel
 # Vazio = só o skill base de cada área (eng-backend, eng-frontend, eng-qa,
 # eng-data, eng-automation, eng-platform). Toda variável precisa EXISTIR,
 # mesmo vazia — ver rules/engineering/eng.specializations-rules.md. O framework traz só as

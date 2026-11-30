@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Fazer todo comando `eng.*` carregar o **skill base** da área mais as **especializações** que o projeto registrou no `ENV.md`, e avisar a pessoa quando algo falta.
+Fazer todo comando `eng.*` carregar o **skill base** da área mais as **especializações** que o projeto registrou no `ENV.md`, e avisar a pessoa quando algo falta. O framework traz só as bases: toda especialização é do projeto (`jarvis-create-specialization`).
 
 ## Escopo
 
@@ -46,13 +46,13 @@ Vale para qualquer comando `eng.*` e seus agentes, ao iniciar um trabalho que se
 
 ### Formato da lista
 
-- Itens **separados por vírgula**: `eng-backend-golang,eng-backend-nestjs`.
+- Itens **separados por vírgula**: `eng-backend-golang,eng-backend-laravel`.
 - **Leia** com ou sem colchetes, espaços e aspas (`a,b`, `[a,b]`, `[ a , b ]`, `["a","b"]`).
 - Ao **gravar**, escreva sempre separado por vírgula, sem colchetes.
 
 ### Proibido
 
-- Criar ou alterar a variável por conta própria.
+- Criar ou alterar a variável por conta própria (exceção: o upgrade tira o item sem skill instalado só com confirmação, #219).
 - Seguir só com o skill base quando a variável está **ausente**.
 - Carregar skills que não estão na lista.
 - Aceitar item com caminho (`/`, `..`) ou fora do padrão de nome.

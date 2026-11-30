@@ -47,10 +47,8 @@ skills/
 ├── eng-qa/               # Base neutra de QA (estratégia, design de casos, automação, não funcionais, gestão de defeitos); especializações em QA_SPECIALIZATIONS se somam a ela
 │   ├── SKILL.md
 │   └── references/
-├── eng-backend-nestjs/           # Framework NestJS: módulos, DI, guards, interceptors, pipes, Passport/JWT
 │   ├── SKILL.md
 │   └── references/
-├── eng-backend-microservices-trace/ # Rastreamento de bugs entre serviços (HTTP + AMQP); especialização de backend
 │   └── SKILL.md
 ├── eng-platform/         # Base neutra de platform/infra (+ especializações em PLATFORM_SPECIALIZATIONS)
 │   ├── SKILL.md
@@ -69,7 +67,6 @@ skills/
 ├── jarvis-init/         # Inicializacao do framework (/jarvis-init), com o passo opcional de adicionar as stacks
 │   ├── SKILL.md
 │   └── assets/
-├── eng-qa-planner/           # Planejamento de testes e análise de gaps de cobertura (especialização de qa: registrar em QA_SPECIALIZATIONS)
 │   └── SKILL.md
 ├── jarvis-report-issue/         # Reportar bug no próprio Jarvis (JARVIS_PROJECT)
 │   └── SKILL.md
@@ -155,10 +152,10 @@ O nome tem a forma `<prefixo>-<área>-<nome>`; **só os dois primeiros segmentos
 
 | Tipo | Padrão | Exemplos |
 |------|--------|----------|
-| Engenharia por área | `eng-<área>-<nome>` | `eng-qa-planner` |
+| Engenharia por área | `eng-<área>-<nome>` | `eng-global-investigation` |
 | Skill base de backend/frontend | `eng-backend`, `eng-frontend` | — |
 | Skill base de outra área | `eng-<área>` | `eng-platform`, `eng-qa`, `eng-ai`, `eng-data` |
-| Especialização de stack | `eng-<backend\|frontend>-<stack>` | `eng-backend-nestjs` |
+| Especialização de stack (do projeto) | `eng-<backend\|frontend>-<stack>` | `eng-backend-golang` |
 | Engenharia global | `eng-global-<nome>` | `eng-global-pr`, `eng-global-docs-write` |
 | Produto | `product-<nome>` | — |
 | Transversal do framework | `jarvis-<nome>` (`area: global`) | `jarvis-init`, `jarvis-docs-central` |
@@ -167,7 +164,8 @@ O nome tem a forma `<prefixo>-<área>-<nome>`; **só os dois primeiros segmentos
 
 - **Base com especializações wireadas:** `area: backend`, `frontend`, `qa`, `data`, `automation` ou `platform`, **sem** `stack`. É sempre carregado pela regra `eng.specializations-rules.md`, que também carrega as especializações registradas em `BACKEND_SPECIALIZATIONS`, `FRONTEND_SPECIALIZATIONS`, `QA_SPECIALIZATIONS`, `DATA_SPECIALIZATIONS`, `AUTOMATION_SPECIALIZATIONS` ou `PLATFORM_SPECIALIZATIONS`.
 - **Especialização de backend/frontend:** `area: backend` ou `frontend`, **com** `metadata.stack` (o sufixo do nome). Só é carregada quando o projeto a registra em `BACKEND_SPECIALIZATIONS` ou `FRONTEND_SPECIALIZATIONS` no `ENV.md`.
-- **Especialização de qa/data/automation/platform:** `area` correspondente, **sem** `metadata.stack` (o campo é só pra backend/frontend). Só é carregada quando o projeto a registra na variável da área no `ENV.md` (ex: `eng-qa-planner` em `QA_SPECIALIZATIONS`; uma skill de Terraform/Kubernetes/provedor em `PLATFORM_SPECIALIZATIONS`).
+- **Especialização de qa/data/automation/platform:** `area` correspondente, **sem** `metadata.stack` (o campo é só pra backend/frontend). Só é carregada quando o projeto a registra na variável da área no `ENV.md` (ex: uma skill de Playwright em `QA_SPECIALIZATIONS`; uma skill de Terraform/Kubernetes/provedor em `PLATFORM_SPECIALIZATIONS`).
+- **O core só tem bases e skills globais (#219):** especialização, de qualquer área, é sempre do projeto (`jarvis-create-specialization`), nunca do framework. O teste `o core não tem especialização` (`test/framework-refs.test.js`) trava a regra.
 - A área `ai` ainda não tem lista (sem `AI_SPECIALIZATIONS` até que apareça necessidade real).
 
 ---
@@ -230,7 +228,7 @@ Skills são invocados de formas diferentes dependendo da IDE:
 | `/warm-up` | `jarvis-docs-central` (só o recorte escolhido), `context7` (se o MCP estiver disponível) |
 | `eng.start` | `jarvis-docs-central` (funcionalidades implementadas; PRD/ARD vêm de `$JARVIS_DOCS`) |
 | `/eng.work` (oferta de documentação, Fase 6.2) | `eng-global-docs-write` (aciona `jarvis-docs-index` quando há índice) |
-| `/eng.pre-pr` | `eng-qa-planner`, `eng-global-docs-write`, `jarvis-docs-central` (detectar docs) |
+| `/eng.pre-pr` | `eng-qa` (tema 16), `eng-global-docs-write`, `jarvis-docs-central` (detectar docs) |
 | `/eng.pr` | `eng-global-pr` |
 | `/eng.debug` (investigar um bug ou varrer um escopo) | `eng-global-investigation` |
 | `/eng.build-tech-spec` (Delivery Spec ou Reference Spec) | `eng-global-tech-spec` |
@@ -247,15 +245,14 @@ Skills são invocados de formas diferentes dependendo da IDE:
 | Componentes, UI, estado, estilos, performance, acessibilidade, design system/tokens, micro frontend | `eng-frontend` (base) + `FRONTEND_SPECIALIZATIONS` |
 | Sistemas, redes, cloud, IaC, contêineres, CI/CD, observabilidade, SRE, segurança de infra, FinOps | `eng-platform` (base) + `PLATFORM_SPECIALIZATIONS` |
 | Estratégia de testes, design de casos, cobertura, automação, não funcionais, gestão de defeitos | `eng-qa` (base) + `QA_SPECIALIZATIONS` |
-| Planejamento de testes e análise de gaps de cobertura da branch atual | `eng-qa-planner` (especialização de qa: registrar em `QA_SPECIALIZATIONS`) |
+| Planejamento de testes e análise de gaps de cobertura da branch atual | `eng-qa` (tema 16, `references/16-cobertura-da-branch.md`) |
 | Revisão de PR frontend (tipagem, a11y, tokens, itens da stack) | `eng.frontend-review` |
 | Auditoria de performance frontend (Core Web Vitals, pacote entregue) | `eng.frontend-perf-audit` |
-| Módulos NestJS, DI, guards, interceptors, pipes, Passport/JWT | `eng-backend-nestjs` (especialização de backend) |
 | RPA, web scraping, Puppeteer, extração de dados, parsing, ETL | `eng-automation` (base) + `AUTOMATION_SPECIALIZATIONS` |
 | Criar robô RPA novo ou manter existente (new|update + card) | `eng.rpa.robot` (workflow) |
 | Pipelines ETL/ELT, modelagem, qualidade, BI/dashboards, governança, onboarding de fonte, orquestração | `eng-data` (base) + `DATA_SPECIALIZATIONS` |
 | Documentação central (GitHub/GitLab) | `jarvis-docs-central` |
-| Bug cross-service (HTTP + AMQP) | `eng-backend-microservices-trace` |
+| Bug cross-service (HTTP + AMQP) | `eng-global-investigation` (`references/fronteiras-entre-componentes.md`) com a base `eng-backend` |
 
 ---
 
@@ -264,7 +261,7 @@ Skills são invocados de formas diferentes dependendo da IDE:
 Não há um gerador de skills: a criação é manual.
 
 1. Escolher a **área** e o nome no padrão `<prefixo>-<área>-<nome>` (ver "Áreas e nomes")
-2. Criar a pasta `skills/{nome}/` com um `SKILL.md`, usando como modelo um skill existente de porte parecido (por exemplo, `eng-qa-planner` para um skill de fluxo, `eng-backend-nestjs` para uma especialização)
+2. Criar a pasta `skills/{nome}/` com um `SKILL.md`, usando como modelo um skill existente de porte parecido (por exemplo, `eng-global-investigation` para um skill de fluxo; uma especialização não entra no framework: é do projeto, criada com o `jarvis-create-specialization`)
 3. Preencher o frontmatter ("Frontmatter Obrigatorio"), **inclusive `metadata.area`** (e `metadata.stack` se for especialização), e as "Secoes Obrigatorias de um SKILL.md", incluindo a tabela `Skills invocados durante a execução do skill`
 4. Validar estrutura: `name` igual ao nome da pasta e área reconhecida
 5. Registrar o skill na árvore da seção **Estrutura** deste arquivo e, se houver comando associado, na tabela "Mapeamento Comando → Skill"
@@ -306,7 +303,7 @@ Link para docs existentes?         → references/
 
 ### Skill grande com temas separaveis: roteador + references/
 
-O corpo do `SKILL.md` e carregado inteiro ao invocar a skill. Quando a skill tem **3 ou mais temas que se usam isoladamente** (por exemplo guards, testes, troubleshooting), mantenha no `SKILL.md` so o que vale sempre (objetivo, quando usar, padroes criticos, arvore de decisao, regras, checklist, a tabela de skills invocados) e uma tabela "Referencias" (Tema | Quando ler | Arquivo); cada tema vai para `references/{n}-{tema}.md`. Modelo: `skills/eng-backend/`. Ja seguem o modelo: `eng-backend-nestjs`, `eng-global-arch-c4`, `eng-automation`, `eng-platform`, `eng-qa`, `eng-ai`, `eng-data` e `eng-frontend`.
+O corpo do `SKILL.md` e carregado inteiro ao invocar a skill. Quando a skill tem **3 ou mais temas que se usam isoladamente** (por exemplo guards, testes, troubleshooting), mantenha no `SKILL.md` so o que vale sempre (objetivo, quando usar, padroes criticos, arvore de decisao, regras, checklist, a tabela de skills invocados) e uma tabela "Referencias" (Tema | Quando ler | Arquivo); cada tema vai para `references/{n}-{tema}.md`. Modelo: `skills/eng-backend/`. Ja seguem o modelo: `eng-global-arch-c4`, `eng-automation`, `eng-platform`, `eng-qa`, `eng-ai`, `eng-data` e `eng-frontend`.
 
 Nao converta procedimento sequencial (passo 1, 2, 3 que se le de ponta a ponta) nem skill pequena (menos de ~8 KB): nao ha tema para pular, so mais arquivos para ler.
 

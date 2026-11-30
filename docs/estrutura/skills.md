@@ -14,11 +14,11 @@ skills/
 ├── jarvis-init/              # onboarding + ENV.md
 ├── jarvis-context-detect/     # perfil da tarefa (tipo, rigor, autonomia e o tom pela senioridade da área)
 ├── jarvis-docs-central/              # sync/publish docs centrais
-├── eng-backend/, eng-frontend/, eng-backend-nestjs/, …
+├── eng-backend/, eng-frontend/, eng-qa/, … (só bases: especialização é do projeto)
 ├── eng-global-pr/, eng-global-docs-write/, eng-global-task-comment/, eng-global-branch/
 ├── eng-global-investigation/   # método de investigação de bugs (usado pelo /eng.debug)
 ├── eng-global-tech-spec/       # método do /eng.build-tech-spec (Delivery Spec e Reference Spec)
-├── eng-qa/, eng-qa-planner/    # base de QA + especializações em QA_SPECIALIZATIONS
+├── eng-qa/                     # base de QA (tema 16: cobertura da branch) + especializações do projeto em QA_SPECIALIZATIONS
 ├── eng-data/                   # base de dados (+ especializações em DATA_SPECIALIZATIONS)
 ├── eng-platform/               # base de platform/infra (+ segurança) em PLATFORM_SPECIALIZATIONS
 ├── eng-automation/             # base de automação/RPA, usada pelo /eng.rpa.robot (+ especializações em AUTOMATION_SPECIALIZATIONS)

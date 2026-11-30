@@ -61,20 +61,20 @@ Se a pasta já existir, se o item já estiver na lista ou se o nome coincidir co
 Veja o que há com `/jarvis-list-specializations` e acrescente o nome à lista da área no `ENV.md`:
 
 ```
-BACKEND_SPECIALIZATIONS=eng-backend-nestjs,eng-backend-golang
+BACKEND_SPECIALIZATIONS=eng-backend-golang,eng-backend-laravel
 ```
 
 Formato: separado por vírgula (a leitura aceita colchetes e aspas, mas o framework grava sempre com vírgula). Cada item é um nome de skill em minúsculas, números e hífen.
 
-## Especializações que já vêm no framework
+## O framework traz só as bases
 
-Os skills de apoio abaixo viram especializações quando você os registra: `eng-backend-nestjs` e `eng-backend-microservices-trace`.
+Nenhuma especialização vem com o framework: toda especialização é do projeto, criada com o `/jarvis-create-specialization` e registrada na lista da área. Um nome da lista sem skill instalado aparece no `jarvis init --upgrade`, que o tira da lista só com a sua confirmação.
 
 ## Nomes e áreas dos skills
 
 | Tipo | Padrão | Exemplos |
 |------|--------|----------|
-| Engenharia por área | `eng-<área>-<nome>` | `eng-qa-planner` |
+| Engenharia por área | `eng-<área>-<nome>` | `eng-qa` (base) |
 | Especialização | `eng-<backend\|frontend>-<stack>` | `eng-backend-golang` |
 | Engenharia global | `eng-global-<nome>` | `eng-global-pr`, `eng-global-branch` |
 | Produto | `product-<nome>` | — |

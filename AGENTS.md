@@ -22,9 +22,9 @@ jarvis-framework/
 │   ├── engineering/              # 13 + frontend/ (3)
 │   ├── product/                  # 9 (prod.spec.*)
 │   └── warm-up.md, taxonomy.md
-├── skills/                       # 26 skills, todos com metadata.area:
+├── skills/                       # 23 skills, todos com metadata.area:
 │                                 # bases: eng-backend, eng-frontend, eng-qa, eng-data, eng-automation,
-│                                 #   eng-platform, eng-ai (+ especializações: eng-backend-*, eng-qa-planner)
+│                                 #   eng-platform, eng-ai (especializações são do projeto, não do framework)
 │                                 # eng-global-branch (nome da branch, forkável), eng-global-pr,
 │                                 #   -task-comment, -investigation, -tech-spec, -docs-write, -arch-c4
 │                                 # jarvis-*: init, fork, context-detect, docs-central, docs-index,

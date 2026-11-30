@@ -68,7 +68,7 @@ Leia o frontmatter de cada `$IDE/skills/*/SKILL.md` (comando de comparação em 
 ### Backend
 | Skill | Stack | Registrada |
 |-------|-------|------------|
-| eng-backend-nestjs | nestjs | ➖ |
+| eng-backend-golang | golang | ➖ |
 
 ### Frontend
 (nenhuma instalada)
