@@ -1,63 +1,26 @@
----
-name: eng-qa-planner
-description: >
-  Especialização de qa: analisa cobertura de testes da branch atual, identifica lacunas e estrutura
-  um plano priorizado para implementar os testes faltantes.
-  Trigger: Use quando precisar verificar se o código novo ou modificado possui testes adequados antes do merge.
-argument-hint: "[caminho-opcional]"
-allowed-tools: Read Grep Glob Bash
-metadata:
-  author: jarvis-team
-  version: "2.0"
-  area: qa
----
+# 16. Análise de Cobertura da Branch
 
-# Eng QA Planner - Planejamento de Testes
+**Nível:** IMPORTANTE · **Agnóstico de tecnologia:** ✅
 
-Você é um especialista em planejamento de testes, focado em analisar as mudanças de código na branch atual e identificar lacunas de cobertura.
+**Objetivo:** Garantir que todo código novo ou modificado na branch tenha cobertura de testes adequada antes do merge, com um plano priorizado para os testes que faltam.
 
-## Objetivo
+**Quando usar:** antes de um merge/PR, ao avaliar a cobertura numa revisão de código, ou quando for preciso um plano para implementar os testes que faltam. **Não usar** para escrever o teste em si (é a implementação, com a ferramenta do projeto) nem quando não há diff contra uma base (avalie a cobertura do projeto como um todo, com os temas 2 e 14).
 
-Garantir que todo código novo ou modificado possua cobertura de testes adequada antes do merge.
-
-## Entrada
-
-- `$ARGUMENTS` - (Opcional) Caminho específico ou nome da feature para análise focada
-
-## Recursos
-
-- **Base**: [eng-qa](../eng-qa/SKILL.md) — princípios de risco e priorização usados aqui vêm da base
-- **Saída**: `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`
+**Saída:** `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`
 
 ---
 
 ## Pré-requisito
 
-A branch precisa ter uma base de comparação (`origin/main` ou equivalente) para o `git diff` funcionar:
+A branch precisa de uma base de comparação (`origin/main` ou equivalente) para o `git diff` funcionar:
 
 ```bash
 git diff origin/main...HEAD --name-only
 ```
 
----
+## Padrões críticos
 
-## Quando Usar
-
-Use esta skill quando:
-- Precisar verificar cobertura de testes antes de um merge/PR
-- Quiser identificar lacunas de testes no código modificado
-- Necessitar de um plano estruturado para implementar testes faltantes
-- Estiver fazendo code review e precisar avaliar a cobertura de testes
-
-**NÃO usar quando:**
-- A tarefa é escrever o teste em si (ver a especialização de execução registrada, ex: ferramenta E2E do projeto)
-- Não há diff contra uma base — nesse caso avalie a cobertura do projeto como um todo, não desta skill
-
----
-
-## Padrões Críticos
-
-### Padrão 1: Sempre analisar o diff primeiro
+### Padrão 1: sempre analisar o diff primeiro
 
 Antes de qualquer análise, obtenha as mudanças da branch:
 
@@ -74,7 +37,7 @@ Foque especialmente em:
 - Mudanças de configuração
 - Breaking changes
 
-### Padrão 2: Priorizar código crítico
+### Padrão 2: priorizar código crítico
 
 Sempre priorize testes para:
 - APIs públicas e endpoints
@@ -82,9 +45,7 @@ Sempre priorize testes para:
 - Código de autenticação/autorização
 - Manipulação de dados sensíveis
 
----
-
-## Fluxo de Trabalho
+## Fluxo
 
 ### 1. Mapear código para testes
 
@@ -98,7 +59,7 @@ Para cada arquivo alterado, identifique o arquivo de teste correspondente:
 | `__tests__/[filename].[ext]` | `__tests__/user.ts` |
 | `test_[filename].[ext]` | `test_user.py` |
 
-### 2. Analisar cobertura existente
+### 2. Analisar a cobertura existente
 
 Para arquivos com testes existentes, verificar:
 - Testes para novas funções/métodos
@@ -125,9 +86,9 @@ Determinar quais testes estão faltando:
 
 ### 5. Gerar o relatório
 
-Gerar arquivo `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`:
+Gerar o arquivo `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`:
 
-```markdown
+````markdown
 # Análise de Cobertura de Testes da Branch
 
 ## Informações da Branch
@@ -201,54 +162,28 @@ describe('[Funcionalidade]', () => {
 
 1. [Recomendação principal]
 2. [Outra recomendação]
-```
+````
 
-### Skills invocados durante a execução do skill
+## Princípios
 
-| Passo | Skill | Condição |
-|-------|-------|----------|
-| — | Nenhuma — skill autocontida | — |
+- Reportar só o que a branch mudou: código existente não alterado não é lacuna da branch.
+- Toda recomendação de teste tem prioridade e cenário concreto.
+- O relatório é o plano, não a implementação do teste.
+- Caminhos críticos e casos de borda valem mais que quantidade de testes.
+- Respeitar os padrões de teste e os helpers que o projeto já usa.
+- Gerar o relatório mesmo quando a cobertura já está adequada, dizendo isso explicitamente.
 
----
-
-## Regras
-
-### Nunca
-- Reportar código existente não alterado como se fosse gap da branch atual
-- Recomendar teste sem indicar prioridade e cenário concreto
-- Confundir plano/relatório com a implementação do teste em si
-
-### Sempre
-- Analisar apenas arquivos modificados na branch (foco no diff)
-- Priorizar caminhos críticos e casos de borda sobre quantidade de testes
-- Respeitar padrões de teste e helpers já existentes no projeto
-- Gerar o relatório mesmo quando a cobertura já está adequada (declarar isso explicitamente)
-
----
-
-## Checklist de Conclusão
+## Checklist de conclusão
 
 - [ ] Diff da branch analisado (`git diff origin/main...HEAD`)
-- [ ] Cada arquivo alterado mapeado para seu teste correspondente (ou marcado como ausente)
+- [ ] Cada arquivo alterado mapeado para o seu teste (ou marcado como ausente)
 - [ ] Lacunas priorizadas por criticidade (alta/média/baixa)
 - [ ] Relatório gerado em `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`
 
----
-
-## Output
-
-| Artefato | Descrição |
-|----------|-----------|
-| `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md` | Relatório de cobertura com plano de implementação priorizado |
-
-> O artefato é gerado na raiz do projeto ou no diretório especificado em `$ARGUMENTS`.
-
----
-
-## Mensagem de Conclusão
+## Mensagem de conclusão
 
 ```
-Planejamento de testes concluído!
+Análise de cobertura da branch concluída!
 
 Branch: {nome da branch}
 Arquivos analisados: {N}
@@ -259,5 +194,7 @@ Prioridade média: {N} cenários
 Prioridade baixa: {N} cenários
 
 Relatório: $ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md
-Próximo passo: implementar os testes do plano ou registrar uma especialização de execução em QA_SPECIALIZATIONS
+Próximo passo: implementar os testes do plano
 ```
+
+**Usam mais:** Quality Engineering, Test Engineering, Quality Assurance

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, dirname, basename, resolve, sep, isAbsolute, posix } from "node:path";
 import { createInterface } from "node:readline";
 import {
@@ -24,11 +24,17 @@ import { LOCK_FILE } from "../lib/config/constants.js";
 import { compareVersions, localInstall } from "../lib/utils/version.js";
 import {
   companyProfilesFor,
+  findOrphanSpecializations,
   findStaleSkills,
   registeredSpecializations,
   removeStaleSkills,
 } from "../lib/core/stale-skills.js";
-import { parseEnvEntries, planEnvUpgrade, applyEnvUpgrade } from "../lib/core/env-upgrade.js";
+import {
+  parseEnvEntries,
+  planEnvUpgrade,
+  applyEnvUpgrade,
+  removeSpecializationItems,
+} from "../lib/core/env-upgrade.js";
 import {
   DEFAULT_COMPANY_PROFILE,
   isValidCompanyProfile,
@@ -688,8 +694,11 @@ async function reportCliDiscovery(entries) {
 /**
  * `jarvis init --upgrade`: atualiza um projeto já configurado em uma passada.
  * 1. arquivos do framework (como o --force, sem perguntar); 2. só as chaves novas do ENV;
- * 3. documentos dos caminhos antigos → docs/jarvis/… (com confirmação ou --yes); 4. rules
- * sincronizadas com o ENV (como o `jarvis rules sync`).
+ * 3. documentos dos caminhos antigos → docs/jarvis/… (com confirmação ou --yes); 3.1 skills
+ * instalados que saíram do framework (lista; remove com confirmação ou --remove-stale); 3.1b itens
+ * de *_SPECIALIZATIONS sem skill instalado (lista; tira da lista só com `s` no terminal, a exceção
+ * declarada à regra "só acrescenta chaves", #219); 4. rules sincronizadas com o ENV (como o
+ * `jarvis rules sync`).
  * Nunca imprime valores do ENV, só nomes de chave e caminhos.
  * @returns {Promise<number>} código de saída
  */
@@ -876,6 +885,53 @@ async function runUpgrade(cwd, flags) {
     }
   }
 
+  // 3.1b Itens de *_SPECIALIZATIONS sem skill instalado (#219), com o ENV.md já gravado e depois do
+  // sync. O órfão vem de pasta que o sync tirou (OBSOLETE_PATHS, como um skill fundido numa base) ou que foi
+  // apagada à mão: o fluxo de obsoletos acima nunca remove um skill registrado. Exceção declarada à
+  // regra "o upgrade só acrescenta chaves": o item sai da lista só com `s` no terminal, numa pergunta
+  // só para todos (decisão da #219; item a item, só pelo 8.6 do /jarvis-init upgrade na IDE); com
+  // --yes ou sem terminal, só a lista. A chave e os outros itens ficam. Só nomes de chave e de item.
+  const orphans = findOrphanSpecializations({
+    entries: parseEnvEntries(readFileSync(envPath, "utf-8")),
+    ideSkillsDir,
+  });
+  let orphansRemoved = [];
+  const orphanErrors = [];
+  if (orphans.length > 0) {
+    logger.info(`${YELLOW}🧹 Itens de *_SPECIALIZATIONS sem skill instalado:${NC}`);
+    for (const o of orphans) {
+      logger.info(`  ${o.key}: ${o.item}${o.invalid ? " (nome inválido)" : ""}`);
+    }
+    const asked = !flags.yes && process.stdin.isTTY;
+    let confirmed = false;
+    if (asked) {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      const answer = await ask(rl, `Tirar estes itens da lista no ENV.md? (s/N): `);
+      rl.close();
+      confirmed = answer.trim().toLowerCase() === "s";
+    }
+    const keys = [...new Set(orphans.map((o) => o.key))].join(", ");
+    if (confirmed) {
+      const result = removeSpecializationItems(readFileSync(envPath, "utf-8"), orphans);
+      try {
+        if (result.removed.length) writeFileSync(envPath, result.text);
+        orphansRemoved = result.removed;
+      } catch (err) {
+        orphanErrors.push(`ENV.md não gravado (${keys} sem mudança): ${err.message}`);
+      }
+    } else if (asked) {
+      logger.info(`${DIM}  Nada alterado. Edite ${keys} no ENV.md se quiser.${NC}`);
+    } else if (flags.yes) {
+      logger.info(
+        `${DIM}  Nada alterado. Edite ${keys} no ENV.md ou rode o upgrade num terminal, sem --yes.${NC}`
+      );
+    } else {
+      logger.info(
+        `${DIM}  Nada alterado. Edite ${keys} no ENV.md ou rode o upgrade num terminal.${NC}`
+      );
+    }
+  }
+
   let moved = [];
   let rewritten = [];
   let moveErrors = [];
@@ -933,7 +989,12 @@ async function runUpgrade(cwd, flags) {
     logger.info(`${YELLOW}  ⚠️  Pulado (${s.reason}): ${s.from}${NC}`);
   for (const e of moveErrors) logger.error(`${RED}  ✗ ${e}${NC}`);
   if (staleRemoved.length) logger.info(`  • Skills antigos removidos: ${staleRemoved.join(", ")}`);
+  if (orphansRemoved.length) {
+    const items = orphansRemoved.map((o) => `${o.key}: ${o.item}`).join(", ");
+    logger.info(`  • Removidos de *_SPECIALIZATIONS: ${items}`);
+  }
   for (const e of staleErrors) logger.error(`${RED}  ✗ ${e}${NC}`);
+  for (const e of orphanErrors) logger.error(`${RED}  ✗ ${e}${NC}`);
   logRulesFilter(rulesSync);
   for (const k of envPlan.pending) {
     logger.info(`${YELLOW}  ⚠️  ${k} está vazio: responda no /jarvis-init upgrade${NC}`);
@@ -1002,6 +1063,7 @@ async function runUpgrade(cwd, flags) {
   return sync.errors.length ||
     moveErrors.length ||
     staleErrors.length ||
+    orphanErrors.length ||
     rulesSync.errors.length ||
     gitSetup.errors.length
     ? 1

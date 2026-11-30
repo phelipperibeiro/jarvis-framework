@@ -300,8 +300,10 @@ test("syncAssets: instalação antiga é limpa (claude, windsurf e kiro) pelo OB
       // lote A de código morto (#238): template, agente, assets e comandos de skill sem consumidor
       "templates/engineering/work-progress-template.md",
       "agents/engineering/qa/eng.qa.quality-champion-task-agent.md",
-      "skills/eng-qa-planner/assets/test-coverage-template.md", // os 2 somem com a entrada de pasta
+      "skills/eng-qa-planner/assets/test-coverage-template.md", // somem com a entrada de pasta (#219)
       "skills/eng-qa-planner/assets/test-patterns.md",
+      // eng-qa-planner fundido no eng-qa, tema 16 (#219): a pasta inteira some
+      "skills/eng-qa-planner/SKILL.md",
       "skills/product-roadmap-report/commands/status.compiled.single.team.md",
       "skills/product-roadmap-report/commands/status.list.projects.md",
       // eng.review consolidado no eng.pre-pr (#245): o workflow fica achatado na pasta de comandos
@@ -389,6 +391,8 @@ test("syncAssets: instalação antiga é limpa (claude, windsurf e kiro) pelo OB
       "steering/skills/skill-product-roadmap-report.md",
       "steering/skills/skill-product-specs.md", // skills sem chamador (#244)
       "steering/skills/skill-product-specs-update.md",
+      "steering/skills/skill-eng-qa-planner.md", // fundido no eng-qa, tema 16 (#219)
+      "steering/skill-eng-qa-planner.md", // cópia antiga da raiz de steering/ (#219)
       // cluster QA fora do ciclo removido (#241)
       "steering/eng.qa-refinement-entry.md",
       "steering/eng.qa-release-signoff.md",
@@ -445,9 +449,9 @@ test("syncAssets: instalação antiga é limpa (claude, windsurf e kiro) pelo OB
       // A limpeza não leva junto a rule que continua no framework (nem a cópia dela no Kiro).
       assert.ok(existsSync(join(target, `.${ide}/rules/engineering/eng-rules.md`)));
       if (ide === "kiro") assert.ok(existsSync(join(target, ".kiro/steering/eng-rules.md")));
-      // Entrada de pasta (#238): a pasta some inteira, não só os arquivos de dentro
+      // Entrada de pasta (#219): o eng-qa-planner some inteiro, não só os arquivos de dentro
       if (ide === "claude")
-        assert.ok(!existsSync(join(target, ".claude/skills/eng-qa-planner/assets")));
+        assert.ok(!existsSync(join(target, ".claude/skills/eng-qa-planner")));
     });
   }
 });

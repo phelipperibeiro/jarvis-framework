@@ -24,9 +24,10 @@ A especialização **soma-se** à skill base da área (`eng-backend` ou `eng-fro
 
 > **Por que só backend e frontend**: essas duas áreas têm universo de stack **aberto** — qualquer
 > linguagem ou framework novo pode aparecer num projeto, então faz sentido ler o código e gerar
-> uma especialização sob demanda. QA, data, automation e platform têm um **conjunto fixo** de
-> especializações pré-construídas pelo framework (sem `metadata.stack`); registrar uma delas é
-> só listar e marcar no `ENV.md` — não há o que detectar por código nem gerar. Ver
+> uma especialização sob demanda. QA, data, automation e platform não têm especialização no
+> framework (ele traz só as bases): a especialização dessas áreas é do projeto (sem
+> `metadata.stack`), e registrá-la é só listar e marcar no `ENV.md` — não há o que detectar por
+> código nem gerar. Ver
 > `$IDE/skills/jarvis-list-specializations/SKILL.md` para listar/registrar as especializações
 > dessas 4 áreas, e o passo 9 do `/jarvis-init` para o mesmo fluxo durante o onboarding.
 
@@ -129,7 +130,7 @@ Mostre **tudo de uma vez**: o `SKILL.md` e cada arquivo de `references/`, com o 
 Defina o destino: `$IDE/skills/eng-{área}-{stack}/`. Antes de gravar, verifique:
 
 1. **A pasta já existe, ou o item já está na lista:** mostre o que muda (arquivos novos, alterados e removidos) e pergunte se deve sobrescrever. **Só sobrescreva com confirmação explícita.** Se a pessoa recusar, **nada muda**.
-2. **A pasta existe e é do framework** (frontmatter com `metadata.author: jarvis-team`, por exemplo `eng-backend-nestjs`): avise que **o `jarvis init --force` sobrescreve essa pasta com o skill do framework**, e sugira outro nome (por exemplo, `eng-backend-nestjs-<sufixo>`) ou registrar o skill que já existe. Só siga com confirmação.
+2. **A pasta existe e veio de uma versão antiga do framework** (frontmatter com `metadata.author: jarvis-team`, por exemplo `eng-backend-nestjs`, que saiu do core na #219): avise que **o framework não traz mais especializações** e não atualiza essa pasta; ela é do projeto. Sugira registrar a que já existe, criar com outro nome (por exemplo, `eng-backend-nestjs-<sufixo>`) ou sobrescrever pelo item 1. Só siga com confirmação.
 3. **O item está na lista mas a pasta não existe:** avise e ofereça criar a pasta.
 
 Ao sobrescrever um skill que já está na lista, **não duplique** o item.

@@ -273,6 +273,47 @@ test("init --upgrade --remove-stale: remove só o obsoleto; especialização reg
   );
 });
 
+// #219: o eng-backend-nestjs e o eng-backend-microservices-trace saíram do core sem entrar no
+// OBSOLETE_PATHS: o fluxo de obsoletos os lista; o registrado em BACKEND_SPECIALIZATIONS fica.
+test("init --upgrade: nestjs e microservices-trace saíram do core; listados e removidos com --remove-stale, o registrado fica (#219)", () => {
+  withWorkspace(
+    {
+      ".claude/ENV.md": ENV_V520,
+      ".claude/skills/eng-backend-nestjs/SKILL.md": SKILL,
+      ".claude/skills/eng-backend-microservices-trace/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const lista = run(ws, "--upgrade", "--ide", "claude");
+      assert.equal(lista.status, 0, lista.stderr);
+      assert.match(lista.stdout, /saíram do framework/);
+      assert.match(lista.stdout, /eng-backend-nestjs/);
+      assert.match(lista.stdout, /eng-backend-microservices-trace/);
+      // Sem terminal e sem --remove-stale: só lista.
+      assert.ok(existsSync(join(ws, ".claude/skills/eng-backend-nestjs/SKILL.md")));
+      // Sem item de *_SPECIALIZATIONS sem skill, o passo não imprime nada.
+      assert.doesNotMatch(lista.stdout, /sem skill instalado/);
+
+      const r = run(ws, "--upgrade", "--ide", "claude", "--remove-stale");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-backend-nestjs")));
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-backend-microservices-trace")));
+    }
+  );
+  withWorkspace(
+    {
+      ".claude/ENV.md": `${ENV_V520}BACKEND_SPECIALIZATIONS=eng-backend-nestjs\n`,
+      ".claude/skills/eng-backend-nestjs/SKILL.md": SKILL,
+      ".claude/skills/eng-backend-microservices-trace/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "claude", "--remove-stale");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(existsSync(join(ws, ".claude/skills/eng-backend-nestjs/SKILL.md")));
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-backend-microservices-trace")));
+    }
+  );
+});
+
 // #266: o skill próprio da empresa (prefixo do COMPANY_PROFILE) não é listado nem apagado; o resto
 // da lista segue igual. Sem terminal: a chave já está no ENV, então o 3.2 não pergunta nada.
 test("init --upgrade --remove-stale: skill com o prefixo do COMPANY_PROFILE fica; o antigo sai (#266)", () => {
@@ -1971,3 +2012,190 @@ test("init --upgrade: docs/jarvis/ já versionado avisa dentro do bloco do upgra
   });
 });
 
+// #219: itens de *_SPECIALIZATIONS sem skill instalado. O upgrade só os tira da lista com "s" no
+// terminal; com --yes ou sem terminal, só a lista e a orientação. A saída nunca mostra o valor de
+// outra chave (SQUAD com um valor-sentinela).
+const ENV_ORFAOS = `${ENV_V520}COMPANY_PROFILE=stark-industries\nSQUAD=SENTINELA-219\nBACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack\nQA_SPECIALIZATIONS=eng-qa-planner\n`;
+
+test("init --upgrade: itens de *_SPECIALIZATIONS sem skill são listados e ficam sem terminal, mesmo com --yes (#219)", () => {
+  for (const flags of [[], ["--yes"]]) {
+    withWorkspace(
+      { ".claude/ENV.md": ENV_ORFAOS, ".claude/skills/minha-stack/SKILL.md": SKILL },
+      (ws) => {
+        const r = run(ws, "--upgrade", "--ide", "claude", ...flags);
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(r.stdout, /Itens de \*_SPECIALIZATIONS sem skill instalado/);
+        assert.match(r.stdout, /BACKEND_SPECIALIZATIONS: eng-backend-rabbitmq/);
+        assert.match(r.stdout, /QA_SPECIALIZATIONS: eng-qa-planner/);
+        assert.doesNotMatch(r.stdout, /BACKEND_SPECIALIZATIONS: minha-stack/);
+        assert.match(
+          r.stdout,
+          /Nada alterado\. Edite BACKEND_SPECIALIZATIONS, QA_SPECIALIZATIONS no ENV\.md/
+        );
+        assert.doesNotMatch(r.stdout, /SENTINELA-219/);
+        const env = readFileSync(join(ws, ".claude/ENV.md"), "utf-8");
+        assert.match(env, /^BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack$/m);
+        assert.match(env, /^QA_SPECIALIZATIONS=eng-qa-planner$/m);
+      }
+    );
+  }
+});
+
+for (const [resposta, remove] of [
+  ["s", true],
+  ["S", true],
+  ["n", false],
+  ["", false],
+]) {
+  test(
+    `init --upgrade com terminal: itens de *_SPECIALIZATIONS sem skill e "${resposta}" ${remove ? "tira da lista" : "mantém"} (#219)`,
+    { skip: semTerminal },
+    () => {
+      withWorkspace(
+        { ".claude/ENV.md": ENV_ORFAOS, ".claude/skills/minha-stack/SKILL.md": SKILL },
+        (ws) => {
+          const r = runComTerminal(ws, `${resposta}\n`, "--upgrade", "--ide", "claude");
+          assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+          assert.match(r.stdout, /Tirar estes itens da lista no ENV\.md\? \(s\/N\)/);
+          assert.doesNotMatch(r.stdout, /SENTINELA-219/);
+          const env = readFileSync(join(ws, ".claude/ENV.md"), "utf-8");
+          if (remove) {
+            assert.match(env, /^BACKEND_SPECIALIZATIONS=minha-stack$/m);
+            assert.match(env, /^QA_SPECIALIZATIONS=$/m);
+            assert.match(
+              r.stdout,
+              /Removidos de \*_SPECIALIZATIONS: BACKEND_SPECIALIZATIONS: eng-backend-rabbitmq, QA_SPECIALIZATIONS: eng-qa-planner/
+            );
+          } else {
+            assert.match(env, /^BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack$/m);
+            assert.match(env, /^QA_SPECIALIZATIONS=eng-qa-planner$/m);
+            // Quem respondeu no terminal não recebe "rode o upgrade num terminal".
+            assert.match(
+              r.stdout,
+              /Nada alterado\. Edite BACKEND_SPECIALIZATIONS, QA_SPECIALIZATIONS no ENV\.md se quiser\./
+            );
+            assert.doesNotMatch(r.stdout, /rode o upgrade num terminal/);
+          }
+          assert.match(env, /^SQUAD=SENTINELA-219$/m);
+        }
+      );
+    }
+  );
+}
+
+// #219 (rodada 1 do pre-pr, Testes #1): o caminho real do eng-qa-planner no upgrade. O sync apaga a
+// pasta (OBSOLETE_PATHS) e só depois o passo de itens sem skill a acha: o nome aparece como órfão.
+test("init --upgrade: a pasta do eng-qa-planner sai pelo sync e o nome dele aparece entre os itens sem skill (#219)", () => {
+  withWorkspace(
+    {
+      ".claude/ENV.md": ENV_ORFAOS,
+      ".claude/skills/minha-stack/SKILL.md": SKILL,
+      ".claude/skills/eng-qa-planner/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "claude");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-qa-planner")));
+      assert.match(r.stdout, /Itens de \*_SPECIALIZATIONS sem skill instalado/);
+      assert.match(r.stdout, /QA_SPECIALIZATIONS: eng-qa-planner/);
+      assert.doesNotMatch(r.stdout, /saíram do framework/);
+    }
+  );
+});
+
+// #219 (rodada 1 do pre-pr, Testes #2 e Código #4): Kiro no fluxo completo. O obsoleto sai com o
+// steering (o novo, em steering/skills/, e a cópia antiga da raiz de steering/); o registrado fica com o dele.
+test("init --upgrade (kiro) --remove-stale: o skill que saiu leva o steering junto; o registrado fica com o dele (#219)", () => {
+  const kiro = (env) => ({
+    ".kiro/ENV.md": env,
+    ".kiro/skills/eng-backend-nestjs/SKILL.md": SKILL,
+    ".kiro/steering/skills/skill-eng-backend-nestjs.md": "x",
+    ".kiro/steering/skill-eng-backend-nestjs.md": "x",
+  });
+  const base = ENV_PERFIL.replace("IDE=claude", "IDE=kiro");
+  withWorkspace(kiro(base), (ws) => {
+    const r = run(ws, "--upgrade", "--ide", "kiro", "--remove-stale");
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(!existsSync(join(ws, ".kiro/skills/eng-backend-nestjs")));
+    assert.ok(!existsSync(join(ws, ".kiro/steering/skills/skill-eng-backend-nestjs.md")));
+    assert.ok(!existsSync(join(ws, ".kiro/steering/skill-eng-backend-nestjs.md")));
+  });
+  withWorkspace(kiro(`${base}BACKEND_SPECIALIZATIONS=eng-backend-nestjs\n`), (ws) => {
+    const r = run(ws, "--upgrade", "--ide", "kiro", "--remove-stale");
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(existsSync(join(ws, ".kiro/skills/eng-backend-nestjs/SKILL.md")));
+    assert.ok(existsSync(join(ws, ".kiro/steering/skills/skill-eng-backend-nestjs.md")));
+    // A cópia antiga da raiz de steering/ sai mesmo com o skill registrado: o sync a apaga quando
+    // gera a cópia nova em steering/skills/ (sync-engine.js, transformKiroAssets).
+    assert.ok(!existsSync(join(ws, ".kiro/steering/skill-eng-backend-nestjs.md")));
+  });
+});
+
+// #219 (rodada 1 do pre-pr, Testes #4): com o ENV.md só leitura, o "s" não derruba o upgrade: o erro
+// sai no resumo e a saída é 1. O ENV vem do template completo, para nenhum passo anterior gravá-lo.
+test(
+  "init --upgrade com terminal: ENV.md só leitura no passo dos itens sem skill sai com o erro no resumo (#219)",
+  {
+    skip: semTerminal || (process.getuid?.() === 0 && "como root o chmod 444 não impede a escrita"),
+  },
+  () => {
+    const template = readFileSync(join(root, "templates", "ENV-template.md"), "utf-8")
+      .replace(/^WORKSPACE_MODE=$/m, "WORKSPACE_MODE=project")
+      .replace(/^PROD_MODE=$/m, "PROD_MODE=product-led")
+      .replace(/^BACKEND_SPECIALIZATIONS=$/m, "BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq");
+    withWorkspace({ ".claude/ENV.md": template }, (ws) => {
+      const envPath = join(ws, ".claude/ENV.md");
+      chmodSync(envPath, 0o444);
+      try {
+        const r = runComTerminal(ws, "s\n", "--upgrade", "--ide", "claude");
+        assert.equal(r.status, 1, `${r.stdout}${r.stderr}`);
+        assert.match(
+          `${r.stdout}${r.stderr}`,
+          /ENV\.md não gravado \(BACKEND_SPECIALIZATIONS sem mudança\)/
+        );
+        assert.match(
+          readFileSync(envPath, "utf-8"),
+          /^BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq$/m
+        );
+      } finally {
+        chmodSync(envPath, 0o644);
+      }
+    });
+  }
+);
+
+// #219 (rodada 2 do pre-pr, Testes #1): item com nome inválido aparece com o sufixo e sai com "s".
+test(
+  "init --upgrade com terminal: item de *_SPECIALIZATIONS com nome inválido aparece marcado e sai com s (#219)",
+  { skip: semTerminal },
+  () => {
+    const env = `${ENV_V520}COMPANY_PROFILE=stark-industries\nBACKEND_SPECIALIZATIONS=A/b,minha-stack\n`;
+    withWorkspace({ ".claude/ENV.md": env, ".claude/skills/minha-stack/SKILL.md": SKILL }, (ws) => {
+      const r = runComTerminal(ws, "s\n", "--upgrade", "--ide", "claude");
+      assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+      assert.match(r.stdout, /BACKEND_SPECIALIZATIONS: A\/b \(nome inválido\)/);
+      const lido = readFileSync(join(ws, ".claude/ENV.md"), "utf-8");
+      assert.match(lido, /^BACKEND_SPECIALIZATIONS=minha-stack$/m);
+    });
+  }
+);
+
+// #219 (rodada 2 do pre-pr, Testes #2 e Código #2): com --yes num terminal, nada é perguntado nem
+// gravado, e a orientação diz para rodar sem o --yes.
+test(
+  "init --upgrade com terminal e --yes: itens sem skill são só listados, com a orientação do --yes (#219)",
+  { skip: semTerminal },
+  () => {
+    withWorkspace(
+      { ".claude/ENV.md": ENV_ORFAOS, ".claude/skills/minha-stack/SKILL.md": SKILL },
+      (ws) => {
+        const r = runComTerminal(ws, "", "--upgrade", "--ide", "claude", "--yes");
+        assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+        assert.doesNotMatch(r.stdout, /Tirar estes itens da lista no ENV\.md\?/);
+        assert.match(r.stdout, /rode o upgrade num terminal, sem --yes\./);
+        const lido = readFileSync(join(ws, ".claude/ENV.md"), "utf-8");
+        assert.match(lido, /^BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack$/m);
+      }
+    );
+  }
+);

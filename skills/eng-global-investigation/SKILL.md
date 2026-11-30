@@ -89,5 +89,5 @@ Leia só o do caso escolhido:
 
 | Passo | Skill | Condição |
 |-------|-------|----------|
-| Caso investigar | `/eng-backend-microservices-trace` | Se o bug cruza serviços **e** a especialização está registrada em `BACKEND_SPECIALIZATIONS` |
+| Caso investigar | `/eng-backend` (via `eng.specializations-rules.md`) | Se o bug cruza serviços: a base de backend e as especializações registradas em `BACKEND_SPECIALIZATIONS`, junto com [`references/fronteiras-entre-componentes.md`](references/fronteiras-entre-componentes.md) |
 | Casos investigar e varrer | `/eng-qa` + `QA_SPECIALIZATIONS` | Para descrever o teste de regressão (tema 5) e estruturar cada débito ou suspeito como card pronto (tema 14) |

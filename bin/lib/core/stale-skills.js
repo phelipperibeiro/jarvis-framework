@@ -5,10 +5,14 @@
 // prefixo de um perfil de empresa (`{perfil}-…`, ex.: `claro-onboarding`): o perfil ativo
 // (`COMPANY_PROFILE`) e os que têm pasta em `$IDE/overlays/` (ou link para ela, mesmo quebrado).
 // É o skill próprio da empresa, que mora em `$IDE/skills/` e nunca vem do framework (#266).
+// No Kiro, a remoção leva junto a cópia `steering/skills/skill-{nome}.md` que o sync gera de cada
+// skill e a cópia antiga `steering/skill-{nome}.md` que upgrades antigos deixaram na raiz (#219);
+// sem isso, o steering do skill removido ficava na pasta.
 // Só lê nomes de pasta: nunca lê nem imprime o conteúdo dos skills.
 import { existsSync, lstatSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { isValidCompanyProfile } from "./company-profile.js";
+import { specializationItems } from "./env-upgrade.js";
 
 const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -21,12 +25,32 @@ export function registeredSpecializations(entries) {
   const names = new Set();
   for (const [key, value] of entries) {
     if (!key.endsWith("_SPECIALIZATIONS")) continue;
-    for (const item of value.replace(/[[\]"']/g, "").split(",")) {
-      const name = item.trim();
-      if (name) names.add(name);
-    }
+    for (const name of specializationItems(value)) names.add(name);
   }
   return names;
+}
+
+/**
+ * Itens de `*_SPECIALIZATIONS` sem skill instalado (#219): o nome não tem pasta com `SKILL.md` em
+ * `$IDE/skills/`, ou é inválido (fora de `^[a-z0-9][a-z0-9-]*$`, como `../x` ou `A/b`; nunca vira
+ * caminho). Rode depois do sync: a pasta que ele tirou (`OBSOLETE_PATHS`) aparece aqui. O fluxo de
+ * obsoletos nunca remove um skill registrado, então não cria órfão. Só lê nomes; nenhum valor de
+ * outra chave é lido.
+ * @param {{ entries: Map<string, string>, ideSkillsDir: string }} p - `entries`: `parseEnvEntries`
+ * @returns {Array<{ key: string, item: string, invalid: boolean }>} por chave e item, sem repetidos
+ */
+export function findOrphanSpecializations({ entries, ideSkillsDir }) {
+  const orphans = [];
+  for (const [key, value] of entries) {
+    if (!key.endsWith("_SPECIALIZATIONS")) continue;
+    for (const item of new Set(specializationItems(value))) {
+      if (!SKILL_NAME.test(item)) orphans.push({ key, item, invalid: true });
+      else if (!existsSync(join(ideSkillsDir, item, "SKILL.md"))) {
+        orphans.push({ key, item, invalid: false });
+      }
+    }
+  }
+  return orphans.sort((a, b) => a.key.localeCompare(b.key) || a.item.localeCompare(b.item));
 }
 
 /**
@@ -104,12 +128,16 @@ export function findStaleSkills({
 }
 
 /**
- * Remove as pastas listadas, uma a uma (só nomes já validados por `findStaleSkills`).
+ * Remove as pastas listadas, uma a uma (só nomes já validados por `findStaleSkills`). Na pasta do
+ * Kiro (`.kiro/skills`), apaga também `.kiro/steering/skills/skill-{nome}.md` e a cópia antiga
+ * `.kiro/steering/skill-{nome}.md` da raiz (#219). Fora do Kiro, nada fora de `ideSkillsDir` é tocado.
  * @returns {{ removed: string[], errors: string[] }}
  */
 export function removeStaleSkills(ideSkillsDir, names) {
   const removed = [];
   const errors = [];
+  const ideRoot = dirname(ideSkillsDir);
+  const kiroSteering = basename(ideRoot) === ".kiro" ? join(ideRoot, "steering") : null;
   for (const name of names) {
     if (!SKILL_NAME.test(name)) {
       errors.push(`${name}: nome inválido`);
@@ -117,6 +145,10 @@ export function removeStaleSkills(ideSkillsDir, names) {
     }
     try {
       rmSync(join(ideSkillsDir, name), { recursive: true, force: true });
+      if (kiroSteering) {
+        rmSync(join(kiroSteering, "skills", `skill-${name}.md`), { force: true });
+        rmSync(join(kiroSteering, `skill-${name}.md`), { force: true });
+      }
       removed.push(name);
     } catch (err) {
       errors.push(`${name}: ${err.message}`);

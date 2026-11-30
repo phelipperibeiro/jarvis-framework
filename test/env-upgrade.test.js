@@ -10,6 +10,8 @@ import {
   planEnvUpgrade,
   applyEnvUpgrade,
   removeEnvKeys,
+  removeSpecializationItems,
+  specializationItems,
   REMOVED_KEYS,
 } from "../bin/lib/core/env-upgrade.js";
 
@@ -621,4 +623,72 @@ test("planEnvUpgrade: COMPANY_PROFILE nova entra com o default stark-industries 
   const added = plan.added.find((a) => a.key === "COMPANY_PROFILE");
   assert.deepEqual(added, { key: "COMPANY_PROFILE", value: "stark-industries" });
   assert.ok(!plan.pending.includes("COMPANY_PROFILE"));
+});
+
+test("specializationItems: vírgulas, colchetes, aspas e espaços; sem vazios (#219)", () => {
+  assert.deepEqual(specializationItems("a,b"), ["a", "b"]);
+  assert.deepEqual(specializationItems("[ \"a\" , 'b' ,, ]"), ["a", "b"]);
+  assert.deepEqual(specializationItems(""), []);
+});
+
+test("removeSpecializationItems: tira só o item, grava com vírgula e sem colchetes, e não toca no resto (#219)", () => {
+  const text = [
+    "SQUAD=CORE",
+    "BACKEND_SPECIALIZATIONS=a,b,c",
+    'FRONTEND_SPECIALIZATIONS=["x", "y"]',
+    "QA_SPECIALIZATIONS=eng-qa-planner",
+    "DATA_SPECIALIZATIONS=d,d,e",
+    "AUTOMATION_SPECIALIZATIONS=../fora,ok",
+    "PLATFORM_SPECIALIZATIONS=p",
+    "",
+  ].join("\n");
+  const { text: out, removed } = removeSpecializationItems(text, [
+    { key: "BACKEND_SPECIALIZATIONS", item: "b" },
+    { key: "FRONTEND_SPECIALIZATIONS", item: "x" },
+    { key: "QA_SPECIALIZATIONS", item: "eng-qa-planner" },
+    { key: "DATA_SPECIALIZATIONS", item: "d" },
+    { key: "AUTOMATION_SPECIALIZATIONS", item: "../fora" },
+    { key: "PLATFORM_SPECIALIZATIONS", item: "nao-esta-la" },
+    { key: "SQUAD", item: "CORE" }, // chave fora de *_SPECIALIZATIONS: ignorada
+  ]);
+  assert.equal(
+    out,
+    [
+      "SQUAD=CORE",
+      "BACKEND_SPECIALIZATIONS=a,c",
+      "FRONTEND_SPECIALIZATIONS=y",
+      "QA_SPECIALIZATIONS=",
+      "DATA_SPECIALIZATIONS=e",
+      "AUTOMATION_SPECIALIZATIONS=ok",
+      "PLATFORM_SPECIALIZATIONS=p",
+      "",
+    ].join("\n")
+  );
+  assert.deepEqual(removed, [
+    { key: "BACKEND_SPECIALIZATIONS", item: "b" },
+    { key: "FRONTEND_SPECIALIZATIONS", item: "x" },
+    { key: "QA_SPECIALIZATIONS", item: "eng-qa-planner" },
+    { key: "DATA_SPECIALIZATIONS", item: "d" },
+    { key: "AUTOMATION_SPECIALIZATIONS", item: "../fora" },
+  ]);
+});
+
+test("removeSpecializationItems: ENV com CRLF mantém o \\r; nada a tirar devolve o texto igual (#219)", () => {
+  const crlf = "SQUAD=CORE\r\nBACKEND_SPECIALIZATIONS=a,b\r\nQA_SPECIALIZATIONS=\r\n";
+  const r = removeSpecializationItems(crlf, [{ key: "BACKEND_SPECIALIZATIONS", item: "a" }]);
+  assert.equal(r.text, "SQUAD=CORE\r\nBACKEND_SPECIALIZATIONS=b\r\nQA_SPECIALIZATIONS=\r\n");
+  const nada = removeSpecializationItems(crlf, [{ key: "QA_SPECIALIZATIONS", item: "x" }]);
+  assert.equal(nada.text, crlf);
+  assert.deepEqual(nada.removed, []);
+});
+
+test("removeSpecializationItems com chave duplicada: tira o item de todas as linhas da chave (#219)", () => {
+  // ENV malformado (o passo 9.5 do /jarvis-init manda manter uma linha só): o item confirmado sai de
+  // todas as linhas da chave, e o item só da segunda linha fica (a detecção lê a primeira).
+  const r = removeSpecializationItems(
+    "BACKEND_SPECIALIZATIONS=a,x\nBACKEND_SPECIALIZATIONS=x,b\n",
+    [{ key: "BACKEND_SPECIALIZATIONS", item: "x" }]
+  );
+  assert.equal(r.text, "BACKEND_SPECIALIZATIONS=a\nBACKEND_SPECIALIZATIONS=b\n");
+  assert.deepEqual(r.removed, [{ key: "BACKEND_SPECIALIZATIONS", item: "x" }]);
 });

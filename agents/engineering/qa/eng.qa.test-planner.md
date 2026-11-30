@@ -20,7 +20,7 @@ Aplicar quando o argumento recebido for um ID de card ou caminho de spec e não 
 - Saída: `$ENG_DOCS/qa/strategies/{task-id}-test-strategy.md`
 
 **Modo B — Análise de Cobertura (pós-código)**
-Aplicar quando invocado via `eng-qa`, `eng-qa-planner` ou quando houver código implementado na branch (git diff retorna resultados).
+Aplicar quando invocado via `eng-qa` (tema 16, análise de cobertura da branch) ou quando houver código implementado na branch (git diff retorna resultados).
 - Fonte de dados: `git diff {BRANCH_BASE}...HEAD` (`{BRANCH_BASE}` é a branch base recebida de quem chama (o `/eng.pre-pr` passa a `Branch base:` do `architecture.md`); sem ela, `origin/main`.)
 - Saída: `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`
 
@@ -45,13 +45,10 @@ Lista vazia é uma resposta válida. Fora do `/eng.pre-pr`, vale o formato de re
 
 Use os recursos abaixo como fonte de verdade do processo:
 
-### eng-qa-planner
-Para análise de cobertura e planejamento de testes:
-- Arquivo: `$IDE/skills/eng-qa-planner/SKILL.md`
-
 ### eng-qa
 Para execução automatizada de testes — base de QA, complementada pela especialização registrada em `QA_SPECIALIZATIONS`:
 - Arquivo: `$IDE/skills/eng-qa/SKILL.md`
+- Análise de cobertura e planejamento de testes: tema 16, `$IDE/skills/eng-qa/references/16-cobertura-da-branch.md`
 
 ### jarvis-context-detect (CDD)
 Para detecção automatizada do contexto (calibração contextual do agente):
@@ -230,7 +227,7 @@ Regras de formato:
 
 ## Fluxo de Trabalho — Modo B (Análise de Cobertura pós-código)
 
-Usar quando: invocado via `eng-qa` ou `eng-qa-planner`, ou quando git diff retornar resultados.
+Usar quando: invocado via `eng-qa` (tema 16), ou quando git diff retornar resultados.
 
 ### B.1. Analisar Mudanças da Branch
 

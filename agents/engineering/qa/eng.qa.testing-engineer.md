@@ -15,10 +15,7 @@ realmente funciona como pretendido — tanto testes unitários quanto E2E.
 ### eng-qa
 Para gerar specs E2E, escrever testes unitários e orientar devs sobre cobertura — base de QA, complementada pela especialização registrada em `QA_SPECIALIZATIONS`:
 - Arquivo: `$IDE/skills/eng-qa/SKILL.md`
-
-### eng-qa-planner
-Para **analisar** cobertura antes de escrever:
-- Arquivo: `$IDE/skills/eng-qa-planner/SKILL.md`
+- Para **analisar** cobertura antes de escrever: tema 16, `$IDE/skills/eng-qa/references/16-cobertura-da-branch.md`
 
 ### jarvis-context-detect (CDD)
 Para detecção automatizada do contexto (calibração contextual do agente):

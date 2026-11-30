@@ -72,9 +72,9 @@ Para descrever o teste de regressão (tema 5, Automação de Testes) e estrutura
 Para gerar o `CONTEXT_PROFILE` quando o `context.md` não existir:
 - Arquivo: `$IDE/skills/jarvis-context-detect/SKILL.md`
 
-### eng-backend-microservices-trace
-Para bug que cruza microsserviços (HTTP + mensageria), **se registrada** em `BACKEND_SPECIALIZATIONS` (regra `$IDE/rules/engineering/eng.specializations-rules.md`): mapeia a cadeia e rankeia as hipóteses por fronteira:
-- Arquivo: `$IDE/skills/eng-backend-microservices-trace/SKILL.md`
+### eng-backend
+Para bug que cruza microsserviços (HTTP + mensageria): a base de backend e as especializações registradas em `BACKEND_SPECIALIZATIONS` (regra `$IDE/rules/engineering/eng.specializations-rules.md`), com as fronteiras entre componentes do `eng-global-investigation`:
+- Arquivo: `$IDE/skills/eng-backend/SKILL.md`
 
 ## Workflows e Agentes Relacionados
 

@@ -6,6 +6,22 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 
 > Versões anteriores a `2.1.1` não foram documentadas retroativamente neste changelog — o histórico detalhado dessas versões continua disponível via `git log`.
 
+## Não lançado
+
+### Added
+- **Itens de `*_SPECIALIZATIONS` sem skill no `jarvis init --upgrade` (#219)**: o upgrade lista cada item das listas de especializações que não tem pasta com `SKILL.md` em `$IDE/skills/` (ou que tem nome inválido) e só o tira da lista com `s` no terminal; com `--yes` ou sem terminal, só mostra a lista e as chaves a editar; se o `ENV.md` não puder ser gravado, o erro sai no resumo e o upgrade termina com 1. Só o item sai: a chave e os outros itens ficam, gravados separados por vírgula. É a nova exceção declarada à regra "o upgrade só acrescenta chaves" (item 8.6 do `/jarvis-init upgrade`, que pergunta na IDE o que o terminal só listou). Acaba com o aviso de skill inexistente a cada comando para os nomes que saíram do framework (como `eng-backend-rabbitmq`, `eng-backend-arch-c4` e `eng-qa-planner`).
+
+### Changed
+- **O framework traz só as bases (#219)**: nenhuma especialização vem com o core; toda especialização é do projeto, criada com o `/jarvis-create-specialization`. Um teste (`o core não tem especialização`, em `test/framework-refs.test.js`) trava a regra.
+- **`eng-qa-planner` virou o tema 16 do `eng-qa` (#219)**: a análise de cobertura da branch (diff, lacunas, prioridade e relatório em `$ENG_DOCS/qa/`) fica em `skills/eng-qa/references/16-cobertura-da-branch.md`, com o mesmo fluxo e o mesmo relatório. `eng.pre-pr`, `eng.pr` e os agentes de QA usam o `eng-qa` (tema 16). `QA_SPECIALIZATIONS` nasce vazia no `ENV-template.md`. O `jarvis init --upgrade` apaga a pasta `skills/eng-qa-planner` (e a cópia do Kiro) pelo `OBSOLETE_PATHS`, sem perguntar, porque o conteúdo continua no `eng-qa`; o nome na lista sai pelo passo de itens sem skill, com confirmação.
+- **Bug entre serviços no `/eng.debug` (#219)**: o caso investigar aplica as fronteiras entre componentes do `eng-global-investigation` com a base `eng-backend` e as especializações registradas, sem citar um skill de rastreio.
+
+### Removed
+- **`eng-backend-nestjs` e `eng-backend-microservices-trace` (#219)**: saem do core sem entrar no `OBSOLETE_PATHS`. O `jarvis init --upgrade` os lista entre os skills que saíram do framework e só os remove com confirmação (ou `--remove-stale`); quem os registrou em `BACKEND_SPECIALIZATIONS` mantém a cópia, que passa a ser do projeto e não recebe mais atualizações do framework. Para guardar a cópia, registre o nome na lista antes do upgrade.
+
+### Fixed
+- **Steering do Kiro de skill removido (#219)**: ao remover um skill que saiu do framework, o `jarvis init --upgrade` apaga também `.kiro/steering/skills/skill-{nome}.md` e a cópia antiga `.kiro/steering/skill-{nome}.md`, que antes ficavam na pasta.
+
 ## [9.1.0] - 2026-11-11
 
 ### Changed

@@ -118,7 +118,7 @@ Registrado sem skill instalado: eng-backend-naoexiste
 ### QA
 | Skill | Registrada |
 |-------|------------|
-| eng-qa-planner | ✅ |
+| eng-qa-playwright | ✅ |
 ```
 
 Depois, os **pendentes** em uma única linha:

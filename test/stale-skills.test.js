@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   companyProfilesFor,
+  findOrphanSpecializations,
   findStaleSkills,
   overlayProfiles,
   registeredSpecializations,
@@ -76,6 +77,44 @@ test("removeStaleSkills remove só as pastas listadas e recusa nome inválido", 
     assert.ok(!existsSync(join(ide, "antigo")));
     assert.ok(existsSync(join(ide, "outro")));
   });
+});
+
+// Kiro (#219): o sync gera `.kiro/steering/skills/skill-{nome}.md` de cada skill; a remoção leva a
+// cópia junto, e também a cópia antiga `steering/skill-{nome}.md` da raiz. Fora do Kiro, uma pasta
+// `steering/` vizinha não é tocada.
+test("removeStaleSkills no Kiro apaga também o steering do skill (novo e antigo); fora do Kiro não toca em steering/ (#219)", () => {
+  const root = mkdtempSync(join(tmpdir(), "jarvis-stale-kiro-"));
+  try {
+    for (const ide of [".kiro", ".claude"]) {
+      for (const n of ["antigo", "fica"]) {
+        mkdirSync(join(root, ide, "skills", n), { recursive: true });
+        writeFileSync(join(root, ide, "skills", n, "SKILL.md"), "---\nname: x\n---\n");
+        mkdirSync(join(root, ide, "steering", "skills"), { recursive: true });
+        writeFileSync(join(root, ide, "steering", "skills", `skill-${n}.md`), "x");
+        writeFileSync(join(root, ide, "steering", `skill-${n}.md`), "x");
+      }
+      const r = removeStaleSkills(join(root, ide, "skills"), ["antigo"]);
+      assert.deepEqual(r, { removed: ["antigo"], errors: [] });
+      assert.ok(!existsSync(join(root, ide, "skills", "antigo")));
+      assert.ok(existsSync(join(root, ide, "skills", "fica", "SKILL.md")));
+      assert.ok(existsSync(join(root, ide, "steering", "skills", "skill-fica.md")));
+      for (const steering of [["skills", "skill-antigo.md"], ["skill-antigo.md"]]) {
+        const fica = existsSync(join(root, ide, "steering", ...steering));
+        assert.equal(
+          fica,
+          ide !== ".kiro",
+          `${ide}: steering/${steering.join("/")} do skill removido`
+        );
+      }
+      assert.ok(existsSync(join(root, ide, "steering", "skill-fica.md")));
+    }
+    // Sem a cópia em steering/ (Kiro sem transform ainda): remove a pasta sem erro.
+    mkdirSync(join(root, ".kiro", "skills", "sem-steering"), { recursive: true });
+    const r = removeStaleSkills(join(root, ".kiro", "skills"), ["sem-steering"]);
+    assert.deepEqual(r, { removed: ["sem-steering"], errors: [] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("skill com o prefixo de um perfil de empresa nunca é obsoleto; sem o prefixo continua listado (#266)", () => {
@@ -208,4 +247,49 @@ test("overlayProfiles: segue link para pasta, conta o link quebrado e ignora o l
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("findOrphanSpecializations: item sem skill instalado ou com nome inválido; instalado não é órfão (#219)", () => {
+  withDirs(["instalado"], [], (ide) => {
+    const entries = parseEnvEntries(
+      [
+        "SQUAD=CORE",
+        "BACKEND_SPECIALIZATIONS=[ \"instalado\", 'sumiu' ]",
+        "QA_SPECIALIZATIONS=eng-qa-planner,eng-qa-planner",
+        "FRONTEND_SPECIALIZATIONS=../fora,A/b",
+        "DATA_SPECIALIZATIONS=",
+        "",
+      ].join("\n")
+    );
+    assert.deepEqual(findOrphanSpecializations({ entries, ideSkillsDir: ide }), [
+      { key: "BACKEND_SPECIALIZATIONS", item: "sumiu", invalid: false },
+      { key: "FRONTEND_SPECIALIZATIONS", item: "../fora", invalid: true },
+      { key: "FRONTEND_SPECIALIZATIONS", item: "A/b", invalid: true },
+      { key: "QA_SPECIALIZATIONS", item: "eng-qa-planner", invalid: false },
+    ]);
+  });
+});
+
+test("findOrphanSpecializations: pasta sem SKILL.md conta como órfã; pasta de skills ausente, todos órfãos (#219)", () => {
+  withDirs([], [], (ide) => {
+    mkdirSync(join(ide, "sem-skill-md"), { recursive: true });
+    const entries = parseEnvEntries("BACKEND_SPECIALIZATIONS=sem-skill-md\n");
+    assert.deepEqual(findOrphanSpecializations({ entries, ideSkillsDir: ide }), [
+      { key: "BACKEND_SPECIALIZATIONS", item: "sem-skill-md", invalid: false },
+    ]);
+    assert.deepEqual(
+      findOrphanSpecializations({ entries, ideSkillsDir: join(ide, "nao-existe") }).length,
+      1
+    );
+  });
+});
+
+test("findOrphanSpecializations com chave duplicada: só a primeira linha conta, como no parseEnvEntries (#219)", () => {
+  withDirs([], [], (ide) => {
+    const entries = parseEnvEntries("BACKEND_SPECIALIZATIONS=a,x\nBACKEND_SPECIALIZATIONS=x,b\n");
+    assert.deepEqual(
+      findOrphanSpecializations({ entries, ideSkillsDir: ide }).map((o) => o.item),
+      ["a", "x"]
+    );
+  });
 });

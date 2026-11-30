@@ -107,6 +107,35 @@ test("todo skill tem metadata.area reconhecida (eng.skills-rules.md)", () => {
   assert.deepEqual(wrong, [], `skills sem área reconhecida:\n${wrong.join("\n")}`);
 });
 
+// O core só tem bases e skills globais (#219): especialização é sempre do projeto, criada com o
+// /jarvis-create-specialization e registrada em {ÁREA}_SPECIALIZATIONS. Nas 6 áreas com lista, o
+// único skill do core é a base `eng-{área}`, e nenhum skill do core declara metadata.stack.
+test("o core não tem especialização: só bases e skills globais (#219)", () => {
+  const AREAS_COM_LISTA = ["backend", "frontend", "qa", "data", "automation", "platform"];
+  const wrong = [];
+  for (const name of readdirSync(join(root, "skills"))) {
+    const file = join(root, "skills", name, "SKILL.md");
+    if (!existsSync(file)) continue;
+    const frontmatter = readFileSync(file, "utf8").match(/^---\s*\n([\s\S]*?)\n---/)?.[1] ?? "";
+    const meta = (key) =>
+      frontmatter.match(
+        new RegExp(`^metadata:\\s*\\n(?:[ \\t]+.*\\n)*?[ \\t]+${key}:\\s*["']?([\\w-]+)`, "m")
+      )?.[1] ??
+      frontmatter.match(new RegExp(`^metadata:\\s*\\{[^}]*\\b${key}:\\s*["']?([\\w-]+)`, "m"))?.[1];
+    const area = meta("area");
+    const stack = meta("stack");
+    if (stack) wrong.push(`${name}: metadata.stack=${stack}`);
+    else if (AREAS_COM_LISTA.includes(area) && name !== `eng-${area}`) {
+      wrong.push(`${name}: area=${area}, mas não é a base eng-${area}`);
+    }
+  }
+  assert.deepEqual(
+    wrong,
+    [],
+    `o core só tem bases e skills globais; especialização é do projeto (#219):\n${wrong.join("\n")}`
+  );
+});
+
 // O Central docs trocou CENTRAL_DOCS_REPO por CENTRAL_DOCS_STORAGE + CENTRAL_DOCS_LOCATION.
 // Só a migração do /jarvis-init (Upgrade C, assets/upgrade.md) cita a variável antiga (#193).
 test("o framework não cita CENTRAL_DOCS_REPO fora da migração do jarvis-init", () => {

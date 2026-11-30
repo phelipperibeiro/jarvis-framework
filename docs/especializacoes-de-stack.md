@@ -54,27 +54,27 @@ O criador:
 6. **mostra tudo para você revisar**: confirmar, ajustar ou cancelar. **Nada é gravado antes da sua confirmação**;
 7. grava `eng-backend-golang` em `$IDE/skills/` e acrescenta o nome ao **final** da lista, sem duplicar nem mexer nos outros itens.
 
-Se a pasta já existir, se o item já estiver na lista ou se o nome coincidir com um skill do framework, ele pergunta antes de sobrescrever. No caso do framework, avisa que o `jarvis init --force` sobrescreve a pasta, e sugere outro nome.
+Se a pasta já existir ou se o item já estiver na lista, ele pergunta antes de sobrescrever. Se a pasta veio de uma versão antiga do framework (uma especialização que ele não traz mais), ela é sua: o framework não a atualiza mais, e ele sugere registrá-la, criar com outro nome ou sobrescrever.
 
 ### Opção 3: registrar um skill que já existe
 
 Veja o que há com `/jarvis-list-specializations` e acrescente o nome à lista da área no `ENV.md`:
 
 ```
-BACKEND_SPECIALIZATIONS=eng-backend-nestjs,eng-backend-golang
+BACKEND_SPECIALIZATIONS=eng-backend-golang,eng-backend-laravel
 ```
 
 Formato: separado por vírgula (a leitura aceita colchetes e aspas, mas o framework grava sempre com vírgula). Cada item é um nome de skill em minúsculas, números e hífen.
 
-## Especializações que já vêm no framework
+## O framework traz só as bases
 
-Os skills de apoio abaixo viram especializações quando você os registra: `eng-backend-nestjs` e `eng-backend-microservices-trace`.
+Nenhuma especialização vem com o framework: toda especialização é do projeto, criada com o `/jarvis-create-specialization` e registrada na lista da área. Um nome da lista sem skill instalado aparece no `jarvis init --upgrade`, que o tira da lista só com a sua confirmação.
 
 ## Nomes e áreas dos skills
 
 | Tipo | Padrão | Exemplos |
 |------|--------|----------|
-| Engenharia por área | `eng-<área>-<nome>` | `eng-qa-planner` |
+| Engenharia por área | `eng-<área>-<nome>` | `eng-qa` (base) |
 | Especialização | `eng-<backend\|frontend>-<stack>` | `eng-backend-golang` |
 | Engenharia global | `eng-global-<nome>` | `eng-global-pr`, `eng-global-branch` |
 | Produto | `product-<nome>` | — |
@@ -84,7 +84,7 @@ Os skills de apoio abaixo viram especializações quando você os registra: `eng
 
 ## Atualizando de uma versão anterior
 
-1. `jarvis init --upgrade --ide {ide}`: as pastas dos skills que o framework renomeou ou removeu somem; os outros skills instalados que não existem no framework aparecem numa lista e só saem com a sua confirmação ou com `--remove-stale` (os registrados em `*_SPECIALIZATIONS` e os com o prefixo do perfil da empresa não entram nela); o `ENV.md` ganha as variáveis novas e perde as que saíram do template (como as listas de especializações; sem elas, os comandos `eng.*` da área param) e os documentos em caminhos antigos podem ir para as pastas novas.
+1. `jarvis init --upgrade --ide {ide}`: as pastas dos skills que o framework renomeou ou removeu somem; os outros skills instalados que não existem no framework aparecem numa lista e só saem com a sua confirmação ou com `--remove-stale` (os registrados em `*_SPECIALIZATIONS` e os com o prefixo do perfil da empresa não entram nela); os nomes das listas `*_SPECIALIZATIONS` sem skill instalado também aparecem numa lista e só saem dela com `s` no terminal (na IDE, o `/jarvis-init upgrade` pergunta item a item); o `ENV.md` ganha as variáveis novas e perde as que saíram do template (como as listas de especializações; sem elas, os comandos `eng.*` da área param) e os documentos em caminhos antigos podem ir para as pastas novas.
 2. `/jarvis-init upgrade`: vai direto ao **Upgrade (C)** e oferece o passo "adicionar as stacks". Você pode pular esse passo (é a única etapa que dá para pular); o Upgrade sempre termina com a validação do `ENV.md` (passo 9.5 do `/jarvis-init`) e o resumo.
 3. **Skills criados por você** sem `metadata.area` bloqueiam os `eng.*`: marque a área ou remova.
 

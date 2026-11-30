@@ -30,7 +30,7 @@ Obrigatório: hipótese sem leitura de código é especulação.
 ## 3. Hipóteses e cruzamento de serviços
 
 - Levante as hipóteses como diz o método do `SKILL.md`.
-- **Se o bug cruza serviços** (o usuário cita outro serviço; o stack trace tem URL de outro serviço, nome de fila ou erro de cliente HTTP; funciona isolado e falha no fluxo completo; falha intermitente que some na retentativa) **e** `eng-backend-microservices-trace` está registrada em `BACKEND_SPECIALIZATIONS`: chame-a com `{serviço-de-entrada} {sintoma-ou-chave}`. As hipóteses rankeadas do `ms-trace-report.md` substituem as suas, e a investigação segue pela fronteira de maior risco. Sem a especialização, aplique [`fronteiras-entre-componentes.md`](fronteiras-entre-componentes.md) à mão.
+- **Se o bug cruza serviços** (o usuário cita outro serviço; o stack trace tem URL de outro serviço, nome de fila ou erro de cliente HTTP; funciona isolado e falha no fluxo completo; falha intermitente que some na retentativa) : aplique [`fronteiras-entre-componentes.md`](fronteiras-entre-componentes.md) para mapear a cadeia e rankear as hipóteses por fronteira, com a base `eng-backend` e as especializações registradas em `BACKEND_SPECIALIZATIONS` (regra `eng.specializations-rules.md`). A investigação segue pela fronteira de maior risco.
 
 ## 4. Plano de investigação e evidências
 
