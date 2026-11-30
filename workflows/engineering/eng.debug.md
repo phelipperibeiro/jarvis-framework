@@ -33,7 +33,7 @@ Nos dois, ele só lê (política de acesso por ambiente; o card é lido pela CLI
 | Cabeçalho (agente) | `eng.bug-hunter` (agente) | Sempre — persona do workflow |
 | Passo 1 | `/jarvis-context-detect` | Se `ENABLE_CDD=true` no ENV.md e o `context.md` não existir |
 | Passo 3 | `/eng-global-investigation` | **Sempre** — método e detalhe do caso escolhido |
-| Passo 3 (caso investigar) | `/eng-backend-microservices-trace` | Se o bug cruza serviços **e** a especialização estiver registrada em `BACKEND_SPECIALIZATIONS` |
+| Passo 3 (caso investigar) | `/eng-backend` (via `eng.specializations-rules.md`) | Se o bug cruza serviços: a base de backend e as especializações registradas em `BACKEND_SPECIALIZATIONS`, com as fronteiras entre componentes do `eng-global-investigation` |
 | Passo 3 (os dois casos) | `/eng-qa` + `QA_SPECIALIZATIONS` | Para descrever o teste de regressão e estruturar débitos e suspeitos como cards prontos |
 
 ---

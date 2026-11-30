@@ -33,4 +33,4 @@ Quando o sistema tem várias partes encadeadas, o bug costuma estar numa **front
 
 ## Quando há muitos serviços
 
-Se o fluxo cruza microsserviços (HTTP e mensageria) e a especialização `eng-backend-microservices-trace` está registrada em `BACKEND_SPECIALIZATIONS`, o caso investigar do `/eng.debug` a usa para mapear a cadeia e rankear as hipóteses por fronteira.
+Se o fluxo cruza microsserviços (HTTP e mensageria), o caso investigar do `/eng.debug` aplica este arquivo a cada fronteira da cadeia e rankeia as hipóteses por fronteira, com a base `eng-backend` e as especializações registradas em `BACKEND_SPECIALIZATIONS`.

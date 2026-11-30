@@ -51,7 +51,7 @@ Tenho um problema
 | 3 | Segue o método da skill `eng-global-investigation`, lendo só o detalhe do caso escolhido |
 | 4 | Grava o relatório e indica o próximo passo |
 
-**Na investigação:** lê o código **antes** de levantar hipóteses; se o bug cruza serviços e a especialização `eng-backend-microservices-trace` está registrada em `BACKEND_SPECIALIZATIONS`, faz o rastreamento entre serviços; antes de concluir, tenta derrubar a própria hipótese; fecha com um veredito (`confirmado` só com reprodução, `provável` ou `inconclusivo`). O relatório traz a correção proposta, o **teste de regressão descrito** (escrito depois, no `eng.work`), o plano de validação, o critério de "resolvido" e os débitos como **cards prontos**.
+**Na investigação:** lê o código **antes** de levantar hipóteses; se o bug cruza serviços, faz o rastreamento fronteira a fronteira, com a base de backend e as especializações que o projeto registrou; antes de concluir, tenta derrubar a própria hipótese; fecha com um veredito (`confirmado` só com reprodução, `provável` ou `inconclusivo`). O relatório traz a correção proposta, o **teste de regressão descrito** (escrito depois, no `eng.work`), o plano de validação, o critério de "resolvido" e os débitos como **cards prontos**.
 
 **Na varredura:** com `--all` ou mais de 200 arquivos, pergunta se varre em sequência ou em paralelo (mais rápido, custo maior). Roda o lint e os testes que o projeto já tem, classifica cada suspeito e escreve o card pronto de cada um.
 
