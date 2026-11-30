@@ -229,7 +229,7 @@ Fluxo correto:
 2. Substituir os valores das variáveis conforme coletado do usuário
 3. Garantir `SESSIONS_DIR` (padrão `.jarvis/sessions`) e `JARVIS_PROJECT=https://github.com/phelipperibeiro/jarvis-framework` (ou URL que o usuário informar)
 4. Escrever `$IDE/ENV.md` com o restante do template (incluindo variáveis vazias)
-5. As 6 chaves de especialização ficam **vazias**, exceto `QA_SPECIALIZATIONS`, que vem com `eng-qa-planner` (único hoje, pré-registrado por padrão — ver `templates/ENV-template.md`): não são perguntadas aqui. O registro/ajuste é feito no **passo 9 (adicionar as stacks)**, ou depois, a qualquer momento: consulta com `jarvis-list-specializations` e criação com `jarvis-create-specialization` (só backend/frontend).
+5. As 6 chaves de especialização ficam **vazias** (o framework traz só as bases; toda especialização é do projeto): não são perguntadas aqui. O registro/ajuste é feito no **passo 9 (adicionar as stacks)**, ou depois, a qualquer momento: consulta com `jarvis-list-specializations` e criação com `jarvis-create-specialization` (só backend/frontend).
 
 ### 3. Coletar Variáveis Obrigatórias
 
@@ -910,7 +910,7 @@ Sem o `jarvis` no PATH, ou se o comando sair com erro (`ENV.md` fora da pasta de
 
 Oferecido sempre que o `ENV.md` fica pronto: criação, atualização, **Upgrade (C)** e o caso "já atualizado". **Não** é oferecido ao cancelar (D). A pessoa pode **pular**; ao pular, as listas ficam como estão e o projeto usa só a skill base.
 
-A **detecção de stack por código e a criação de skill novo** (sub-passos 9.4-9.6 do `passo-adicionar-stacks.md`, que não são o passo 9.5 de validação do ENV.md) tratam **somente backend e frontend** — são as únicas áreas com universo de stack aberto (qualquer linguagem/framework novo). **Listar o que já está instalado e registrar direto** (sub-passo 9.3 do mesmo arquivo) vale para as **6 áreas** com especialização (backend, frontend, qa, data, automation, platform): essas 4 últimas têm um conjunto fixo de skills pré-construídos, sem detecção por código nem criação — só listar e registrar (ver `architecture.md` da #63, Decisão 3.5). O passo:
+A **detecção de stack por código e a criação de skill novo** (sub-passos 9.4-9.6 do `passo-adicionar-stacks.md`, que não são o passo 9.5 de validação do ENV.md) tratam **somente backend e frontend** — são as únicas áreas com universo de stack aberto (qualquer linguagem/framework novo). **Listar o que já está instalado e registrar direto** (sub-passo 9.3 do mesmo arquivo) vale para as **6 áreas** com especialização (backend, frontend, qa, data, automation, platform): o framework não traz especialização pronta em nenhuma delas (só as bases, #219), então o 9.3 lista as que o projeto instalou; nas 4 últimas não há detecção por código nem criação — só listar e registrar. O passo:
 
 1. Confere que as 6 variáveis de especialização existem (acrescenta vazias as que faltarem)
 2. Lista as especializações instaladas de todas as 6 áreas, registradas ou não, e deixa registrar qualquer uma direto

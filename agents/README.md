@@ -92,7 +92,7 @@ Quando um agente estiver atuando em um tema que possui skill correspondente, ele
 ### Mapeamento recomendado (Workflows/Comandos → Skills)
 
 - **eng.work** (oferta de documentação, Fase 6.2) → `eng-global-docs-write` (e `jarvis-docs-index` quando houver índice).
-- **eng.pre-pr** → `eng-qa-planner` (cobertura) e `eng-global-docs-write` (docs).
+- **eng.pre-pr** → `eng-qa` (cobertura, tema 16) e `eng-global-docs-write` (docs).
 - **eng.start** (nome da branch) e **eng.pr** → `eng-global-branch` (política de nome da branch; o `eng.pr` também usa `eng-global-pr`).
 - **eng.pr** → `eng-global-pr`.
 - **Estratégia de testes, design de casos, automação, não funcionais, E2E, gestão de defeitos** → `eng-qa` (base) + `QA_SPECIALIZATIONS`.

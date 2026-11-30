@@ -21,8 +21,8 @@ Este comando **gera o `pull-request.md` na sessão e, com a escolha de publicar 
 
 - **pr**: siga o playbook do skill para padronizar branch, commits e MR.
   - Arquivo: `$IDE/skills/eng-global-pr/SKILL.md`
-- **eng-qa-planner**: se precisar validar lacunas de testes antes de abrir o MR — se a especialização estiver registrada em `QA_SPECIALIZATIONS`. Sem ela, use a base `eng-qa` diretamente.
-  - Arquivo: `$IDE/skills/eng-qa-planner/SKILL.md`
+- **eng-qa** (tema 16, análise de cobertura da branch): se precisar validar lacunas de testes antes de abrir o MR.
+  - Arquivo: `$IDE/skills/eng-qa/references/16-cobertura-da-branch.md`
 - **eng-qa** + a especialização registrada em `QA_SPECIALIZATIONS` (se houver uma): para validar fluxos de usuário críticos ou executar testes automatizados antes de abrir o MR.
   - Arquivo: `$IDE/skills/eng-qa/SKILL.md`
 - **eng-global-docs-write**: se houver necessidade de atualizar documentação junto do PR.
@@ -40,7 +40,7 @@ Este comando **gera o `pull-request.md` na sessão e, com a escolha de publicar 
 |-------|-------|----------|
 | Cabeçalho (agente) | `eng.agent` (agente) | Sempre — identidade do workflow |
 | Skills recomendados | `/eng-global-pr` | Sempre — seguir o playbook do skill para padronizar branch, commits e MR |
-| Skills recomendados | `/eng-qa-planner` | Se for preciso validar lacunas de testes antes de abrir o MR **e** a especialização estiver registrada em `QA_SPECIALIZATIONS` |
+| Skills recomendados | `/eng-qa` | Se for preciso validar lacunas de testes antes de abrir o MR (tema 16, análise de cobertura da branch) |
 | Fase 1 › 1.4 Executar Testes Automatizados (Opcional) | `/eng-qa` + `QA_SPECIALIZATIONS` | Passo opcional, recomendado em mudanças significativas |
 | Skills recomendados | `/eng-global-docs-write` | Se houver necessidade de atualizar documentação junto do PR |
 | Agentes recomendados (opcional) | `eng.qa.test-planner` (agente) | Se houver dúvidas sobre cobertura de testes ou mudanças significativas |

@@ -58,10 +58,7 @@ Este agente foca em:
 ### eng-qa
 Para execução automatizada E2E/API e padrões de testes unitários — base de QA, complementada pela especialização registrada em `QA_SPECIALIZATIONS`:
 - Arquivo: `$IDE/skills/eng-qa/SKILL.md`
-
-### eng-qa-planner
-Para análise de cobertura:
-- Arquivo: `$IDE/skills/eng-qa-planner/SKILL.md`
+- Análise de cobertura: tema 16, `$IDE/skills/eng-qa/references/16-cobertura-da-branch.md`
 
 ### jarvis-context-detect (CDD)
 Para detecção automatizada do contexto (calibração contextual do agente):

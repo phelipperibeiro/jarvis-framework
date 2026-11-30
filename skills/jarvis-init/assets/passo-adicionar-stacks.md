@@ -9,8 +9,9 @@ Deixar o projeto especializado em torno de 10 minutos (tempo de **referência**,
 A **detecção por código e a criação de skill novo** (9.4-9.6) valem **só para backend e frontend** —
 são as únicas áreas com universo de stack aberto. **Listar o que já está instalado e registrar
 direto** (9.3) vale para as **6 áreas** com especialização: backend, frontend, qa, data, automation
-e platform. As 4 últimas têm um conjunto fixo de skills pré-construídos (sem `metadata.stack`,
-sem detecção por manifesto, sem criador) — só listar e registrar o que a pessoa aceitar.
+e platform. O framework traz só as bases (#219): o 9.3 lista as especializações que o projeto
+instalou. Nas 4 últimas não há `metadata.stack`, detecção por manifesto nem criador — só listar e
+registrar o que a pessoa aceitar.
 
 ## Regras gerais
 
@@ -37,7 +38,7 @@ sem detecção por manifesto, sem criador) — só listar e registrar o que a pe
 Leia o `$IDE/ENV.md` e confirme que as **6 variáveis** existem (vazias valem):
 `BACKEND_SPECIALIZATIONS`, `FRONTEND_SPECIALIZATIONS`, `QA_SPECIALIZATIONS`, `DATA_SPECIALIZATIONS`, `AUTOMATION_SPECIALIZATIONS`, `PLATFORM_SPECIALIZATIONS`.
 
-- Se **faltar** alguma, acrescente-a ao final do `ENV.md` com o valor padrão do `templates/ENV-template.md` (vazia para todas, **exceto `QA_SPECIALIZATIONS=eng-qa-planner`**) **antes** de oferecer o passo. Não altere nenhuma outra linha.
+- Se **faltar** alguma, acrescente-a ao final do `ENV.md` com o valor padrão do `templates/ENV-template.md` (vazia para todas) **antes** de oferecer o passo. Não altere nenhuma outra linha.
 - Se existirem, siga.
 
 ## 9.2 Oferecer o passo
@@ -73,9 +74,7 @@ Leia o frontmatter de cada `$IDE/skills/*/SKILL.md` (comando de comparação em 
 (nenhuma instalada)
 
 ### QA
-| Skill | Registrada |
-|-------|------------|
-| eng-qa-planner | ✅ (padrão) |
+(nenhuma instalada)
 
 ### Data
 (nenhuma instalada)

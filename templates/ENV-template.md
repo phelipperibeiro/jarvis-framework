@@ -135,12 +135,11 @@ COMPANY_PROFILE=stark-industries
 # Lista de nomes de skill separados por vírgula. Ex: eng-backend-golang,eng-backend-nestjs
 # Vazio = só o skill base de cada área (eng-backend, eng-frontend, eng-qa,
 # eng-data, eng-automation, eng-platform). Toda variável precisa EXISTIR,
-# mesmo vazia — ver rules/engineering/eng.specializations-rules.md.
-# QA_SPECIALIZATIONS vem com eng-qa-planner por padrão: é a única especialização de QA hoje
-# e cobre planejamento/gap de cobertura, útil pra quase todo projeto. Remova se não quiser.
+# mesmo vazia — ver rules/engineering/eng.specializations-rules.md. O framework traz só as
+# bases: toda especialização é do projeto (crie com /jarvis-create-specialization).
 BACKEND_SPECIALIZATIONS=
 FRONTEND_SPECIALIZATIONS=
-QA_SPECIALIZATIONS=eng-qa-planner
+QA_SPECIALIZATIONS=
 DATA_SPECIALIZATIONS=
 AUTOMATION_SPECIALIZATIONS=
 PLATFORM_SPECIALIZATIONS=

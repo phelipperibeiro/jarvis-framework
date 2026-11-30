@@ -18,8 +18,8 @@ Antes de abrir o PR/MR, este comando **revê a branch atrás de possíveis lacun
 
 ## Skills recomendados
 
-- **eng-qa-planner**: para avaliar cobertura de testes e identificar gaps antes do PR — se a especialização estiver registrada em `QA_SPECIALIZATIONS` (ver `$IDE/rules/engineering/eng.specializations-rules.md`). Sem ela, use a base `eng-qa` diretamente.
-  - Arquivo: `$IDE/skills/eng-qa-planner/SKILL.md`
+- **eng-qa** (tema 16, análise de cobertura da branch): para avaliar cobertura de testes e identificar gaps antes do PR.
+  - Arquivo: `$IDE/skills/eng-qa/references/16-cobertura-da-branch.md`
 - **eng-global-docs-write**: para identificar documentação que ficou desatualizada com as mudanças da branch.
   - Arquivo: `$IDE/skills/eng-global-docs-write/SKILL.md`
 - **jarvis-docs-index**: para atualizar o índice de documentação quando necessário.
@@ -37,7 +37,7 @@ Antes de abrir o PR/MR, este comando **revê a branch atrás de possíveis lacun
 
 | Passo | Skill | Condição |
 |-------|-------|----------|
-| Skills recomendados | `/eng-qa-planner` | Se a especialização estiver registrada em `QA_SPECIALIZATIONS`; sem ela, usar a base `/eng-qa` diretamente |
+| Skills recomendados | `/eng-qa` | Para avaliar cobertura de testes e gaps antes do PR (tema 16, análise de cobertura da branch) |
 | Skills recomendados | `/eng-global-docs-write` | Para identificar documentação desatualizada pelas mudanças da branch |
 | Skills recomendados | `/jarvis-docs-index` | Se for necessário atualizar o índice de documentação |
 | Skills recomendados | `/eng-platform` + `PLATFORM_SPECIALIZATIONS` | Se a feature tiver requisitos não-funcionais de latência, throughput ou escalabilidade |

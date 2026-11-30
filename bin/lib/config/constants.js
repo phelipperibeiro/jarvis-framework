@@ -82,7 +82,7 @@ export const OBSOLETE_PATHS = Object.freeze([
   "rules/engineering/eng.bump-rules.md",
   "rules/engineering/eng.docs-scraping-rules.md",
   "rules/engineering/rpa",
-  // Consolidação de QA (removidos): área QA ficou só com eng-qa (base) e eng-qa-planner
+  // Consolidação de QA (removidos): área QA ficou só com eng-qa (base) e eng-qa-planner (fundido no eng-qa na #219)
   "skills/eng-qa-test-plan",
   "skills/eng-qa-gate",
   "skills/eng-qa-cypress-e2e",
@@ -184,11 +184,10 @@ export const OBSOLETE_PATHS = Object.freeze([
   "templates/engineering/CONTACTS-template.md",
   "templates/cdd-aplicado-a-prompts.md",
   // Lote A de código morto (issue #238, mãe #237): template, agente e arquivos de skill sem
-  // consumidor. A pasta assets/ do eng-qa-planner saiu inteira (test-coverage-template.md e
-  // test-patterns.md). O commands/status.memory.md do product-roadmap-report fica: a regra do skill manda rodá-lo (até a #243, que tirou o skill inteiro).
+  // consumidor. A pasta assets/ do eng-qa-planner saiu inteira (até a #219, que tirou o skill inteiro). O
+  // commands/status.memory.md do product-roadmap-report fica: a regra do skill manda rodá-lo (até a #243, que tirou o skill inteiro).
   "templates/engineering/work-progress-template.md",
   "agents/engineering/qa/eng.qa.quality-champion-task-agent.md",
-  "skills/eng-qa-planner/assets",
   "skills/product-roadmap-report/commands/status.compiled.single.team.md",
   "skills/product-roadmap-report/commands/status.list.projects.md",
   // eng.review (issue #245, mãe #237): consolidado no eng.pre-pr (com o eng.frontend-review para
@@ -274,6 +273,11 @@ export const OBSOLETE_PATHS = Object.freeze([
   // agente antigo de Cypress, removido do framework sem entrar aqui.
   "rules-on-demand/engineering/qa/eng.qa.cypress-standards-rules.md",
   "agents/engineering/qa/eng.qa.cypress-specialist.md",
+  // eng-qa-planner (issue #219): fundido no eng-qa (tema 16, references/16-cobertura-da-branch.md). O core só tem
+  // bases e skills globais; o conteúdo continua no framework, então a pasta sai sem perguntar. O item da lista
+  // QA_SPECIALIZATIONS sai pelo passo de itens órfãos do upgrade, com confirmação. No Kiro, a cópia em steering/.
+  "skills/eng-qa-planner",
+  "steering/skills/skill-eng-qa-planner.md",
 ]);
 
 /**
