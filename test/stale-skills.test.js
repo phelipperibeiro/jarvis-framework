@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   companyProfilesFor,
+  findOrphanSpecializations,
   findStaleSkills,
   overlayProfiles,
   registeredSpecializations,
@@ -237,4 +238,39 @@ test("overlayProfiles: segue link para pasta, conta o link quebrado e ignora o l
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("findOrphanSpecializations: item sem skill instalado ou com nome inválido; instalado não é órfão (#219)", () => {
+  withDirs(["instalado"], [], (ide) => {
+    const entries = parseEnvEntries(
+      [
+        "SQUAD=CORE",
+        "BACKEND_SPECIALIZATIONS=[ \"instalado\", 'sumiu' ]",
+        "QA_SPECIALIZATIONS=eng-qa-planner,eng-qa-planner",
+        "FRONTEND_SPECIALIZATIONS=../fora,A/b",
+        "DATA_SPECIALIZATIONS=",
+        "",
+      ].join("\n")
+    );
+    assert.deepEqual(findOrphanSpecializations({ entries, ideSkillsDir: ide }), [
+      { key: "BACKEND_SPECIALIZATIONS", item: "sumiu", invalid: false },
+      { key: "FRONTEND_SPECIALIZATIONS", item: "../fora", invalid: true },
+      { key: "FRONTEND_SPECIALIZATIONS", item: "A/b", invalid: true },
+      { key: "QA_SPECIALIZATIONS", item: "eng-qa-planner", invalid: false },
+    ]);
+  });
+});
+
+test("findOrphanSpecializations: pasta sem SKILL.md conta como órfã; pasta de skills ausente, todos órfãos (#219)", () => {
+  withDirs([], [], (ide) => {
+    mkdirSync(join(ide, "sem-skill-md"), { recursive: true });
+    const entries = parseEnvEntries("BACKEND_SPECIALIZATIONS=sem-skill-md\n");
+    assert.deepEqual(findOrphanSpecializations({ entries, ideSkillsDir: ide }), [
+      { key: "BACKEND_SPECIALIZATIONS", item: "sem-skill-md", invalid: false },
+    ]);
+    assert.deepEqual(
+      findOrphanSpecializations({ entries, ideSkillsDir: join(ide, "nao-existe") }).length,
+      1
+    );
+  });
 });

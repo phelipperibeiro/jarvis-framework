@@ -11,6 +11,7 @@
 import { existsSync, lstatSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { isValidCompanyProfile } from "./company-profile.js";
+import { specializationItems } from "./env-upgrade.js";
 
 const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -23,12 +24,31 @@ export function registeredSpecializations(entries) {
   const names = new Set();
   for (const [key, value] of entries) {
     if (!key.endsWith("_SPECIALIZATIONS")) continue;
-    for (const item of value.replace(/[[\]"']/g, "").split(",")) {
-      const name = item.trim();
-      if (name) names.add(name);
-    }
+    for (const name of specializationItems(value)) names.add(name);
   }
   return names;
+}
+
+/**
+ * Itens de `*_SPECIALIZATIONS` sem skill instalado (#219): o nome não tem pasta com `SKILL.md` em
+ * `$IDE/skills/`, ou é inválido (fora de `^[a-z0-9][a-z0-9-]*$`, como `../x` ou `A/b`; nunca vira
+ * caminho). Rode depois do sync e das remoções do fluxo de obsoletos: o que acabou de sair aparece
+ * aqui. Só lê nomes; nenhum valor de outra chave é lido.
+ * @param {{ entries: Map<string, string>, ideSkillsDir: string }} p - `entries`: `parseEnvEntries`
+ * @returns {Array<{ key: string, item: string, invalid: boolean }>} por chave e item, sem repetidos
+ */
+export function findOrphanSpecializations({ entries, ideSkillsDir }) {
+  const orphans = [];
+  for (const [key, value] of entries) {
+    if (!key.endsWith("_SPECIALIZATIONS")) continue;
+    for (const item of new Set(specializationItems(value))) {
+      if (!SKILL_NAME.test(item)) orphans.push({ key, item, invalid: true });
+      else if (!existsSync(join(ideSkillsDir, item, "SKILL.md"))) {
+        orphans.push({ key, item, invalid: false });
+      }
+    }
+  }
+  return orphans.sort((a, b) => a.key.localeCompare(b.key) || a.item.localeCompare(b.item));
 }
 
 /**

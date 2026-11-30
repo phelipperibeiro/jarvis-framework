@@ -2010,3 +2010,62 @@ test("init --upgrade: docs/jarvis/ já versionado avisa dentro do bloco do upgra
   });
 });
 
+// #219: itens de *_SPECIALIZATIONS sem skill instalado. O upgrade só os tira da lista com "s" no
+// terminal; com --yes ou sem terminal, só a lista e a orientação. A saída nunca mostra o valor de
+// outra chave (SQUAD com um valor-sentinela).
+const ENV_ORFAOS = `${ENV_V520}COMPANY_PROFILE=stark-industries\nSQUAD=SENTINELA-219\nBACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack\nQA_SPECIALIZATIONS=eng-qa-planner\n`;
+
+test("init --upgrade: itens de *_SPECIALIZATIONS sem skill são listados e ficam sem terminal, mesmo com --yes (#219)", () => {
+  for (const flags of [[], ["--yes"]]) {
+    withWorkspace(
+      { ".claude/ENV.md": ENV_ORFAOS, ".claude/skills/minha-stack/SKILL.md": SKILL },
+      (ws) => {
+        const r = run(ws, "--upgrade", "--ide", "claude", ...flags);
+        assert.equal(r.status, 0, r.stderr);
+        assert.match(r.stdout, /Itens de \*_SPECIALIZATIONS sem skill instalado/);
+        assert.match(r.stdout, /BACKEND_SPECIALIZATIONS: eng-backend-rabbitmq/);
+        assert.match(r.stdout, /QA_SPECIALIZATIONS: eng-qa-planner/);
+        assert.doesNotMatch(r.stdout, /BACKEND_SPECIALIZATIONS: minha-stack/);
+        assert.match(r.stdout, /Nada alterado\. Edite BACKEND_SPECIALIZATIONS, QA_SPECIALIZATIONS no ENV\.md/);
+        assert.doesNotMatch(r.stdout, /SENTINELA-219/);
+        const env = readFileSync(join(ws, ".claude/ENV.md"), "utf-8");
+        assert.match(env, /^BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack$/m);
+        assert.match(env, /^QA_SPECIALIZATIONS=eng-qa-planner$/m);
+      }
+    );
+  }
+});
+
+for (const [resposta, remove] of [
+  ["s", true],
+  ["n", false],
+]) {
+  test(
+    `init --upgrade com terminal: itens de *_SPECIALIZATIONS sem skill e "${resposta}" ${remove ? "tira da lista" : "mantém"} (#219)`,
+    { skip: semTerminal },
+    () => {
+      withWorkspace(
+        { ".claude/ENV.md": ENV_ORFAOS, ".claude/skills/minha-stack/SKILL.md": SKILL },
+        (ws) => {
+          const r = runComTerminal(ws, `${resposta}\n`, "--upgrade", "--ide", "claude");
+          assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+          assert.match(r.stdout, /Tirar estes itens da lista no ENV\.md\? \(s\/N\)/);
+          assert.doesNotMatch(r.stdout, /SENTINELA-219/);
+          const env = readFileSync(join(ws, ".claude/ENV.md"), "utf-8");
+          if (remove) {
+            assert.match(env, /^BACKEND_SPECIALIZATIONS=minha-stack$/m);
+            assert.match(env, /^QA_SPECIALIZATIONS=$/m);
+            assert.match(
+              r.stdout,
+              /Removidos de \*_SPECIALIZATIONS: BACKEND_SPECIALIZATIONS: eng-backend-rabbitmq, QA_SPECIALIZATIONS: eng-qa-planner/
+            );
+          } else {
+            assert.match(env, /^BACKEND_SPECIALIZATIONS=eng-backend-rabbitmq,minha-stack$/m);
+            assert.match(env, /^QA_SPECIALIZATIONS=eng-qa-planner$/m);
+          }
+          assert.match(env, /^SQUAD=SENTINELA-219$/m);
+        }
+      );
+    }
+  );
+}

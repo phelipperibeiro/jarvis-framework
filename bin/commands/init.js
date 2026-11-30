@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, dirname, basename, resolve, sep, isAbsolute, posix } from "node:path";
 import { createInterface } from "node:readline";
 import {
@@ -24,11 +24,17 @@ import { LOCK_FILE } from "../lib/config/constants.js";
 import { compareVersions, localInstall } from "../lib/utils/version.js";
 import {
   companyProfilesFor,
+  findOrphanSpecializations,
   findStaleSkills,
   registeredSpecializations,
   removeStaleSkills,
 } from "../lib/core/stale-skills.js";
-import { parseEnvEntries, planEnvUpgrade, applyEnvUpgrade } from "../lib/core/env-upgrade.js";
+import {
+  parseEnvEntries,
+  planEnvUpgrade,
+  applyEnvUpgrade,
+  removeSpecializationItems,
+} from "../lib/core/env-upgrade.js";
 import {
   DEFAULT_COMPANY_PROFILE,
   isValidCompanyProfile,
@@ -876,6 +882,39 @@ async function runUpgrade(cwd, flags) {
     }
   }
 
+  // 3.1b Itens de *_SPECIALIZATIONS sem skill instalado (#219), com o ENV.md já gravado e depois das
+  // remoções acima (o skill que acabou de sair aparece aqui). Exceção declarada à regra "o upgrade só
+  // acrescenta chaves": o item sai da lista só com `s` no terminal; com --yes ou sem terminal, só a
+  // lista. A chave e os outros itens ficam. Só nomes de chave e de item na saída.
+  const orphans = findOrphanSpecializations({
+    entries: parseEnvEntries(readFileSync(envPath, "utf-8")),
+    ideSkillsDir,
+  });
+  let orphansRemoved = [];
+  if (orphans.length > 0) {
+    logger.info(`${YELLOW}🧹 Itens de *_SPECIALIZATIONS sem skill instalado:${NC}`);
+    for (const o of orphans) {
+      logger.info(`  ${o.key}: ${o.item}${o.invalid ? " (nome inválido)" : ""}`);
+    }
+    let confirmed = false;
+    if (!flags.yes && process.stdin.isTTY) {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      const answer = await ask(rl, `Tirar estes itens da lista no ENV.md? (s/N): `);
+      rl.close();
+      confirmed = answer.trim().toLowerCase() === "s";
+    }
+    if (confirmed) {
+      const result = removeSpecializationItems(readFileSync(envPath, "utf-8"), orphans);
+      if (result.removed.length) writeFileSync(envPath, result.text);
+      orphansRemoved = result.removed;
+    } else {
+      const keys = [...new Set(orphans.map((o) => o.key))].join(", ");
+      logger.info(
+        `${DIM}  Nada alterado. Edite ${keys} no ENV.md ou rode o upgrade num terminal.${NC}`
+      );
+    }
+  }
+
   let moved = [];
   let rewritten = [];
   let moveErrors = [];
@@ -933,6 +972,10 @@ async function runUpgrade(cwd, flags) {
     logger.info(`${YELLOW}  ⚠️  Pulado (${s.reason}): ${s.from}${NC}`);
   for (const e of moveErrors) logger.error(`${RED}  ✗ ${e}${NC}`);
   if (staleRemoved.length) logger.info(`  • Skills antigos removidos: ${staleRemoved.join(", ")}`);
+  if (orphansRemoved.length) {
+    const items = orphansRemoved.map((o) => `${o.key}: ${o.item}`).join(", ");
+    logger.info(`  • Removidos de *_SPECIALIZATIONS: ${items}`);
+  }
   for (const e of staleErrors) logger.error(`${RED}  ✗ ${e}${NC}`);
   logRulesFilter(rulesSync);
   for (const k of envPlan.pending) {

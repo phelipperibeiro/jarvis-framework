@@ -5,6 +5,8 @@
 // sem ler o valor, salvo o POSITION, que vira a SENIORITY (#263).
 // As outras exceções (CENTRAL_DOCS_LOCATION e esvaziar o TOKEN_TASK_MANAGER) pedem confirmação
 // e ficam no Upgrade (C) do skill jarvis-init (item 8). Mesmas regras dos itens 3, 4, 8, 9 e 10.
+// Exceção com confirmação (#219): o upgrade tira de uma lista *_SPECIALIZATIONS o item sem skill
+// instalado (`removeSpecializationItems`), só com `s` no terminal; a chave e os outros itens ficam.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { detectWorkspaceMode } from "./workspace-mode.js";
@@ -318,4 +320,52 @@ export function applyEnvUpgrade(envPath, plan, today, overrides = {}) {
   }
   writeFileSync(envPath, text);
   return true;
+}
+
+/**
+ * Itens de uma lista `*_SPECIALIZATIONS`, como a regra de especializações os lê: separados por
+ * vírgula, com ou sem colchetes, aspas e espaços (`a,b`, `[a, b]`, `["a","b"]`). Sem vazios.
+ * @param {string} value
+ * @returns {string[]}
+ */
+export function specializationItems(value) {
+  return value
+    .replace(/[[\]"']/g, "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Tira itens das listas `*_SPECIALIZATIONS` (#219). Reescreve só as linhas `{KEY}=` afetadas, com
+ * os itens que ficam separados por vírgula e sem colchetes (formato de gravação da regra de
+ * especializações); lista vazia vira `KEY=`. As demais linhas, inclusive o `\r` do CRLF, ficam
+ * byte a byte. Chave fora de `*_SPECIALIZATIONS` é ignorada.
+ * @param {string} text - conteúdo do ENV.md
+ * @param {Array<{ key: string, item: string }>} removals
+ * @returns {{ text: string, removed: Array<{ key: string, item: string }> }} `removed`: só o que de
+ *   fato saiu (para o resumo não mentir)
+ */
+export function removeSpecializationItems(text, removals) {
+  const byKey = new Map();
+  for (const { key, item } of removals) {
+    if (!key.endsWith("_SPECIALIZATIONS")) continue;
+    if (!byKey.has(key)) byKey.set(key, new Set());
+    byKey.get(key).add(item);
+  }
+  const removed = [];
+  const lines = text.split("\n").map((line) => {
+    const m = line.match(/^([ \t]*)([A-Z][A-Z0-9_]*)=(.*?)(\r?)$/);
+    if (!m || !byKey.has(m[2])) return line;
+    const drop = byKey.get(m[2]);
+    const items = specializationItems(m[3]);
+    const kept = items.filter((item) => !drop.has(item));
+    if (kept.length === items.length) return line;
+    for (const item of new Set(items.filter((i) => drop.has(i)))) {
+      if (!removed.some((r) => r.key === m[2] && r.item === item))
+        removed.push({ key: m[2], item });
+    }
+    return `${m[1]}${m[2]}=${kept.join(",")}${m[4]}`;
+  });
+  return { text: lines.join("\n"), removed };
 }
