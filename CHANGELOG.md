@@ -9,7 +9,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 ## Não lançado
 
 ### Added
-- **Itens de `*_SPECIALIZATIONS` sem skill no `jarvis init --upgrade` (#219)**: o upgrade lista cada item das listas de especializações que não tem pasta com `SKILL.md` em `$IDE/skills/` (ou que tem nome inválido) e só o tira da lista com `s` no terminal; com `--yes` ou sem terminal, só mostra a lista e as chaves a editar. Só o item sai: a chave e os outros itens ficam, gravados separados por vírgula. É a nova exceção declarada à regra "o upgrade só acrescenta chaves" (item 8.6 do `/jarvis-init upgrade`, que pergunta na IDE o que o terminal só listou). Acaba com o aviso de skill inexistente a cada comando para os nomes que saíram do framework (como `eng-backend-rabbitmq`, `eng-backend-arch-c4` e `eng-qa-planner`).
+- **Itens de `*_SPECIALIZATIONS` sem skill no `jarvis init --upgrade` (#219)**: o upgrade lista cada item das listas de especializações que não tem pasta com `SKILL.md` em `$IDE/skills/` (ou que tem nome inválido) e só o tira da lista com `s` no terminal; com `--yes` ou sem terminal, só mostra a lista e as chaves a editar; se o `ENV.md` não puder ser gravado, o erro sai no resumo e o upgrade termina com 1. Só o item sai: a chave e os outros itens ficam, gravados separados por vírgula. É a nova exceção declarada à regra "o upgrade só acrescenta chaves" (item 8.6 do `/jarvis-init upgrade`, que pergunta na IDE o que o terminal só listou). Acaba com o aviso de skill inexistente a cada comando para os nomes que saíram do framework (como `eng-backend-rabbitmq`, `eng-backend-arch-c4` e `eng-qa-planner`).
 
 ### Changed
 - **O framework traz só as bases (#219)**: nenhuma especialização vem com o core; toda especialização é do projeto, criada com o `/jarvis-create-specialization`. Um teste (`o core não tem especialização`, em `test/framework-refs.test.js`) trava a regra.
@@ -20,7 +20,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 - **`eng-backend-nestjs` e `eng-backend-microservices-trace` (#219)**: saem do core sem entrar no `OBSOLETE_PATHS`. O `jarvis init --upgrade` os lista entre os skills que saíram do framework e só os remove com confirmação (ou `--remove-stale`); quem os registrou em `BACKEND_SPECIALIZATIONS` mantém a cópia, que passa a ser do projeto e não recebe mais atualizações do framework. Para guardar a cópia, registre o nome na lista antes do upgrade.
 
 ### Fixed
-- **Steering do Kiro de skill removido (#219)**: ao remover um skill que saiu do framework, o `jarvis init --upgrade` apaga também `.kiro/steering/skills/skill-{nome}.md`, que antes ficava na pasta.
+- **Steering do Kiro de skill removido (#219)**: ao remover um skill que saiu do framework, o `jarvis init --upgrade` apaga também `.kiro/steering/skills/skill-{nome}.md` e a cópia antiga `.kiro/steering/skill-{nome}.md`, que antes ficavam na pasta.
 
 ## [9.1.0] - 2026-11-11
 

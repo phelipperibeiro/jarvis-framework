@@ -681,3 +681,15 @@ test("removeSpecializationItems: ENV com CRLF mantém o \\r; nada a tirar devolv
   assert.equal(nada.text, crlf);
   assert.deepEqual(nada.removed, []);
 });
+
+test("removeSpecializationItems com chave duplicada: tira o item de todas as linhas da chave (#219)", () => {
+  // ENV malformado (o passo 9.5 do /jarvis-init manda manter uma linha só): o item confirmado sai de
+  // todas as linhas da chave, e o item só da segunda linha fica (a detecção lê a primeira).
+  const r = removeSpecializationItems(
+    "BACKEND_SPECIALIZATIONS=a,x\nBACKEND_SPECIALIZATIONS=x,b\n",
+    [{ key: "BACKEND_SPECIALIZATIONS", item: "x" }]
+  );
+  assert.equal(r.text, "BACKEND_SPECIALIZATIONS=a\nBACKEND_SPECIALIZATIONS=b\n");
+  assert.deepEqual(r.removed, [{ key: "BACKEND_SPECIALIZATIONS", item: "x" }]);
+});
+

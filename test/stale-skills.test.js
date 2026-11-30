@@ -80,8 +80,9 @@ test("removeStaleSkills remove só as pastas listadas e recusa nome inválido", 
 });
 
 // Kiro (#219): o sync gera `.kiro/steering/skills/skill-{nome}.md` de cada skill; a remoção leva a
-// cópia junto. Fora do Kiro, uma pasta `steering/` vizinha não é tocada.
-test("removeStaleSkills no Kiro apaga também steering/skills/skill-{nome}.md; fora do Kiro não toca em steering/ (#219)", () => {
+// cópia junto, e também a cópia antiga `steering/skill-{nome}.md` da raiz. Fora do Kiro, uma pasta
+// `steering/` vizinha não é tocada.
+test("removeStaleSkills no Kiro apaga também o steering do skill (novo e antigo); fora do Kiro não toca em steering/ (#219)", () => {
   const root = mkdtempSync(join(tmpdir(), "jarvis-stale-kiro-"));
   try {
     for (const ide of [".kiro", ".claude"]) {
@@ -90,14 +91,22 @@ test("removeStaleSkills no Kiro apaga também steering/skills/skill-{nome}.md; f
         writeFileSync(join(root, ide, "skills", n, "SKILL.md"), "---\nname: x\n---\n");
         mkdirSync(join(root, ide, "steering", "skills"), { recursive: true });
         writeFileSync(join(root, ide, "steering", "skills", `skill-${n}.md`), "x");
+        writeFileSync(join(root, ide, "steering", `skill-${n}.md`), "x");
       }
       const r = removeStaleSkills(join(root, ide, "skills"), ["antigo"]);
       assert.deepEqual(r, { removed: ["antigo"], errors: [] });
       assert.ok(!existsSync(join(root, ide, "skills", "antigo")));
       assert.ok(existsSync(join(root, ide, "skills", "fica", "SKILL.md")));
       assert.ok(existsSync(join(root, ide, "steering", "skills", "skill-fica.md")));
-      const steeringAntigo = existsSync(join(root, ide, "steering", "skills", "skill-antigo.md"));
-      assert.equal(steeringAntigo, ide !== ".kiro", `${ide}: steering do skill removido`);
+      for (const steering of [["skills", "skill-antigo.md"], ["skill-antigo.md"]]) {
+        const fica = existsSync(join(root, ide, "steering", ...steering));
+        assert.equal(
+          fica,
+          ide !== ".kiro",
+          `${ide}: steering/${steering.join("/")} do skill removido`
+        );
+      }
+      assert.ok(existsSync(join(root, ide, "steering", "skill-fica.md")));
     }
     // Sem a cópia em steering/ (Kiro sem transform ainda): remove a pasta sem erro.
     mkdirSync(join(root, ".kiro", "skills", "sem-steering"), { recursive: true });
@@ -271,6 +280,16 @@ test("findOrphanSpecializations: pasta sem SKILL.md conta como órfã; pasta de 
     assert.deepEqual(
       findOrphanSpecializations({ entries, ideSkillsDir: join(ide, "nao-existe") }).length,
       1
+    );
+  });
+});
+
+test("findOrphanSpecializations com chave duplicada: só a primeira linha conta, como no parseEnvEntries (#219)", () => {
+  withDirs([], [], (ide) => {
+    const entries = parseEnvEntries("BACKEND_SPECIALIZATIONS=a,x\nBACKEND_SPECIALIZATIONS=x,b\n");
+    assert.deepEqual(
+      findOrphanSpecializations({ entries, ideSkillsDir: ide }).map((o) => o.item),
+      ["a", "x"]
     );
   });
 });
