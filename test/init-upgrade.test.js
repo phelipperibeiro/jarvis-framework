@@ -273,6 +273,45 @@ test("init --upgrade --remove-stale: remove só o obsoleto; especialização reg
   );
 });
 
+// #219: o eng-backend-nestjs e o eng-backend-microservices-trace saíram do core sem entrar no
+// OBSOLETE_PATHS: o fluxo de obsoletos os lista; o registrado em BACKEND_SPECIALIZATIONS fica.
+test("init --upgrade: nestjs e microservices-trace saíram do core; listados e removidos com --remove-stale, o registrado fica (#219)", () => {
+  withWorkspace(
+    {
+      ".claude/ENV.md": ENV_V520,
+      ".claude/skills/eng-backend-nestjs/SKILL.md": SKILL,
+      ".claude/skills/eng-backend-microservices-trace/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const lista = run(ws, "--upgrade", "--ide", "claude");
+      assert.equal(lista.status, 0, lista.stderr);
+      assert.match(lista.stdout, /saíram do framework/);
+      assert.match(lista.stdout, /eng-backend-nestjs/);
+      assert.match(lista.stdout, /eng-backend-microservices-trace/);
+      // Sem terminal e sem --remove-stale: só lista.
+      assert.ok(existsSync(join(ws, ".claude/skills/eng-backend-nestjs/SKILL.md")));
+
+      const r = run(ws, "--upgrade", "--ide", "claude", "--remove-stale");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-backend-nestjs")));
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-backend-microservices-trace")));
+    }
+  );
+  withWorkspace(
+    {
+      ".claude/ENV.md": `${ENV_V520}BACKEND_SPECIALIZATIONS=eng-backend-nestjs\n`,
+      ".claude/skills/eng-backend-nestjs/SKILL.md": SKILL,
+      ".claude/skills/eng-backend-microservices-trace/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "claude", "--remove-stale");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(existsSync(join(ws, ".claude/skills/eng-backend-nestjs/SKILL.md")));
+      assert.ok(!existsSync(join(ws, ".claude/skills/eng-backend-microservices-trace")));
+    }
+  );
+});
+
 // #266: o skill próprio da empresa (prefixo do COMPANY_PROFILE) não é listado nem apagado; o resto
 // da lista segue igual. Sem terminal: a chave já está no ENV, então o 3.2 não pergunta nada.
 test("init --upgrade --remove-stale: skill com o prefixo do COMPANY_PROFILE fica; o antigo sai (#266)", () => {

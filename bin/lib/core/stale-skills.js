@@ -5,9 +5,11 @@
 // prefixo de um perfil de empresa (`{perfil}-…`, ex.: `claro-onboarding`): o perfil ativo
 // (`COMPANY_PROFILE`) e os que têm pasta em `$IDE/overlays/` (ou link para ela, mesmo quebrado).
 // É o skill próprio da empresa, que mora em `$IDE/skills/` e nunca vem do framework (#266).
+// No Kiro, a remoção leva junto a cópia `steering/skills/skill-{nome}.md` que o sync gera de cada
+// skill (#219); sem isso, o steering do skill removido ficava na pasta.
 // Só lê nomes de pasta: nunca lê nem imprime o conteúdo dos skills.
 import { existsSync, lstatSync, readdirSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { isValidCompanyProfile } from "./company-profile.js";
 
 const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -104,12 +106,16 @@ export function findStaleSkills({
 }
 
 /**
- * Remove as pastas listadas, uma a uma (só nomes já validados por `findStaleSkills`).
+ * Remove as pastas listadas, uma a uma (só nomes já validados por `findStaleSkills`). Na pasta do
+ * Kiro (`.kiro/skills`), apaga também `.kiro/steering/skills/skill-{nome}.md` (#219). Fora do Kiro,
+ * nada fora de `ideSkillsDir` é tocado.
  * @returns {{ removed: string[], errors: string[] }}
  */
 export function removeStaleSkills(ideSkillsDir, names) {
   const removed = [];
   const errors = [];
+  const ideRoot = dirname(ideSkillsDir);
+  const kiroSteering = basename(ideRoot) === ".kiro" ? join(ideRoot, "steering", "skills") : null;
   for (const name of names) {
     if (!SKILL_NAME.test(name)) {
       errors.push(`${name}: nome inválido`);
@@ -117,6 +123,7 @@ export function removeStaleSkills(ideSkillsDir, names) {
     }
     try {
       rmSync(join(ideSkillsDir, name), { recursive: true, force: true });
+      if (kiroSteering) rmSync(join(kiroSteering, `skill-${name}.md`), { force: true });
       removed.push(name);
     } catch (err) {
       errors.push(`${name}: ${err.message}`);

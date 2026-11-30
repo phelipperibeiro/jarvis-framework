@@ -78,6 +78,35 @@ test("removeStaleSkills remove só as pastas listadas e recusa nome inválido", 
   });
 });
 
+// Kiro (#219): o sync gera `.kiro/steering/skills/skill-{nome}.md` de cada skill; a remoção leva a
+// cópia junto. Fora do Kiro, uma pasta `steering/` vizinha não é tocada.
+test("removeStaleSkills no Kiro apaga também steering/skills/skill-{nome}.md; fora do Kiro não toca em steering/ (#219)", () => {
+  const root = mkdtempSync(join(tmpdir(), "jarvis-stale-kiro-"));
+  try {
+    for (const ide of [".kiro", ".claude"]) {
+      for (const n of ["antigo", "fica"]) {
+        mkdirSync(join(root, ide, "skills", n), { recursive: true });
+        writeFileSync(join(root, ide, "skills", n, "SKILL.md"), "---\nname: x\n---\n");
+        mkdirSync(join(root, ide, "steering", "skills"), { recursive: true });
+        writeFileSync(join(root, ide, "steering", "skills", `skill-${n}.md`), "x");
+      }
+      const r = removeStaleSkills(join(root, ide, "skills"), ["antigo"]);
+      assert.deepEqual(r, { removed: ["antigo"], errors: [] });
+      assert.ok(!existsSync(join(root, ide, "skills", "antigo")));
+      assert.ok(existsSync(join(root, ide, "skills", "fica", "SKILL.md")));
+      assert.ok(existsSync(join(root, ide, "steering", "skills", "skill-fica.md")));
+      const steeringAntigo = existsSync(join(root, ide, "steering", "skills", "skill-antigo.md"));
+      assert.equal(steeringAntigo, ide !== ".kiro", `${ide}: steering do skill removido`);
+    }
+    // Sem a cópia em steering/ (Kiro sem transform ainda): remove a pasta sem erro.
+    mkdirSync(join(root, ".kiro", "skills", "sem-steering"), { recursive: true });
+    const r = removeStaleSkills(join(root, ".kiro", "skills"), ["sem-steering"]);
+    assert.deepEqual(r, { removed: ["sem-steering"], errors: [] });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("skill com o prefixo de um perfil de empresa nunca é obsoleto; sem o prefixo continua listado (#266)", () => {
   withDirs(["claro-onboarding", "skill-antigo"], [], (ide, fw) => {
     assert.deepEqual(
