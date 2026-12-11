@@ -74,6 +74,8 @@ test("regra de retomada: grava só o context.md, Central docs em minúsculas e P
   assert.doesNotMatch(resume, /history\/\{KEY\}\//, "nenhum caminho de pasta do history/ com a chave em maiúsculas");
   assert.doesNotMatch(resume, /delivery-\*/, "o jarvis docs fetch não aceita curinga");
   assert.match(resume, /sem `architecture\.md` nem `plan\.md`/, "pasta que sobrou do finalize conta como consolidada");
+  assert.match(resume, /\*\*Tarefa consolidada \(engenharia\):\*\* sem `\$SESSIONS_DIR\/eng\/\{key\}\/`/, "sessão de produto (sem architecture.md nem plan.md) não cai no ramo do Central docs");
+  assert.match(resume, /Página não achada e a pasta existe: siga com a sessão local/, "sem página-índice, a sessão local continua valendo");
   assert.match(resume, /campo `pr` do `daily\.md`/);
   assert.match(resume, /\*\*Digitar outra\*\* \/ \*\*Tarefa nova \(como hoje\)\*\*/, "chave não encontrada tem saída");
 });
