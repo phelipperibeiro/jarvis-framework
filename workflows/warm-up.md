@@ -1,5 +1,5 @@
 ---
-description: Prepara contexto de tarefa nova (workspace, repositórios, especialidades, Central docs, entregas, versões) e o guarda por apelido para /eng.start ou /prod.spec.
+description: Prepara contexto de tarefa nova (por apelido) ou sobe o de uma tarefa existente de onde parou (/warm-up {KEY}, no context.md da sessão).
 version: "2.0"
 auto_execution_mode: 1
 ---
@@ -10,17 +10,27 @@ auto_execution_mode: 1
 
 Antes de uma tarefa nova, carregar e guardar **só o contexto estritamente relevante**, para os comandos seguintes não reprocessarem nada. O resultado fica em `$SESSIONS_DIR/warm-ups/{apelido}/warm-up.md`; quem o usa (`/eng.start`, `/prod.spec*`) o leva para o `context.md` da sessão e apaga a pasta.
 
+**Retomada** (`/warm-up {KEY}`): sobe o contexto de uma tarefa que já existe, em qualquer ponto (no início, parada no meio ou já consolidada no Central docs), e grava direto no `context.md` da sessão, sem apelido nem `warm-ups/` (Passo 0).
+
 As rules já estão no contexto da sessão: **não as releia**. Perfil de comunicação e autonomia ficam com o CDD (`/jarvis-context-detect`), que o comando da tarefa chama.
 
 ### Skills invocados durante o workflow
 
 | Passo | Skill | Condição |
 |-------|-------|----------|
-| Passo 5 — Central docs | `/jarvis-docs-central` | Se `CENTRAL_DOCS_STORAGE` estiver configurado no ENV.md (Modo 1: Buscar Docs, só o recorte escolhido) |
+| Passo 5 — Central docs; Retomada | `/jarvis-docs-central` | Se `CENTRAL_DOCS_STORAGE` estiver configurado no ENV.md (Modo 1: Buscar Docs, só o recorte escolhido; na retomada, a tarefa consolidada e as funcionalidades que ela tocou) |
 | Passo 7 — Versões das ferramentas | `context7` (MCP: `resolve-library-id`, `query-docs`) | Se o MCP `context7` estiver disponível na sessão (até 5 ferramentas principais dos repositórios ativos); sem o MCP, pula em silêncio |
 | Passo 9 — Resumo e próximos comandos | `/eng.start`, `/prod.spec` | Só sugeridos ao usuário no fim (não são executados pelo warm-up) |
+| Retomada — Gravação | `/jarvis-context-detect` | Só em tarefa consolidada sem `history/{KEY}/context.md`, com `ENABLE_CDD=true` |
+| Retomada — Resumo | `/eng.plan`, `/eng.work`, `/eng.pre-pr`, `/eng.pr`, `/eng.spec-consolidate`, `/eng.debug` | Só sugerido (um, pelo estado da tarefa) |
 
 ---
+
+## Passo 0 — Modo
+
+- Com `{KEY}` no argumento: **retomada**. Aceite só `^[A-Za-z0-9][A-Za-z0-9._-]*$` (sem `/` nem `..`); a pasta da sessão é a chave em minúsculas.
+- Sem argumento, com sessões em `$SESSIONS_DIR/eng/` ou `$SESSIONS_DIR/prod/`: `AskUserQuestion` **"Subir o contexto de uma tarefa existente ou preparar uma tarefa nova?"**, com até 3 sessões, as mais recentes (chave, título e data), e **Tarefa nova (como hoje)**; o "Outra" aceita a chave de uma tarefa já consolidada. Sem sessões: tarefa nova.
+- Tarefa nova: Passos 1 a 9, como hoje. **Retomada:** Passo 1 e, em seguida, leia `$IDE/rules-on-demand/warm-up-resume-rules.md` e siga-o (no lugar dos Passos 2 a 9).
 
 ## Passo 1 — Perfil (silencioso)
 

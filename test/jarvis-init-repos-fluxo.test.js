@@ -45,9 +45,9 @@ test("warm-up Passo 2: o que é específico do /warm-up fica inline (item 1 e fr
   assert.match(passo2, /Nunca leia `\.env\*`, chaves nem credenciais\./);
 });
 
-test("warm-up: os passos 1 a 9 continuam na mesma ordem (a extração só mexeu no Passo 2)", () => {
+test("warm-up: os passos 0 a 9 continuam na mesma ordem (a extração só mexeu no Passo 2; o Passo 0 é o modo, #277)", () => {
   const titulos = [...warmUp.matchAll(/^## Passo (\d) — /gm)].map((m) => m[1]);
-  assert.deepEqual(titulos, ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  assert.deepEqual(titulos, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
 });
 
 test("asset do mapa: entrada pela lista de quem chama, as 3 respostas e o acréscimo incremental", () => {
