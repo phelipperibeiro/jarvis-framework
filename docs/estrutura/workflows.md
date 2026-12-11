@@ -54,7 +54,7 @@ Definido no ENV pelo `/jarvis-init`.
 ## Ciclo canônico de engenharia
 
 ```
-/warm-up  (opcional)
+/warm-up  (opcional; tarefa nova)
     ↓
 /eng.start  → só análise
 /eng.plan   → plano faseado
@@ -62,6 +62,8 @@ Definido no ENV pelo `/jarvis-init`.
 /eng.pre-pr → checklist
 /eng.pr     → push + MR/PR (depois da pergunta)
 ```
+
+Para voltar a uma tarefa em qualquer ponto (no início, parada ou já consolidada), `/warm-up {KEY}` grava o bloco `## Retomada` no `context.md` da sessão e sugere o próximo comando (`rules-on-demand/warm-up-resume-rules.md`).
 
 Restrições de fase estão nas **rules** de etapa (`eng.start-rules.md`, `eng.work-rules.md`, …), em `rules-on-demand/`: cada workflow manda ler a sua no início.
 

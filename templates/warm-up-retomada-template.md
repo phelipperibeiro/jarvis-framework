@@ -1,5 +1,5 @@
 <!--
-Bloco de retomada do /warm-up {KEY}, gravado no context.md da sessão (Passo 8, retomada).
+Bloco de retomada do /warm-up {KEY}, gravado no context.md da sessão (item 8 de rules-on-demand/warm-up-resume-rules.md).
 - Vai de "## Retomada (" até o próximo "## " ou o fim do arquivo; a cada retomada, este bloco é trocado (fica um só).
 - Nunca toca o CONTEXT_PROFILE nem o bloco "## Warm-up (...)". As subseções usam "###".
 - Tarefa consolidada (sem a pasta da sessão): o context.md é criado com a seção CONTEXT_PROFILE
