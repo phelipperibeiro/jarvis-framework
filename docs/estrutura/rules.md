@@ -42,7 +42,8 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 │   ├── prod.spec-common-rules.md   # princípios e busca de contexto dos prod.spec.* (lida pelo comando)
 │   └── prod.spec-rules.md          # princípios de escrita de spec (lida pelos sete prod.spec.*)
 ├── doc-links-rules.md              # links clicáveis nos documentos gerados (lida pelos comandos que gravam documentos)
-└── warm-up-consume-rules.md        # consumo do /warm-up (só quando há aquecimento)
+├── warm-up-consume-rules.md        # consumo do /warm-up (só quando há aquecimento)
+└── warm-up-resume-rules.md         # retomada do /warm-up {KEY} (só no modo retomada)
 ```
 
 ### `rules/` e `rules-on-demand/`

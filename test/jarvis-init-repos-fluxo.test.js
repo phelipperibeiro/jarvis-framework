@@ -45,9 +45,56 @@ test("warm-up Passo 2: o que é específico do /warm-up fica inline (item 1 e fr
   assert.match(passo2, /Nunca leia `\.env\*`, chaves nem credenciais\./);
 });
 
-test("warm-up: os passos 1 a 9 continuam na mesma ordem (a extração só mexeu no Passo 2)", () => {
+test("warm-up: os passos 0 a 9 continuam na mesma ordem (a extração só mexeu no Passo 2; o Passo 0 é o modo, #277)", () => {
   const titulos = [...warmUp.matchAll(/^## Passo (\d) — /gm)].map((m) => m[1]);
-  assert.deepEqual(titulos, ["1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+  assert.deepEqual(titulos, ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]);
+});
+
+// Retomada do /warm-up (#277): o comportamento é do agente, mas o contrato textual é travado aqui,
+// para uma edição futura (por exemplo, enxugar tokens) não apagar a validação da chave nem o ponteiro.
+const passo0 = trecho(warmUp, "## Passo 0 — Modo", "## Passo 1 — Perfil");
+const resume = read("rules-on-demand", "warm-up-resume-rules.md");
+const retomadaTpl = read("templates", "warm-up-retomada-template.md");
+
+test("warm-up Passo 0: valida a chave (um segmento, sem /) e aponta para a regra de retomada", () => {
+  assert.match(passo0, /`\^\[A-Za-z0-9\]\[A-Za-z0-9\._-\]\*\$`/, "a regex da chave continua no Passo 0");
+  assert.match(passo0, /do argumento ou digitada/, "a validação vale também para a chave digitada no Outra");
+  assert.match(passo0, /perde um `#` inicial/);
+  assert.match(passo0, /\*\*Digitar outra\*\* \/ \*\*Tarefa nova \(como hoje\)\*\*/, "chave recusada tem saída");
+  assert.match(passo0, /Sem sessões, a mesma pergunta/, "sem sessões locais, a retomada de consolidada continua alcançável");
+  assert.match(passo0, /\$IDE\/rules-on-demand\/warm-up-resume-rules\.md/);
+  assert.match(passo0, /no lugar dos Passos 2 a 9/);
+});
+
+test("regra de retomada: grava só o context.md, Central docs em minúsculas e PR fora do pull-request.md", () => {
+  assert.match(resume, /\$IDE\/templates\/warm-up-retomada-template\.md/);
+  assert.match(resume, /só o `context\.md` é gravado/);
+  assert.match(resume, /sem apelido nem `warm-ups\/`/);
+  assert.match(resume, /history\/\{key\}\/\{KEY\}\.md/, "a pasta do history/ é a chave em minúsculas, como grava o CLI");
+  assert.doesNotMatch(resume, /history\/\{KEY\}\//, "nenhum caminho de pasta do history/ com a chave em maiúsculas");
+  assert.doesNotMatch(resume, /delivery-\*/, "o jarvis docs fetch não aceita curinga");
+  assert.match(resume, /sem `architecture\.md` nem `plan\.md`/, "pasta que sobrou do finalize conta como consolidada");
+  assert.match(resume, /\*\*Tarefa consolidada \(engenharia\):\*\* sem `\$SESSIONS_DIR\/eng\/\{key\}\/`/, "sessão de produto (sem architecture.md nem plan.md) não cai no ramo do Central docs");
+  assert.match(resume, /Página não achada e a pasta existe: siga com a sessão local/, "sem página-índice, a sessão local continua valendo");
+  assert.match(resume, /campo `pr` do `daily\.md`/);
+  assert.match(resume, /\*\*Digitar outra\*\* \/ \*\*Tarefa nova \(como hoje\)\*\*/, "chave não encontrada tem saída");
+});
+
+test("template de retomada: bloco ## Retomada, as 8 seções e consolidada/produto antes de 'Sem architecture.md'", () => {
+  assert.match(retomadaTpl, /^## Retomada \(\{AAAA-MM-DD\}\)$/m);
+  for (const sec of ["Atividade", "Decisões vigentes", "O que foi feito", "Onde parou", "Pendências", "O que mudou depois", "Contexto técnico", "Próximo comando"]) {
+    assert.match(retomadaTpl, new RegExp(`^### ${sec}$`, "m"), `seção ${sec}`);
+  }
+  const linha = (rotulo) => retomadaTpl.indexOf(`| ${rotulo}`);
+  assert.ok(linha("Sessão de produto") > 0 && linha("Tarefa consolidada") > 0);
+  assert.ok(linha("Sessão de produto") < linha("Sem architecture.md"), "produto vem antes (a tabela pega a primeira linha que bate)");
+  assert.ok(linha("Tarefa consolidada") < linha("Sem architecture.md"), "consolidada vem antes (a tabela pega a primeira linha que bate)");
+});
+
+test("regra de consumo do aquecimento: vale só para tarefa nova e cita a retomada", () => {
+  const consumo = read("rules-on-demand", "warm-up-consume-rules.md");
+  assert.match(consumo, /Vale só para tarefa nova/);
+  assert.match(consumo, /warm-up-resume-rules\.md/);
 });
 
 test("asset do mapa: entrada pela lista de quem chama, as 3 respostas e o acréscimo incremental", () => {

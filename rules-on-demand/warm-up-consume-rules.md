@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Levar um aquecimento do `/warm-up` (`$SESSIONS_DIR/warm-ups/{apelido}/warm-up.md`) para a sessão da tarefa. Lida pelo `/eng.start` e pelos `/prod.spec*` só quando a pasta `warm-ups/` tiver aquecimentos.
+Levar um aquecimento do `/warm-up` (`$SESSIONS_DIR/warm-ups/{apelido}/warm-up.md`) para a sessão da tarefa. Lida pelo `/eng.start` e pelos `/prod.spec*` só quando a pasta `warm-ups/` tiver aquecimentos. Vale só para tarefa nova: a retomada (`/warm-up {KEY}`, `warm-up-resume-rules.md`) grava direto no `context.md`, sem `warm-ups/` nem este consumo.
 
 ## Regras
 
