@@ -12,6 +12,7 @@ templates/
 ├── ENV-template.md              # ÚNICA fonte do ENV.md no init (fork)
 ├── cdd-mind-map-template.md     # mapa de tecnologias (CDD-MIND-MAP.md) do /jarvis-init
 ├── warm-up-template.md          # aquecimento do /warm-up
+├── warm-up-retomada-template.md # bloco de retomada do /warm-up {KEY} (no context.md da sessão)
 └── engineering/
     ├── AGENTS-template.md       # gera AGENTS.md do projeto alvo (com a linha do mapa e, no modo workspace, o bloco de repositórios mantido pelo /jarvis-init repos)
     ├── advisor-template.md      # prompts e auditoria do Advisor (eng.start)

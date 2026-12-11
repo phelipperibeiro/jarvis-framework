@@ -17,6 +17,7 @@ templates/
 ├── ENV-template.md                 # Template canonico do ENV.md (copiado pelo /jarvis-init)
 ├── cdd-mind-map-template.md        # Mapa de tecnologias do workspace (CDD-MIND-MAP.md; /warm-up e /jarvis-init)
 ├── warm-up-template.md             # Aquecimento por apelido ($SESSIONS_DIR/warm-ups/{apelido}/)
+├── warm-up-retomada-template.md    # Bloco de retomada do /warm-up {KEY} (no context.md da sessão)
 ├── engineering/                    # Templates tecnicos
 │   ├── architecture-template.md    # Template de arquitetura
 │   ├── light-arch-template.md      # Desenho arquitetural leve (eng.light-arch)
