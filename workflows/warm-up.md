@@ -28,8 +28,8 @@ As rules já estão no contexto da sessão: **não as releia**. Perfil de comuni
 
 ## Passo 0 — Modo
 
-- Com `{KEY}` no argumento: **retomada**. Aceite só `^[A-Za-z0-9][A-Za-z0-9._-]*$` (sem `/` nem `..`); a pasta da sessão é a chave em minúsculas.
-- Sem argumento, com sessões em `$SESSIONS_DIR/eng/` ou `$SESSIONS_DIR/prod/`: `AskUserQuestion` **"Subir o contexto de uma tarefa existente ou preparar uma tarefa nova?"**, com até 3 sessões, as mais recentes (chave, título e data), e **Tarefa nova (como hoje)**; o "Outra" aceita a chave de uma tarefa já consolidada. Sem sessões: tarefa nova.
+- Com `{KEY}` no argumento: **retomada**. A chave (do argumento ou digitada) perde um `#` inicial e só é aceita com `^[A-Za-z0-9][A-Za-z0-9._-]*$` (um segmento, sem `/`); a pasta da sessão é a chave em minúsculas. Recusada: `AskUserQuestion` **"Chave {KEY} inválida."** → **Digitar outra** / **Tarefa nova (como hoje)**.
+- Sem argumento, com sessões em `$SESSIONS_DIR/eng/` ou `$SESSIONS_DIR/prod/`: `AskUserQuestion` **"Subir o contexto de uma tarefa existente ou preparar uma tarefa nova?"**, com até 3 sessões, as mais recentes (chave, título e data), e **Tarefa nova (como hoje)**; o "Outra" aceita a chave de uma tarefa já consolidada. Sem sessões, a mesma pergunta com **Tarefa nova (como hoje)** e **Tarefa já consolidada** (pede a chave).
 - Tarefa nova: Passos 1 a 9, como hoje. **Retomada:** Passo 1 e, em seguida, leia `$IDE/rules-on-demand/warm-up-resume-rules.md` e siga-o (no lugar dos Passos 2 a 9).
 
 ## Passo 1 — Perfil (silencioso)

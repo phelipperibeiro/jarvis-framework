@@ -2,8 +2,8 @@
 Bloco de retomada do /warm-up {KEY}, gravado no context.md da sessão (item 8 de rules-on-demand/warm-up-resume-rules.md).
 - Vai de "## Retomada (" até o próximo "## " ou o fim do arquivo; a cada retomada, este bloco é trocado (fica um só).
 - Nunca toca o CONTEXT_PROFILE nem o bloco "## Warm-up (...)". As subseções usam "###".
-- Tarefa consolidada (sem a pasta da sessão): o context.md é criado com a seção CONTEXT_PROFILE
-  do history/{KEY}/context.md do Central docs (sem ela, a do /jarvis-context-detect) e, depois, este bloco.
+- Tarefa consolidada (página-índice no Central docs; sem a pasta da sessão, ou com ela vazia): o context.md é criado com a seção CONTEXT_PROFILE
+  do history/{key}/context.md do Central docs (sem ela, a do /jarvis-context-detect) e, depois, este bloco.
   Nenhum outro arquivo de history/ é recopiado: as seções citam o Central docs por link.
 - Sessão de produto ($SESSIONS_DIR/prod/{id}): valem Atividade, Decisões vigentes, Onde parou
   (status e versão do documento em $PROD_DOCS), Pendências e Próximo comando; as demais saem.
@@ -46,7 +46,7 @@ Bloco de retomada do /warm-up {KEY}, gravado no context.md da sessão (item 8 de
 
 - **Branch:** `{branch}` ({local e remota | só remota | apagada}) · base `{branch base}` · {N commits sobre a base | mergeada} · {mudanças sem commit: sim/não}
 - **Repositórios e áreas:** {repo (papel)} · {áreas confirmadas; especialidades carregadas}
-- **Central docs:** [{funcionalidade}]({link}) · [sessão {KEY}]({link para history/{KEY}/{KEY}.md}) · [{delivery-*.md}]({link})
+- **Central docs:** [{funcionalidade}]({link}) · [sessão {KEY}]({link para history/{key}/{KEY}.md}) · [{delivery-*.md}]({link})
 
 ### Próximo comando
 
@@ -57,7 +57,9 @@ Tabela do próximo comando (escolha a primeira linha que bate com o estado; um c
 
 | Estado encontrado | Próximo comando |
 |---|---|
-| Sem architecture.md | /eng.start {KEY}, avisando que ele regrava o context.md (este bloco serve de leitura antes) |
+| Sessão de produto | o /prod.spec* do documento (ex.: /prod.spec.clarify, /prod.spec.breakdown) |
+| Tarefa consolidada (ajuste ou fix) | /eng.debug para investigar, ou /eng.start {NOVA_KEY} com um card novo |
+| Sem architecture.md (nem local nem no Central docs) | /eng.start {KEY}, avisando que ele regrava o context.md (este bloco serve de leitura antes) |
 | architecture.md 🔄 Em Revisão | revisar e aprovar o architecture.md (questões em aberto acima) e seguir com /eng.plan {KEY} |
 | architecture.md aprovado, sem plan.md | /eng.plan {KEY} |
 | plan.md com fase ou tarefa pendente | /eng.work {KEY} |
@@ -65,6 +67,4 @@ Tabela do próximo comando (escolha a primeira linha que bate com o estado; um c
 | Semáforo 🟢, sem PR | /eng.pr {KEY} |
 | PR aberto | acompanhar a revisão do PR; com mudança nova, /eng.pre-pr {KEY} |
 | PR mergeado, sessão não consolidada | /eng.spec-consolidate {KEY} |
-| Tarefa consolidada (ajuste ou fix) | /eng.debug para investigar, ou /eng.start {NOVA_KEY} com um card novo |
-| Sessão de produto | o /prod.spec* do documento (ex.: /prod.spec.clarify, /prod.spec.breakdown) |
 -->
