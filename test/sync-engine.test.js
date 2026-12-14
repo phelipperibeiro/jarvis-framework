@@ -317,6 +317,33 @@ test("syncAssets: codex não toca um .agents/skills que não é do Jarvis e avis
   });
 });
 
+test("syncAssets: codex com a cópia de .agents/skills mantém a skill do usuário e avisa", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    // cópia feita por um sync anterior (o link falhou), com uma skill que o usuário criou nela
+    write(target, ".agents/skills/.jarvis-copy", "# cópia\ntest-skill\n");
+    write(target, ".agents/skills/test-skill/SKILL.md", "velha");
+    write(target, ".agents/skills/minha-codex/SKILL.md", "minha");
+
+    const result = syncAssets(target, "codex", {});
+
+    assert.equal(
+      readFileSync(join(target, ".agents/skills/minha-codex/SKILL.md"), "utf-8"),
+      "minha"
+    );
+    assert.notEqual(
+      readFileSync(join(target, ".agents/skills/test-skill/SKILL.md"), "utf-8"),
+      "velha"
+    );
+    assert.ok(
+      result.skipped.includes(
+        "(codex) .agents/skills/minha-codex: não veio de .codex/skills e ficou como está (a cópia é refeita a cada sync; ponha suas skills em .codex/skills)"
+      ),
+      result.skipped.join("\n")
+    );
+  });
+});
+
 test("syncAssets: codex com dryRun não escreve nada", () => {
   withJarvisRoot((root, target) => {
     buildMinimalFramework(root);

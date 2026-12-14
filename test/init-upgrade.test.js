@@ -304,6 +304,8 @@ test("init --upgrade --ide codex --remove-stale: o workflow do usuário mantém 
       ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
       ".codex/workflows/meu-fluxo.md": "---\ndescription: Meu fluxo\n---\n# Meu fluxo\n",
       ".codex/workflows/Meu Fluxo.md": "---\ndescription: x\n---\n",
+      // skill que o usuário escreveu com o nome de uma skill gerada, sem a marca de gerada
+      ".codex/skills/eng-start/SKILL.md": "---\nname: eng-start\n---\n# minha\n",
     },
     (ws) => {
       const r = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
@@ -312,6 +314,8 @@ test("init --upgrade --ide codex --remove-stale: o workflow do usuário mantém 
       assert.ok(existsSync(join(ws, ".codex/skills/eng-start/SKILL.md")));
       assert.doesNotMatch(r.stdout, /saíram do framework/);
       assert.match(r.stdout, /workflows\/Meu Fluxo\.md: nome inválido para o Codex/);
+      assert.match(r.stdout, /⚠ \(codex\) skills\/eng-start\/ \(já existe e não foi gerada pelo Jarvis\)/);
+      assert.match(readFileSync(join(ws, ".codex/skills/eng-start/SKILL.md"), "utf-8"), /# minha/);
     }
   );
 });

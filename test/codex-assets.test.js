@@ -578,6 +578,62 @@ test("linkCodexSkills copia quando o link falha e atualiza a cópia nos syncs se
   }
 });
 
+test("linkCodexSkills refaz a cópia sem apagar o que o usuário criou nela", () => {
+  const ws = tmp();
+  try {
+    write(join(ws, ".codex", "skills", "a", "SKILL.md"), "v1");
+    const failing = () => {
+      throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+    };
+    assert.equal(linkCodexSkills(ws, { symlink: failing }).status, "copied");
+    const copy = join(ws, ".agents", "skills");
+    // o marcador lista o que veio de .codex/skills
+    assert.match(readFileSync(join(copy, COPY_MARKER), "utf-8"), /^a$/m);
+
+    // skill criada direto na cópia, e uma do Jarvis com o mesmo nome dela
+    write(join(copy, "minha", "SKILL.md"), "do usuário");
+    write(join(ws, ".codex", "skills", "minha", "SKILL.md"), "do Jarvis");
+    assert.deepEqual(linkCodexSkills(ws, { symlink: failing }), {
+      status: "copied",
+      path: ".agents/skills",
+      kept: ["minha"],
+    });
+    assert.equal(readFileSync(join(copy, "minha", "SKILL.md"), "utf-8"), "do usuário");
+    assert.doesNotMatch(readFileSync(join(copy, COPY_MARKER), "utf-8"), /^minha$/m);
+
+    // marcador editado com um caminho: não apaga nada fora da cópia
+    write(join(ws, ".agents", "fora", "x.md"), "x");
+    write(join(copy, COPY_MARKER), "a\n../fora\n..\n");
+    linkCodexSkills(ws, { symlink: failing });
+    assert.ok(existsSync(join(ws, ".agents", "fora", "x.md")));
+    assert.ok(existsSync(join(copy, "minha", "SKILL.md")));
+
+    // marcador sem a lista (só comentário): conta como trazido só o que existe em .codex/skills
+    write(join(copy, COPY_MARKER), "# cópia antiga\n");
+    rmSync(join(ws, ".codex", "skills", "minha"), { recursive: true });
+    assert.deepEqual(linkCodexSkills(ws, { symlink: failing }).kept, ["minha"]);
+    assert.equal(readFileSync(join(copy, "minha", "SKILL.md"), "utf-8"), "do usuário");
+    assert.equal(readFileSync(join(copy, "a", "SKILL.md"), "utf-8"), "v1");
+
+    // marcador só com nomes inválidos: vale como sem a lista (o que existe em .codex/skills)
+    write(join(copy, COPY_MARKER), "../fora\na\\b\n..\n");
+    write(join(copy, "a", "velho.md"), "sobra de uma cópia antiga");
+    assert.deepEqual(linkCodexSkills(ws, { symlink: failing }).kept, ["minha"]);
+    assert.ok(!existsSync(join(copy, "a", "velho.md")), "a cópia de 'a' foi refeita");
+    assert.ok(existsSync(join(ws, ".agents", "fora", "x.md")));
+
+    // arquivo solto e pasta do usuário: os dois ficam, em ordem, e o marcador não os lista
+    write(join(copy, "z.md"), "nota");
+    write(join(copy, "b", "SKILL.md"), "b");
+    assert.deepEqual(linkCodexSkills(ws, { symlink: failing }).kept, ["b", "minha", "z.md"]);
+    const marker = readFileSync(join(copy, COPY_MARKER), "utf-8");
+    assert.doesNotMatch(marker, /^(b|z\.md|minha)$/m);
+    assert.equal(readFileSync(join(copy, "z.md"), "utf-8"), "nota");
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+});
+
 test("linkCodexSkills pede o link relativo a .agents/ e do tipo junction (Windows)", () => {
   const ws = tmp();
   try {

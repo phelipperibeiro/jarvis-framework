@@ -246,6 +246,11 @@ function transformCodexAssets(ideDir, targetDir, workflowsFolder, result) {
       copied: "(codex) .agents/skills copiado de .codex/skills (o sistema não deixou criar o link)",
     };
     if (messages[link.status]) result.copied.push(messages[link.status]);
+    for (const name of link.kept || []) {
+      result.skipped.push(
+        `(codex) .agents/skills/${name}: não veio de .codex/skills e ficou como está (a cópia é refeita a cada sync; ponha suas skills em .codex/skills)`
+      );
+    }
     if (link.status === "foreign") {
       result.skipped.push(
         "(codex) .agents/skills já existe e não é o link do Codex (ex.: a pasta do Gemini): o Codex não vai achar as skills do Jarvis até ela sair do caminho"

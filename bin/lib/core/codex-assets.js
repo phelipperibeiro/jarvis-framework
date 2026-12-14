@@ -401,39 +401,77 @@ export function isCodexSkillsPath(workspaceDir) {
 }
 
 /**
+ * Nomes que a cópia anterior de `.agents/skills` trouxe de `.codex/skills`, gravados no
+ * `COPY_MARKER` (uma linha por nome; as linhas com `#` são comentário). Só nomes simples entram,
+ * para um marcador editado à mão não apontar para fora da pasta. Sem nenhum nome válido: `null`.
+ * @param {string} marker - Caminho do `COPY_MARKER`
+ * @returns {Set<string> | null}
+ */
+function copiedNames(marker) {
+  const names = readFileSync(marker, "utf-8")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"))
+    .filter((n) => n === basename(n) && !n.includes("\\") && n !== "." && n !== "..");
+  return names.length ? new Set(names) : null;
+}
+
+/**
  * Faz o Codex enxergar as skills: `.agents/skills` → `.codex/skills` (junction no Windows). Sem
- * link possível, copia (e marca a cópia com `COPY_MARKER`, para os próximos syncs a atualizarem).
- * Nunca apaga nada em `.agents/`: se `.agents/skills` já existe e não é o link nem a cópia do
- * Jarvis (ex.: uma instalação do Gemini), não toca. A cópia marcada é refeita a cada sync: o que
- * saiu de `.codex/skills` sai dela também.
+ * link possível, copia e grava no `COPY_MARKER` os nomes copiados, para os próximos syncs a
+ * atualizarem. Se `.agents/skills` já existe e não é o link nem a cópia do Jarvis (ex.: uma
+ * instalação do Gemini), não toca. A cópia marcada é refeita a cada sync, mas só apaga o que ela
+ * mesma trouxe (o que saiu de `.codex/skills` sai dela também). Uma pasta que o usuário criou
+ * na cópia fica como está e volta em `kept`, e uma skill do Jarvis de mesmo nome não é copiada
+ * por cima dela.
  * @param {string} workspaceDir - Pasta do workspace (a que contém `.codex/`)
  * @param {{ symlink?: typeof symlinkSync }} [deps] - Para o teste simular a falha do link
  * @returns {{ status: "linked" | "present" | "foreign" | "copied" | "missing", path: string,
- *   error?: string }}
+ *   error?: string, kept?: string[] }}
  */
 export function linkCodexSkills(workspaceDir, { symlink = symlinkSync } = {}) {
   const target = join(workspaceDir, ".codex", "skills");
   const link = join(workspaceDir, ".agents", "skills");
+  const marker = join(link, COPY_MARKER);
   const path = ".agents/skills";
   if (!existsSync(target)) return { status: "missing", path };
-  const copy = () => {
-    cpSync(target, link, { recursive: true, force: true, dereference: true });
+  const copy = (kept = []) => {
+    mkdirSync(link, { recursive: true });
+    const copied = [];
+    for (const name of readdirSync(target).sort()) {
+      if (name === COPY_MARKER || kept.includes(name)) continue;
+      cpSync(join(target, name), join(link, name), {
+        recursive: true,
+        force: true,
+        dereference: true,
+      });
+      copied.push(name);
+    }
     writeFileSync(
-      join(link, COPY_MARKER),
-      "Cópia de .codex/skills feita pelo jarvis init (sem link).\n"
+      marker,
+      "# Cópia de .codex/skills feita pelo jarvis init (sem link): é refeita a cada sync.\n" +
+        "# Ponha suas skills em .codex/skills. Abaixo, o que veio de lá (um nome por linha).\n" +
+        copied.map((name) => `${name}\n`).join("")
     );
   };
   if (pathExists(link)) {
     if (linksTo(link, target)) return { status: "present", path };
-    // Cópia feita por um sync anterior (o link falhou): refaz do zero, para o que saiu de
-    // `.codex/skills` (skill inteira ou arquivo dentro dela) sair também; qualquer outra coisa
-    // não é nossa.
-    if (existsSync(join(link, COPY_MARKER))) {
+    // Cópia feita por um sync anterior (o link falhou): tira o que ela trouxe e copia de novo,
+    // para o que saiu de `.codex/skills` (skill inteira ou arquivo dentro dela) sair também. O
+    // que o usuário criou nela fica. Marcador sem a lista: só o que existe em `.codex/skills`
+    // conta como trazido.
+    if (existsSync(marker)) {
+      const ours = copiedNames(marker) || new Set(readdirSync(target));
+      const kept = [];
       for (const name of readdirSync(link)) {
-        if (name !== COPY_MARKER) rmSync(join(link, name), { recursive: true, force: true });
+        if (name === COPY_MARKER) continue;
+        if (ours.has(name)) rmSync(join(link, name), { recursive: true, force: true });
+        else kept.push(name);
       }
-      copy();
-      return { status: "copied", path };
+      copy(kept);
+      return kept.length
+        ? { status: "copied", path, kept: kept.sort() }
+        : { status: "copied", path };
     }
     return { status: "foreign", path };
   }

@@ -476,7 +476,8 @@ function codexGeneratedSkills(ideSkillsDir) {
  *   grava antes do `/jarvis-init`): o link `.agents/skills` não pode ser criado, e o Codex não
  *   acharia as skills do Jarvis.
  * Avisa o que fazer e devolve `true`; nada foi escrito ainda. Na migração entre as duas
- * (`--from`), a saída é passar por uma IDE que ainda não está instalada no workspace.
+ * (`--from`), a saída é passar por uma IDE que ainda não está instalada no workspace; com o
+ * Gemini sem `.agents/ENV.md`, não há o que migrar, e a saída é só tirar `.agents/`.
  * @param {string} workspaceDir
  * @param {string} ide
  * @param {string} [from] - IDE de origem da migração (`--from`)
@@ -499,7 +500,15 @@ function blockedByCodexLink(workspaceDir, ide, from) {
   }
   logger.error(`${RED}❌ Codex e Gemini no mesmo workspace não são suportados: ${reason}.${NC}`);
   const pair = new Set([ide, from]);
-  if (pair.has("codex") && pair.has("gemini")) {
+  const keep = "guarde antes o que é seu: o resumo da migração lista o que não foi copiado";
+  if (ide === "codex" && !existsSync(join(agentsDir, "ENV.md"))) {
+    // Gemini só instalado pelo `jarvis init`, sem o `/jarvis-init`: não há ENV.md para migrar, e
+    // a ponte pararia no primeiro passo.
+    const again = from && from !== "gemini" ? ` --from ${from}` : "";
+    logger.error(
+      `${YELLOW}   Nada foi alterado. O Gemini aqui não tem .agents/ENV.md, então não há configuração dele para migrar: tire a pasta .agents/ (guarde antes o que é seu) e rode jarvis init --ide codex${again}.${NC}\n`
+    );
+  } else if (pair.has("codex") && pair.has("gemini")) {
     const bridge =
       IDES.filter((i) => i.supported)
         .map((i) => i.value)
@@ -509,11 +518,11 @@ function blockedByCodexLink(workspaceDir, ide, from) {
         ) || "{outra}";
     const fromDir = from === "codex" ? ".codex/ e o link .agents/skills" : "a pasta .agents/";
     logger.error(
-      `${YELLOW}   Nada foi alterado. Para migrar entre Codex e Gemini, passe por uma IDE que ainda não está instalada aqui: jarvis init --ide ${bridge} --from ${from}; depois tire ${fromDir}; e jarvis init --ide ${ide} --from ${bridge}.${NC}\n`
+      `${YELLOW}   Nada foi alterado. Para migrar entre Codex e Gemini, passe por uma IDE que ainda não está instalada aqui: jarvis init --ide ${bridge} --from ${from}; depois tire ${fromDir} (${keep}); e jarvis init --ide ${ide} --from ${bridge}.${NC}\n`
     );
   } else {
     logger.error(
-      `${YELLOW}   Nada foi alterado. Para trocar de uma para a outra, migre por uma IDE que ainda não está instalada aqui (jarvis init --ide {outra} --from {atual}), tire a instalação da IDE que sai (no Codex, .codex/ e o link .agents/skills; no Gemini, a pasta .agents/) e rode jarvis init --ide {nova} --from {outra}.${NC}\n`
+      `${YELLOW}   Nada foi alterado. Para trocar de uma para a outra, migre por uma IDE que ainda não está instalada aqui (jarvis init --ide {outra} --from {atual}), tire a instalação da IDE que sai (no Codex, .codex/ e o link .agents/skills; no Gemini, a pasta .agents/; ${keep}) e rode jarvis init --ide {nova} --from {outra}.${NC}\n`
     );
   }
   return true;

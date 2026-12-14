@@ -17,6 +17,7 @@ import {
   readFileSync,
   readdirSync,
   readlinkSync,
+  rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -297,9 +298,13 @@ function copyTree(src, dest, report, workspaceDir) {
       report.skipped.push(rel(dest));
       return;
     }
+    const created = !pathExists(dest);
     mkdirSync(dest, { recursive: true });
     for (const name of readdirSync(src))
       copyTree(join(src, name), join(dest, name), report, workspaceDir);
+    // Pasta que só tinha o `openai.yaml` gerado (pulado): não deixa a pasta vazia no destino.
+    if (created && readdirSync(dest).length === 0 && readdirSync(src).length > 0)
+      rmSync(dest, { recursive: true });
   } else if (stat.isFile()) {
     if (isGeneratedYaml(src)) return;
     mkdirSync(dirname(dest), { recursive: true });
