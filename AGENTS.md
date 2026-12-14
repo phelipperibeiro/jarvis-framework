@@ -93,7 +93,7 @@ A variavel `$IDE` representa a pasta da IDE:
 - `.cursor/` - Cursor IDE
 - `.codex/` - Codex CLI (OpenAI)
 - `.opencode/` - OpenCode
-- `.agents/` - Gemini CLI / Antigravity (Google)
+- `.agents/` - Gemini CLI / Antigravity (Google); só com `skills/`, é o link do Codex
 - `.kiro/` - Kiro (AWS)
 
 O CLI resolve o `ENV.md` na seguinte precedência:

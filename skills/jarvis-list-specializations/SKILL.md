@@ -146,7 +146,7 @@ Sem nenhuma especialização instalada, diga: `Nenhuma especialização instalad
 
 ## Limitações
 
-A pasta de skills considerada é `$IDE/skills/`. Em IDEs com outra estrutura (por exemplo, Kiro e Codex) a listagem pode não funcionar. Claude Code e Cursor são os suportados.
+A pasta de skills considerada é `$IDE/skills/`. Em IDEs com outra estrutura (por exemplo, Kiro) a listagem pode não funcionar. Claude Code, Cursor e Codex são os suportados.
 
 ---
 
