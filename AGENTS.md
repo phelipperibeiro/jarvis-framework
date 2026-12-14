@@ -110,7 +110,7 @@ O CLI resolve o `ENV.md` na seguinte precedência:
 | Claude Code | Slash commands em `.claude/commands/` | `/warm-up`, `/eng.start` |
 | Windsurf | Rules + prompts em `.windsurf/` | `/warm-up`, `/eng.start` |
 | Cursor | Slash commands em `.cursor/` | `/warm-up`, `/eng.start` |
-| **Codex** | Skills TUI em `.codex/skills/` | Linguagem natural ou painel de skills do TUI |
+| **Codex** | Skills em `.codex/skills/` (lidas pelo link `.agents/skills`); workflows viram skills | `/skills` ou `$nome`: `$warm-up`, `$eng-start` |
 | OpenCode | Slash commands em `.opencode/` | `/warm-up`, `/eng.start` |
 | Gemini CLI | Prompts em `.agents/` | `@warm-up`, linguagem natural |
 | **Kiro** | Steering files em `.kiro/steering/` | `#skill-{nome}` no chat (ex: `#skill-eng-backend`) |

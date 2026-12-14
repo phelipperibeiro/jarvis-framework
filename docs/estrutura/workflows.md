@@ -71,4 +71,4 @@ Restrições de fase estão nas **rules** de etapa (`eng.start-rules.md`, `eng.w
 
 1. Editados neste repo (com subpastas).
 2. `jarvis init` copia + flatten para a IDE.
-3. Usuário invoca pelo slash command ou linguagem natural (Codex).
+3. Usuário invoca pelo slash command. No Codex, cada workflow vira uma skill com hífen no lugar do ponto (`/eng.start` → `$eng-start`), gerada pelo `jarvis init`.

@@ -436,3 +436,52 @@ test("linkCodexSkills sem code no erro guarda só a primeira linha da mensagem",
     rmSync(ws, { recursive: true, force: true });
   }
 });
+
+// ── textos do Codex (Fase 4) ──────────────────────────────────────────────
+
+const FRAMEWORK = join(import.meta.dirname, "..");
+const read = (rel) => readFileSync(join(FRAMEWORK, rel), "utf-8");
+
+test("mensagem do init no Codex ensina /skills, $nome e $jarvis-init, sem 'linguagem natural'", () => {
+  const init = read("bin/commands/init.js");
+  const block = init.slice(
+    init.indexOf('if (ide === "codex") {'),
+    init.indexOf('} else if (ide === "kiro")')
+  );
+  assert.match(block, /\/skills/);
+  assert.match(block, /\$eng-start/);
+  assert.match(block, /\$jarvis-init/);
+  assert.match(block, /confie no projeto/);
+  assert.doesNotMatch(block, /linguagem natural/);
+});
+
+test("template do AGENTS.md tem o bloco do Codex com as rules e os nomes com hífen", () => {
+  const template = read("templates/engineering/AGENTS-template.md");
+  const block = template.slice(
+    template.indexOf("<!-- jarvis:codex:start -->"),
+    template.indexOf("<!-- jarvis:codex:end -->")
+  );
+  assert.ok(block.length > 0);
+  assert.match(block, /`\.codex\/rules\/`/);
+  assert.match(block, /`\/eng\.plan`.*`\$eng-plan`/);
+});
+
+test("Passo 7 do /jarvis-init: texto neutro com mais de uma IDE e o bloco do Codex só com Codex", () => {
+  const skill = read("skills/jarvis-init/SKILL.md");
+  assert.match(skill, /a pasta da IDE ativa \(a do `IDE` do seu `ENV\.md`/);
+  assert.match(skill, /sem Codex, remova-o inteiro/);
+  assert.match(read("skills/jarvis-init/assets/upgrade.md"), /jarvis:codex:start/);
+});
+
+test("rules e docs não tratam mais o Codex como sem suporte ou só por linguagem natural", () => {
+  assert.doesNotMatch(read("rules/engineering/eng.skills-rules.md"), /Kiro e Codex/);
+  assert.match(read("rules/engineering/eng-rules.md"), /só com `skills\/`, é o link do Codex/);
+  for (const rel of ["AGENTS.md", "skills/AGENTS.md", "docs/estrutura/workflows.md"]) {
+    const codexLines = read(rel)
+      .split("\n")
+      .filter((line) => /codex/i.test(line));
+    assert.ok(codexLines.length > 0, rel);
+    for (const line of codexLines)
+      assert.doesNotMatch(line, /linguagem natural/i, `${rel}: ${line}`);
+  }
+});

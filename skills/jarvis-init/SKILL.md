@@ -893,7 +893,7 @@ Se o `AGENTS.md` não existir na raiz do projeto (itens 1 a 7; o item 8 vale sem
 
 1. Detectar stack (package.json, pyproject.toml, etc.)
 2. Extrair informações do projeto
-3. Criar a partir do template com substituições
+3. Criar a partir do template com substituições. **Pasta da IDE e bloco do Codex (#279):** com uma só pasta de IDE com `ENV.md` no workspace, `{IDE_FOLDER}` é essa pasta (ex.: `.claude`). Com mais de uma (ex.: `.claude/` e `.codex/`, depois de um `jarvis init --from`), escreva no lugar de `{IDE_FOLDER}` "a pasta da IDE ativa (a do `IDE` do seu `ENV.md`: `.claude/` no Claude Code, `.codex/` no Codex)", porque o mesmo `AGENTS.md` serve às duas. O bloco `<!-- jarvis:codex:start -->` … `<!-- jarvis:codex:end -->` fica (com os marcadores) só quando uma das IDEs com `ENV.md` é o Codex; sem Codex, remova-o inteiro.
 4. Se não detectar, perguntar ao usuário
 5. O template já traz a linha que identifica o mapa de tecnologias do projeto; acrescente-a se o `AGENTS.md` **já existir** e não a citar:
    `> Mapa de tecnologias do projeto: [CDD-MIND-MAP.md](CDD-MIND-MAP.md) (tecnologias e papel de cada repositório, ou da raiz no modo projeto; lido pelo /warm-up).`

@@ -44,7 +44,7 @@ Vale para todo comando `eng.*` e seus agentes, **ao iniciar**. A pasta de skills
 
 ## Exceções
 
-- Só Claude Code e Cursor são suportados. Em IDEs com outra pasta de skills (por exemplo, Kiro e Codex), o bloqueio e o aviso podem não funcionar.
+- Só Claude Code, Cursor e Codex são suportados. Em IDEs com outra pasta de skills (por exemplo, Kiro), o bloqueio e o aviso podem não funcionar.
 - O comando `/jarvis-init` e a consulta `/jarvis-list-specializations` não passam pelo bloqueio (são como a pessoa descobre e corrige o problema).
 
 ## Referências

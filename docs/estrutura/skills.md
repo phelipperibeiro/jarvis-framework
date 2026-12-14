@@ -37,7 +37,7 @@ skills/eng-backend/
 └── assets/           # opcional: exemplos, checklists, configs
 ```
 
-Frontmatter comum: `name`, `description` (descoberta na IDE / Codex `openai.yaml`).
+Frontmatter comum: `name`, `description` (descoberta na IDE; no Codex, também o `agents/openai.yaml` que o `jarvis init` gera em cada skill).
 
 ## Relação com workflows e agents
 
@@ -56,7 +56,7 @@ Todo skill tem `metadata.area` (`qa`, `data`, `ai`, `frontend`, `backend`, `auto
 ## No ciclo de vida
 
 1. Versionados neste repo.
-2. `jarvis init` → `.$IDE/skills/` (ou `.codex/skills/` etc.).
+2. `jarvis init` → `.$IDE/skills/` (ou `.codex/skills/` etc.). No Codex, o link `.agents/skills` leva a `.codex/skills/` (é ali que o Codex procura); chame com `/skills` ou `$nome`.
 3. Claude Code / Cursor também podem ter cópias em `~/.claude/skills` se o usuário sincronizou globalmente — **o caminho canônico do workspace** é `.$IDE/skills/` após o init.
 
 ## Skills especiais do fork

@@ -206,13 +206,14 @@ Skills são invocados de formas diferentes dependendo da IDE:
 |-----|-----------|
 | Claude Code, Cursor, OpenCode | `/nome-do-skill` (slash command) |
 | Windsurf | `/nome-do-skill` (slash command) |
-| **Codex (OpenAI)** | Linguagem natural ou painel TUI de skills — **sem slash commands** |
+| **Codex (OpenAI)** | `/skills` ou `$nome-do-skill` (workflows com hífen: `$eng-start`) |
 | Gemini CLI | `@nome-do-skill` ou linguagem natural |
 
-> **Codex**: Skills ficam em `.codex/skills/` com `SKILL.md` + `openai.yaml` gerado
-> automaticamente pelo `jarvis init`. O Codex descobre os skills pelo `openai.yaml`
-> e os exibe no painel TUI. Para invocar, diga o que quer fazer — o Codex seleciona
-> o skill adequado ou você indica pelo nome: _"use o skill eng-backend"_.
+> **Codex**: Skills ficam em `.codex/skills/` com `SKILL.md` + `agents/openai.yaml`
+> gerado pelo `jarvis init`. O Codex procura as skills em `.agents/skills`, um link
+> para `.codex/skills/` criado pelo `jarvis init`. Cada workflow vira uma skill com
+> hífen no lugar do ponto (`/eng.start` → `$eng-start`). Para invocar, use `/skills`
+> ou `$nome` (ex.: `$eng-backend`); o Codex também escolhe a skill pela descrição.
 
 ---
 

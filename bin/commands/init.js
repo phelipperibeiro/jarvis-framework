@@ -586,16 +586,18 @@ export async function init(flags) {
   logger.info("");
 
   if (ide === "codex") {
-    logger.info(`  No ${GREEN}Codex${NC}, skills não usam slash commands.`);
-    logger.info(`  Para invocar um skill, use linguagem natural:`);
-    logger.info(`  ${DIM}  "use o skill jarvis-init para configurar o projeto"${NC}`);
-    logger.info(`  ${DIM}  "execute o warm-up do Jarvis"${NC}`);
+    logger.info(`  No ${GREEN}Codex${NC}, abra o Codex na pasta do workspace e confie no projeto`);
+    logger.info(`  (sem isso, o ${YELLOW}.codex/config.toml${NC} e o ${YELLOW}.codex/rules/${NC} não valem).`);
     logger.info("");
-    logger.info(`  Skills disponíveis em ${YELLOW}.codex/skills/${NC}`);
-    logger.info(`  Cada pasta é um skill — veja o SKILL.md para a descrição.`);
+    logger.info(`  Para chamar uma skill, use ${GREEN}/skills${NC} ou digite ${GREEN}$${NC} e o nome:`);
+    logger.info(`  ${DIM}  $warm-up${NC}`);
+    logger.info(`  Os workflows também são skills, com hífen no lugar do ponto:`);
+    logger.info(`  ${DIM}  /eng.start vira $eng-start, /eng.plan vira $eng-plan${NC}`);
     logger.info("");
-    logger.info(`  Para configurar as variáveis do projeto, peça ao Codex:`);
-    logger.info(`  ${GREEN}"execute o skill jarvis-init"${NC}`);
+    logger.info(`  Skills em ${YELLOW}.codex/skills/${NC} (o Codex as lê por ${YELLOW}.agents/skills${NC})`);
+    logger.info("");
+    logger.info(`  Para configurar as variáveis do projeto:`);
+    logger.info(`  ${GREEN}$jarvis-init${NC}`);
   } else if (ide === "kiro") {
     logger.info(`  No ${GREEN}Kiro${NC}, skills e workflows são steering files.`);
     logger.info(`  Para invocar um skill, use ${GREEN}#skill-{nome}${NC} no chat:`);

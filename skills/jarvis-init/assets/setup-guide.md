@@ -148,7 +148,8 @@ elif [ -d ".opencode" ]; then
   echo "IDE: OpenCode"
   echo "Pasta: .opencode/"
   echo "MCP Config: opencode.json"
-elif [ -d ".agents" ]; then
+elif [ -d ".agents" ] && [ "$(ls -A .agents)" != "skills" ]; then
+  # .agents/ só com skills/ é o link do Codex (#279), não uma instalação do Gemini
   echo "IDE: Gemini CLI / Antigravity"
   echo "Pasta: .agents/"
 fi
