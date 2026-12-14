@@ -31,10 +31,12 @@ function write(path, content = "x") {
   writeFileSync(path, content);
 }
 
-/** Framework mínimo: uma skill do framework e um workflow (que no Codex vira skill). */
+/** Framework mínimo: uma skill, um workflow (que no Codex vira skill), um agent e uma rule. */
 function buildFramework(root) {
   write(join(root, "skills", "eng-backend", "SKILL.md"));
   write(join(root, "workflows", "engineering", "eng.start.md"));
+  write(join(root, "agents", "eng.agent.md"));
+  write(join(root, "rules", "engineering", "eng-rules.md"));
 }
 
 /** Instalação do Claude com o que é do usuário e o que é do framework. */
@@ -52,6 +54,11 @@ function buildClaude(ws) {
   mkdirSync(join(c, "skills", "sem-skill-md"), { recursive: true });
   write(join(c, "commands", "eng.start.md"));
   write(join(c, "agents", "eng.agent.md"));
+  write(join(c, "agents", "engineering", "meu-agent.md"), "meu agent");
+  write(join(c, "commands", "meu-fluxo.md"), "meu workflow");
+  write(join(c, "rules", "engineering", "eng-rules.md"));
+  write(join(c, "rules", "minha-regra.md"), "minha regra");
+  write(join(c, "rules", "acme-rules.md"), "cópia do overlay feita pelo sync");
   write(join(c, "jarvis-lock.json"), "{}");
   write(join(c, "AGENTS.md"));
   write(join(c, "settings.local.json"), `{"env":{"K":"${SECRET}"}}`);
@@ -116,6 +123,12 @@ test("planIdeMigration separa o que copiar, o que não tem equivalente e o MCP �
       "taxonomy.md",
     ]);
     assert.deepEqual(plan.notMigrated, ["settings.local.json", "worktrees"]);
+    // .md próprios: avisados, não copiados; os do framework e a cópia do overlay ficam de fora
+    assert.deepEqual(plan.userFiles, [
+      "agents/engineering/meu-agent.md",
+      "commands/meu-fluxo.md",
+      "rules/minha-regra.md",
+    ]);
     assert.deepEqual(plan.mcpManual, [{ file: ".mcp.json", servers: ["github"] }]);
     assert.deepEqual(plan.mcpUnreadable, []);
     assert.equal(plan.env.dest, join(ws, ".codex", "ENV.md"));
@@ -158,6 +171,52 @@ test("planIdeMigration lê o config.toml do Codex quando a origem é o Codex", (
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test("planIdeMigration acha os .md próprios em rules-on-demand e numa origem com outra pasta de workflows", () => {
+  withWorkspace((ws, framework) => {
+    write(join(framework, "rules-on-demand", "engineering", "eng.work-rules.md"));
+    const w = join(ws, ".windsurf");
+    write(join(w, "ENV.md"), "IDE=windsurf\n");
+    write(join(w, "workflows", "eng.start.md"));
+    write(join(w, "workflows", "meu-fluxo.md"));
+    write(join(w, "rules-on-demand", "engineering", "eng.work-rules.md"));
+    write(join(w, "rules-on-demand", "minha-sob-demanda.md"));
+    write(join(w, "rules", "engineering", "minha-sub.md"));
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "windsurf",
+      to: "codex",
+      frameworkRoot: framework,
+    });
+
+    assert.deepEqual(plan.userFiles, [
+      "rules-on-demand/minha-sob-demanda.md",
+      "rules/engineering/minha-sub.md",
+      "workflows/meu-fluxo.md",
+    ]);
+  });
+});
+
+test("planIdeMigration no Kiro: steering/ com workflows, cópias de rule e skills não vira arquivo próprio", () => {
+  withWorkspace((ws, framework) => {
+    const k = join(ws, ".kiro");
+    write(join(k, "ENV.md"), "IDE=kiro\n");
+    write(join(k, "steering", "eng.start.md"));
+    write(join(k, "steering", "eng-rules.md"));
+    write(join(k, "steering", "skills", "skill-eng-backend.md"));
+    write(join(k, "steering", "meu-steering.md"));
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "kiro",
+      to: "codex",
+      frameworkRoot: framework,
+    });
+
+    assert.deepEqual(plan.userFiles, ["steering/meu-steering.md"]);
+  });
 });
 
 test("planIdeMigration recusa IDE desconhecida, origem igual ao destino e origem sem ENV.md", () => {
@@ -328,6 +387,7 @@ function withClaudeWorkspace(fn) {
       "---\nname: minha-skill\n---\n"
     );
     write(join(ws, ".claude", "settings.local.json"), `{"k":"${SECRET}"}`);
+    write(join(ws, ".claude", "agents", "meu-agent.md"), "meu agent");
     write(
       join(ws, ".mcp.json"),
       JSON.stringify({ mcpServers: { github: { command: "x", env: { T: SECRET } } } })
@@ -361,6 +421,9 @@ test("init --ide codex --from claude: instala o Codex com o que é do usuário e
     const out = r.stdout + r.stderr;
     assert.match(out, /MIGRAÇÃO \.claude\/ → \.codex\//);
     assert.match(out, /Sem equivalente, ficou só em \.claude\/: settings\.local\.json/);
+    assert.match(out, /Seus, fora do framework e não copiados .*\(1\):/);
+    assert.match(out, /^\S*\s+agents\/meu-agent\.md/m);
+    assert.ok(!existsSync(join(codex, "agents", "meu-agent.md")), "o agent próprio não é copiado");
     assert.match(out, /MCP para copiar à mão de \.mcp\.json para \.codex\/config\.toml: github/);
     assert.match(out, /dois ENV\.md/);
     assert.match(out, /use --ide codex/);
@@ -373,6 +436,7 @@ test("init --from: recusa --upgrade, a mesma IDE, origem sem ENV.md e destino j�
   withClaudeWorkspace((ws) => {
     const cases = [
       [["--ide", "codex", "--from", "claude", "--upgrade"], /rode sem --upgrade/],
+      [["--ide", "codex", "--from", "claude", "--force"], /rode sem --force/],
       [["--ide", "claude", "--from", "claude"], /mesma pasta/],
       [["--ide", "codex", "--from", "cursor"], /\.cursor\/ENV\.md não existe/],
       [["--ide", "codex", "--from", "vscode"], /IDE não suportada/],
@@ -406,6 +470,37 @@ test("init --from com .codex/ só com o config.toml do Codex: migra, mantém o c
     assert.ok(after.startsWith(config), "o config.toml do usuário fica (o Jarvis só acrescenta)");
     assert.match(r.stdout, /Rules sincronizadas/);
     assert.ok(existsSync(join(ws, ".codex", "rules", "engineering", "eng-rules.md")));
+  });
+});
+
+test("init --ide gemini com o link do Codex em .agents/skills: para sem escrever e não muda o .codex/", () => {
+  withClaudeWorkspace((ws) => {
+    assert.equal(runInit(ws, "--ide", "codex", "--from", "claude").status, 0);
+    const before = treeHashes(join(ws, ".codex"));
+
+    const blocked = (args) => {
+      const r = runInit(ws, ...args);
+      assert.equal(r.status, 1, args.join(" "));
+      assert.match(r.stdout + r.stderr, /Codex e Gemini no mesmo workspace não são suportados/);
+      assert.deepEqual(treeHashes(join(ws, ".codex")), before, args.join(" "));
+    };
+    for (const args of [
+      ["--ide", "gemini", "--from", "codex"],
+      ["--ide", "gemini"],
+    ]) {
+      blocked(args);
+      assert.deepEqual(readdirSync(join(ws, ".agents")), ["skills"], args.join(" "));
+    }
+    // upgrade de um Gemini já instalado (ENV.md em .agents/) também para antes do sync
+    write(join(ws, ".agents", "ENV.md"), "WORKSPACE=ws\nIDE=gemini\n");
+    blocked(["--ide", "gemini", "--upgrade"]);
+    assert.deepEqual(readdirSync(join(ws, ".agents")).sort(), ["ENV.md", "skills"]);
+
+    // as outras IDEs não usam .agents/ e não são barradas pelo link
+    const cursor = runInit(ws, "--ide", "cursor");
+    assert.equal(cursor.status, 0, cursor.stderr);
+    assert.doesNotMatch(cursor.stdout + cursor.stderr, /Codex e Gemini/);
+    assert.deepEqual(treeHashes(join(ws, ".codex")), before);
   });
 });
 

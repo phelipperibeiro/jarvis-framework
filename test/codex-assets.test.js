@@ -19,9 +19,11 @@ import { parse as parseToml } from "smol-toml";
 import {
   COPY_MARKER,
   GENERATED_TOML_HEADER,
+  GENERATED_YAML_HEADER,
   buildAgentToml,
   buildWorkflowSkill,
   codexName,
+  isCodexSkillsPath,
   linkCodexSkills,
   workflowSkillArea,
   workflowSkillNames,
@@ -212,11 +214,12 @@ test("writeOpenAIYaml grava agents/openai.yaml com display_name e short_descript
 
     const result = writeOpenAIYaml(skills);
 
-    assert.deepEqual(result, { written: ["eng-qa"], removedLegacy: [] });
+    assert.deepEqual(result, { written: ["eng-qa"], skipped: [], removedLegacy: [] });
     const yaml = readFileSync(join(skills, "eng-qa", "agents", "openai.yaml"), "utf-8");
     assert.equal(
       yaml,
-      'interface:\n  display_name: "eng-qa"\n  short_description: "Base \\"QA\\""\n'
+      `${GENERATED_YAML_HEADER}; o próximo sync sobrescreve.\n` +
+        'interface:\n  display_name: "eng-qa"\n  short_description: "Base \\"QA\\""\n'
     );
   } finally {
     rmSync(skills, { recursive: true, force: true });
@@ -244,6 +247,46 @@ test("writeOpenAIYaml apaga o openai.yaml antigo do Jarvis e mantém o do usuár
   }
 });
 
+test("writeOpenAIYaml não regrava o agents/openai.yaml do usuário e atualiza o gerado", () => {
+  const skills = tmp();
+  try {
+    write(join(skills, "minha", "SKILL.md"), "---\nname: minha\ndescription: Nova\n---\n");
+    const userYaml =
+      'interface:\n  display_name: "Minha"\n  icon_small: "./assets/i.svg"\npolicy:\n  allow_implicit_invocation: false\n';
+    write(join(skills, "minha", "agents", "openai.yaml"), userYaml);
+    write(join(skills, "eng-qa", "SKILL.md"), "---\nname: eng-qa\ndescription: Nova\n---\n");
+    write(
+      join(skills, "eng-qa", "agents", "openai.yaml"),
+      `${GENERATED_YAML_HEADER}; o próximo sync sobrescreve.\ninterface:\n  short_description: "Velha"\n`
+    );
+
+    const result = writeOpenAIYaml(skills);
+    const again = writeOpenAIYaml(skills);
+
+    assert.deepEqual(result, { written: ["eng-qa"], skipped: ["minha"], removedLegacy: [] });
+    assert.deepEqual(again.skipped, ["minha"]);
+    assert.equal(readFileSync(join(skills, "minha", "agents", "openai.yaml"), "utf-8"), userYaml);
+    assert.match(
+      readFileSync(join(skills, "eng-qa", "agents", "openai.yaml"), "utf-8"),
+      /short_description: "Nova"/
+    );
+  } finally {
+    rmSync(skills, { recursive: true, force: true });
+  }
+});
+
+test("writeOpenAIYaml trata como do usuário um agents/openai.yaml que não dá para ler", () => {
+  const skills = tmp();
+  try {
+    write(join(skills, "x", "SKILL.md"), "---\nname: x\ndescription: X\n---\n");
+    mkdirSync(join(skills, "x", "agents", "openai.yaml"), { recursive: true });
+
+    assert.deepEqual(writeOpenAIYaml(skills), { written: [], skipped: ["x"], removedLegacy: [] });
+  } finally {
+    rmSync(skills, { recursive: true, force: true });
+  }
+});
+
 test("writeOpenAIYaml pula pasta sem SKILL.md ou sem name e arquivo solto", () => {
   const skills = tmp();
   try {
@@ -251,9 +294,10 @@ test("writeOpenAIYaml pula pasta sem SKILL.md ou sem name e arquivo solto", () =
     write(join(skills, "sem-nome", "SKILL.md"), "---\ndescription: x\n---\n");
     write(join(skills, "solto.md"), "x");
 
-    assert.deepEqual(writeOpenAIYaml(skills), { written: [], removedLegacy: [] });
+    assert.deepEqual(writeOpenAIYaml(skills), { written: [], skipped: [], removedLegacy: [] });
     assert.deepEqual(writeOpenAIYaml(join(skills, "nao-existe")), {
       written: [],
+      skipped: [],
       removedLegacy: [],
     });
   } finally {
@@ -299,6 +343,7 @@ test("writeAgentTomls gera um .toml por agent na raiz e mantém os .md", () => {
 
     assert.deepEqual(result, {
       written: ["eng-agent.toml", "eng-qa-test-planner.toml"],
+      skipped: [],
       removed: [],
     });
     const planner = parseToml(readFileSync(join(agents, "eng-qa-test-planner.toml"), "utf-8"));
@@ -340,6 +385,30 @@ test("writeAgentTomls apaga o .toml gerado de agent que saiu e mantém o do usu�
   }
 });
 
+test("writeAgentTomls não sobrescreve o .toml do usuário com o nome de um agent", () => {
+  const ide = tmp();
+  try {
+    const agents = join(ide, "agents");
+    write(join(agents, "eng.agent.md"), "---\ndescription: A\n---\nx\n");
+    write(join(agents, "eng.debug.md"), "---\ndescription: D\n---\ny\n");
+    const userToml = 'name = "eng-agent"\ndescription = "meu"\nmodel = "gpt-5"\n';
+    write(join(agents, "eng-agent.toml"), userToml);
+    write(join(agents, "eng-debug.toml"), `${GENERATED_TOML_HEADER}agents/eng.debug.md; x\n`);
+
+    const result = writeAgentTomls(ide);
+
+    assert.deepEqual(result, {
+      written: ["eng-debug.toml"],
+      skipped: ["eng-agent.toml"],
+      removed: [],
+    });
+    assert.equal(readFileSync(join(agents, "eng-agent.toml"), "utf-8"), userToml);
+    assert.equal(parseToml(readFileSync(join(agents, "eng-debug.toml"), "utf-8")).description, "D");
+  } finally {
+    rmSync(ide, { recursive: true, force: true });
+  }
+});
+
 test("writeAgentTomls recusa dois agents com o mesmo nome no Codex", () => {
   const ide = tmp();
   try {
@@ -354,7 +423,7 @@ test("writeAgentTomls recusa dois agents com o mesmo nome no Codex", () => {
 test("writeAgentTomls sem a pasta agents não faz nada", () => {
   const ide = tmp();
   try {
-    assert.deepEqual(writeAgentTomls(ide), { written: [], removed: [] });
+    assert.deepEqual(writeAgentTomls(ide), { written: [], skipped: [], removed: [] });
   } finally {
     rmSync(ide, { recursive: true, force: true });
   }
@@ -372,6 +441,34 @@ test("linkCodexSkills cria o link relativo e, na segunda vez, o reconhece", () =
     assert.ok(lstatSync(link).isSymbolicLink());
     assert.ok(existsSync(join(link, "eng-start", "SKILL.md")));
     assert.equal(linkCodexSkills(ws).status, "present");
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test("isCodexSkillsPath reconhece o link e a cópia marcada do Jarvis, e só eles", () => {
+  const ws = tmp();
+  try {
+    const link = join(ws, ".agents", "skills");
+    assert.equal(isCodexSkillsPath(ws), false, "sem .agents/skills");
+
+    mkdirSync(join(ws, ".codex", "skills"), { recursive: true });
+    mkdirSync(join(ws, ".agents"));
+    symlinkSync(join("..", ".codex", "skills"), link, "junction");
+    assert.equal(isCodexSkillsPath(ws), true, "link para .codex/skills");
+
+    rmSync(link);
+    mkdirSync(join(ws, "outra"));
+    symlinkSync(join("..", "outra"), link, "junction");
+    assert.equal(isCodexSkillsPath(ws), false, "link para outro lugar");
+
+    rmSync(link);
+    mkdirSync(link);
+    write(join(link, "eng-x", "SKILL.md"), "x");
+    assert.equal(isCodexSkillsPath(ws), false, "pasta real sem a marca (ex.: Gemini)");
+
+    write(join(link, COPY_MARKER), "cópia");
+    assert.equal(isCodexSkillsPath(ws), true, "cópia marcada (o link não pôde ser criado)");
   } finally {
     rmSync(ws, { recursive: true, force: true });
   }

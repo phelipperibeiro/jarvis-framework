@@ -33,6 +33,9 @@ export const WORKFLOW_SKILL_SOURCE = "jarvis-workflow";
 /** Primeira linha dos `.toml` de agent gerados: identifica o arquivo como do Jarvis. */
 export const GENERATED_TOML_HEADER = "# Gerado pelo Jarvis a partir de ";
 
+/** Primeira linha do `agents/openai.yaml` gerado: sem ela, o arquivo é do usuário e fica. */
+export const GENERATED_YAML_HEADER = "# Gerado pelo Jarvis a partir do SKILL.md";
+
 /** Arquivo que marca `.agents/skills` como cópia do Jarvis (quando o link não pôde ser criado). */
 export const COPY_MARKER = ".jarvis-copy";
 
@@ -215,14 +218,24 @@ function readSkillMeta(skillMd) {
   return name ? { name, description: readDescription(block) } : null;
 }
 
+/** O arquivo foi gerado pelo Jarvis (começa com `header`)? Arquivo ilegível conta como do usuário. */
+function isGenerated(path, header) {
+  try {
+    return readFileSync(path, "utf-8").startsWith(header);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Grava `agents/openai.yaml` (metadados de interface do Codex) em cada skill e apaga o
- * `openai.yaml` antigo da raiz quando ele é o que o Jarvis gerava.
+ * `openai.yaml` antigo da raiz quando ele é o que o Jarvis gerava. Um `agents/openai.yaml` sem
+ * a marca `GENERATED_YAML_HEADER` é do usuário (ou veio pronto da skill) e não é regravado.
  * @param {string} skillsDir - `.codex/skills/`
- * @returns {{ written: string[], removedLegacy: string[] }} nomes das skills
+ * @returns {{ written: string[], skipped: string[], removedLegacy: string[] }} nomes das skills
  */
 export function writeOpenAIYaml(skillsDir) {
-  const result = { written: [], removedLegacy: [] };
+  const result = { written: [], skipped: [], removedLegacy: [] };
   if (!existsSync(skillsDir)) return result;
   for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -232,12 +245,18 @@ export function writeOpenAIYaml(skillsDir) {
     const meta = readSkillMeta(skillMd);
     if (!meta) continue;
 
-    mkdirSync(join(skillDir, "agents"), { recursive: true });
-    writeFileSync(
-      join(skillDir, "agents", "openai.yaml"),
-      `interface:\n  display_name: ${quote(meta.name)}\n  short_description: ${quote(meta.description)}\n`
-    );
-    result.written.push(entry.name);
+    const yamlPath = join(skillDir, "agents", "openai.yaml");
+    if (pathExists(yamlPath) && !isGenerated(yamlPath, GENERATED_YAML_HEADER)) {
+      result.skipped.push(entry.name);
+    } else {
+      mkdirSync(join(skillDir, "agents"), { recursive: true });
+      writeFileSync(
+        yamlPath,
+        `${GENERATED_YAML_HEADER}; o próximo sync sobrescreve.\n` +
+          `interface:\n  display_name: ${quote(meta.name)}\n  short_description: ${quote(meta.description)}\n`
+      );
+      result.written.push(entry.name);
+    }
 
     const legacy = join(skillDir, "openai.yaml");
     if (existsSync(legacy) && LEGACY_OPENAI_YAML.test(readFileSync(legacy, "utf-8"))) {
@@ -288,14 +307,14 @@ export function buildAgentToml({ relPath, name, description, body }) {
 /**
  * Grava `.codex/agents/{nome}.toml` para cada agent `.md` de `.codex/agents/` (recursivo) e
  * apaga os `.toml` gerados que sobraram de agents que saíram. `.toml` sem o cabeçalho de gerado
- * é do usuário e fica.
+ * é do usuário: fica, e não é sobrescrito nem quando tem o nome de um agent.
  * @param {string} ideDir - Pasta `.codex/`
- * @returns {{ written: string[], removed: string[] }} nomes dos arquivos `.toml`
+ * @returns {{ written: string[], skipped: string[], removed: string[] }} nomes dos arquivos `.toml`
  * @throws {Error} Se dois agents derem o mesmo nome
  */
 export function writeAgentTomls(ideDir) {
   const agentsDir = join(ideDir, "agents");
-  const result = { written: [], removed: [] };
+  const result = { written: [], skipped: [], removed: [] };
   if (!existsSync(agentsDir)) return result;
 
   const byName = new Map();
@@ -309,6 +328,11 @@ export function writeAgentTomls(ideDir) {
   }
 
   for (const [name, { file, rel }] of [...byName].sort(([a], [b]) => a.localeCompare(b))) {
+    const tomlPath = join(agentsDir, `${name}.toml`);
+    if (pathExists(tomlPath) && !isGenerated(tomlPath, GENERATED_TOML_HEADER)) {
+      result.skipped.push(`${name}.toml`);
+      continue;
+    }
     const content = readFileSync(file, "utf-8");
     const description = readDescription(extractFrontmatterBlock(content)) || name;
     const toml = buildAgentToml({
@@ -317,7 +341,7 @@ export function writeAgentTomls(ideDir) {
       description,
       body: bodyAfterFrontmatter(content),
     });
-    writeFileSync(join(agentsDir, `${name}.toml`), toml);
+    writeFileSync(tomlPath, toml);
     result.written.push(`${name}.toml`);
   }
 
@@ -325,7 +349,7 @@ export function writeAgentTomls(ideDir) {
     if (!entry.isFile() || !entry.name.endsWith(".toml")) continue;
     if (byName.has(entry.name.slice(0, -".toml".length))) continue;
     const path = join(agentsDir, entry.name);
-    if (readFileSync(path, "utf-8").startsWith(GENERATED_TOML_HEADER)) {
+    if (isGenerated(path, GENERATED_TOML_HEADER)) {
       rmSync(path, { force: true });
       result.removed.push(entry.name);
     }
@@ -352,6 +376,20 @@ function linksTo(link, target) {
   } catch {
     return false;
   }
+}
+
+/**
+ * `.agents/skills` é o link do Jarvis para `.codex/skills` (ou a cópia marcada com
+ * `COPY_MARKER`)? Uma instalação que usa `.agents/` (Gemini) escreveria através dele nas skills
+ * do Codex, e quem chama deve parar antes.
+ * @param {string} workspaceDir - Pasta do workspace
+ * @returns {boolean}
+ */
+export function isCodexSkillsPath(workspaceDir) {
+  const link = join(workspaceDir, ".agents", "skills");
+  return (
+    linksTo(link, join(workspaceDir, ".codex", "skills")) || existsSync(join(link, COPY_MARKER))
+  );
 }
 
 /**

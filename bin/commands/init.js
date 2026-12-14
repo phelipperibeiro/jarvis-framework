@@ -54,7 +54,7 @@ import {
 import { rootIsRepo, detectWorkspaceMode, normalizeWorkspaceMode } from "../lib/core/workspace-mode.js";
 import { documentPendencies, reposOutsideMap, reposPendencyLine } from "../lib/core/repos-map.js";
 import { LOCAL_EXCLUDE_ENTRIES, applyProjectGitSetup } from "../lib/core/git-exclude.js";
-import { workflowSkillNames } from "../lib/core/codex-assets.js";
+import { isCodexSkillsPath, workflowSkillNames } from "../lib/core/codex-assets.js";
 import { applyIdeMigration, planIdeMigration } from "../lib/core/ide-migrate.js";
 import { EnvPathError, checkEnvPaths, planSessionsSetup } from "../lib/core/env-paths.js";
 import { PLAYWRIGHT, ensureMcpServers } from "../lib/core/mcp-config.js";
@@ -394,7 +394,8 @@ function logList(items, color, limit = 15) {
 }
 
 /**
- * Resumo da migração (#279): o que foi copiado, pulado e o que não tem equivalente, os
+ * Resumo da migração (#279): o que foi copiado, pulado e o que não tem equivalente, os `.md`
+ * próprios de agents, workflows e rules que não foram copiados, os
  * servidores de MCP a copiar à mão (só os nomes) e o que fazer com os dois ENV.md.
  * @param {ReturnType<typeof planIdeMigration>} plan
  * @param {ReturnType<typeof applyIdeMigration>} report
@@ -415,6 +416,12 @@ export function logMigrationSummary(plan, report) {
   if (plan.notMigrated.length) {
     logger.info(`${YELLOW}  Sem equivalente, ficou só em ${src}/: ${plan.notMigrated.join(", ")}${NC}`);
   }
+  if (plan.userFiles.length) {
+    logger.info(
+      `${YELLOW}  Seus, fora do framework e não copiados (copie à mão o que quiser em ${dest}/) (${plan.userFiles.length}):${NC}`
+    );
+    logList(plan.userFiles, YELLOW);
+  }
   const mcpDest = getMCPTargets(plan.to)[0]?.path;
   for (const { file, servers } of plan.mcpManual) {
     logger.info(
@@ -432,6 +439,21 @@ export function logMigrationSummary(plan, report) {
   logger.info("");
 }
 
+/**
+ * A IDE usa `.agents/` (Gemini) e `.agents/skills` é o link (ou a cópia) das skills do Codex: a
+ * instalação escreveria e apagaria através dele, mudando o `.codex/`. Avisa e devolve `true`.
+ * @param {string} workspaceDir
+ * @param {string} ide
+ * @returns {boolean}
+ */
+function blockedByCodexLink(workspaceDir, ide) {
+  if (getIDEFolder(ide) !== "agents" || !isCodexSkillsPath(workspaceDir)) return false;
+  logger.error(
+    `${RED}❌ .agents/skills é o link das skills do Codex (jarvis init --ide codex), e o Gemini usa .agents/: escreveria através dele em .codex/skills. Codex e Gemini no mesmo workspace não são suportados; nada foi alterado.${NC}\n`
+  );
+  return true;
+}
+
 export async function init(flags) {
   configureFromFlags(flags);
 
@@ -441,6 +463,14 @@ export async function init(flags) {
 
   if (flags.from && flags.upgrade) {
     logger.error(`${RED}❌ A migração (--from) é uma instalação: rode sem --upgrade.${NC}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  // --force reinstala por cima e trocaria o taxonomy.md que a migração acabou de copiar.
+  if (flags.from && flags.force) {
+    logger.error(
+      `${RED}❌ A migração (--from) não sobrescreve nada no destino: rode sem --force.${NC}\n`
+    );
     process.exitCode = 1;
     return;
   }
@@ -524,6 +554,11 @@ export async function init(flags) {
   }
 
   const ideDir = join(cwd, `.${getIDEFolder(ide)}`);
+  if (blockedByCodexLink(cwd, ide)) {
+    closeReader();
+    process.exitCode = 1;
+    return;
+  }
 
   // Migração (#279): valida tudo antes de escrever. A origem nunca é escrita; no destino nada é
   // sobrescrito, por isso uma instalação que já tem ENV.md não recebe migração (use --upgrade).
@@ -845,6 +880,7 @@ async function runUpgrade(cwd, flags) {
   }
   const workspaceDir = resolved.root;
   const envPath = resolved.path;
+  if (blockedByCodexLink(workspaceDir, ide)) return 1;
   // 0. Caminhos do ENV.md com `$` sem valor: o upgrade para antes de mexer em qualquer coisa (#228).
   try {
     checkEnvPaths(parseEnvEntries(readFileSync(envPath, "utf-8")));

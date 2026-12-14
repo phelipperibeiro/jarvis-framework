@@ -189,6 +189,31 @@ test("syncAssets: codex gera agents/openai.yaml por skill com name/description d
   });
 });
 
+test("syncAssets: codex mantém o agents/openai.yaml e o .toml do usuário e avisa em skipped", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    write(root, "agents/eng.agent.md", "---\ndescription: Agent\n---\ncorpo\n");
+    const userYaml = 'interface:\n  display_name: "Minha"\n';
+    const userToml = 'name = "eng-agent"\ndescription = "meu"\n';
+    write(target, ".codex/skills/minha/SKILL.md", "---\nname: minha\ndescription: M\n---\n");
+    write(target, ".codex/skills/minha/agents/openai.yaml", userYaml);
+    write(target, ".codex/agents/eng-agent.toml", userToml);
+
+    const first = syncAssets(target, "codex", {});
+    const second = syncAssets(target, "codex", { force: true });
+
+    const yamlSkip = "(codex) skills/minha/agents/openai.yaml (não foi gerado pelo Jarvis)";
+    const tomlSkip = "(codex) agents/eng-agent.toml (não foi gerado pelo Jarvis)";
+    for (const result of [first, second]) {
+      assert.ok(result.skipped.includes(yamlSkip));
+      assert.ok(result.skipped.includes(tomlSkip));
+    }
+    const codex = join(target, ".codex");
+    assert.equal(readFileSync(join(codex, "skills/minha/agents/openai.yaml"), "utf-8"), userYaml);
+    assert.equal(readFileSync(join(codex, "agents/eng-agent.toml"), "utf-8"), userToml);
+  });
+});
+
 test("syncAssets: codex não corta a description na letra Z (bloco > e último campo)", () => {
   withJarvisRoot((root, target) => {
     buildMinimalFramework(root);

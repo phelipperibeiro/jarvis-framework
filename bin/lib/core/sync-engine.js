@@ -212,8 +212,13 @@ function transformCodexAssets(ideDir, targetDir, workflowsFolder, result) {
       result.copied.push(`(codex) skills/${name}/ removida (workflow saiu)`);
   });
   step("agents/openai.yaml", () => {
-    const { written, removedLegacy } = writeOpenAIYaml(join(ideDir, "skills"));
+    const { written, skipped, removedLegacy } = writeOpenAIYaml(join(ideDir, "skills"));
     result.copied.push(`(codex) agents/openai.yaml gerado em ${written.length} skills`);
+    for (const name of skipped) {
+      result.skipped.push(
+        `(codex) skills/${name}/agents/openai.yaml (não foi gerado pelo Jarvis)`
+      );
+    }
     if (removedLegacy.length > 0) {
       result.copied.push(
         `(codex) ${removedLegacy.length} openai.yaml antigos removidos da raiz das skills`
@@ -221,8 +226,11 @@ function transformCodexAssets(ideDir, targetDir, workflowsFolder, result) {
     }
   });
   step("agents em TOML", () => {
-    const { written, removed } = writeAgentTomls(ideDir);
+    const { written, skipped, removed } = writeAgentTomls(ideDir);
     result.copied.push(`(codex) ${written.length} agents gerados em agents/*.toml`);
+    for (const file of skipped) {
+      result.skipped.push(`(codex) agents/${file} (não foi gerado pelo Jarvis)`);
+    }
     for (const file of removed) result.copied.push(`(codex) agents/${file} removido (agent saiu)`);
   });
   step(".agents/skills", () => {

@@ -115,9 +115,11 @@ O CLI resolve o `ENV.md` na seguinte precedência:
 | Gemini CLI | Prompts em `.agents/` | `@warm-up`, linguagem natural |
 | **Kiro** | Steering files em `.kiro/steering/` | `#skill-{nome}` no chat (ex: `#skill-eng-backend`) |
 
-> **Codex**: Não existe slash command (`/`) no Codex. Skills são descobertas automaticamente
-> em `.codex/skills/` e aparecem no painel TUI. Para invocar, descreva o que quer:
-> _"use o skill eng-backend para criar uma rota POST"_ ou selecione pelo painel.
+> **Codex**: Skills ficam em `.codex/skills/` com `SKILL.md` + `agents/openai.yaml`
+> gerado pelo `jarvis init`. O Codex procura as skills em `.agents/skills`, um link
+> para `.codex/skills/` criado pelo `jarvis init`. Cada workflow vira uma skill com
+> hífen no lugar do ponto (`/eng.start` → `$eng-start`). Para invocar, use `/skills`
+> ou `$nome` (ex.: `$eng-backend`); o Codex também escolhe a skill pela descrição.
 
 ### Idioma
 
@@ -148,6 +150,7 @@ Comandos disponíveis:
 jarvis whoami                                       # Exibir identidade (ENV.md / git / SO)
 jarvis init                                         # Bootstrap do framework no projeto
 jarvis init --upgrade [--ide X] [--yes] [--remove-stale]   # Atualizar projeto existente: confere os caminhos do ENV (para sem alterar nada se sobrar $ sem valor) + assets + variáveis novas do ENV (inclui WORKSPACE_MODE) + documentos nas pastas novas + lista/remove skills antigos + rules sincronizadas
+jarvis init --ide X --from Y                        # Trocar de IDE (#279): instala a X e copia da Y o que é seu (ENV.md, overlay, skills suas); a Y não muda e nada é sobrescrito na X
 jarvis list | info <tipo/nome>                      # Listar agents, skills e workflows; info mostra os detalhes de um (ex.: agent/eng.agent)
 jarvis install-rtk                                  # Instalar RTK (token killer — economia 60-90% em tokens de shell)
 jarvis tokens    [--artifact-style X] [--rtk] [--json] [--ide X]   # Estimar o que carrega no início da sessão (estilo e RTK do ENV.md se sem flags; com mais de um ENV.md na pasta, passe --ide)

@@ -57,6 +57,65 @@ function isInside(parent, child) {
   return rel === "" || (rel.split(sep)[0] !== ".." && !isAbsolute(rel));
 }
 
+/** `.md` de `dir`, recursivo, como caminhos relativos com `/` (link simbólico não é seguido). */
+function markdownFiles(dir, prefix = "") {
+  if (!existsSync(dir)) return [];
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...markdownFiles(join(dir, entry.name), rel));
+    else if (entry.isFile() && entry.name.endsWith(".md")) out.push(rel);
+  }
+  return out;
+}
+
+/**
+ * `.md` de agents, workflows e rules da origem que o framework não traz: são do usuário e a
+ * migração não os copia (o sync recria os do framework). As cópias de rule de um overlay da origem
+ * ficam de fora: o overlay é migrado e o sync as refaz no destino.
+ * @returns {string[]} caminhos relativos à pasta da IDE, ordenados
+ */
+function userOwnedFiles(srcDir, from, frameworkRoot) {
+  const overlaysDir = join(srcDir, "overlays");
+  const overlays = existsSync(overlaysDir)
+    ? readdirSync(overlaysDir, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => join(overlaysDir, d.name))
+    : [];
+  // Na IDE os workflows ficam numa pasta só (`commands/eng.start.md`); no framework, em
+  // subpastas (`workflows/engineering/eng.start.md`): compara pelo nome do arquivo. No Kiro a
+  // pasta é a `steering/`, que também guarda a cópia de cada rule (pelo nome) e `skills/`.
+  const workflowsFolder = getWorkflowsFolder(from);
+  const kiroSteering = workflowsFolder === "steering";
+  const baseName = (rel) => rel.split("/").pop();
+  const frameworkWorkflows = new Set(
+    [
+      ...markdownFiles(join(frameworkRoot, "workflows")),
+      ...(kiroSteering ? markdownFiles(join(frameworkRoot, "rules")) : []),
+    ].map(baseName)
+  );
+  const pairs = [
+    ["agents", "agents"],
+    [workflowsFolder, "workflows"],
+    ["rules", "rules"],
+    ["rules-on-demand", "rules-on-demand"],
+  ];
+  const own = [];
+  for (const [ideSub, frameworkSub] of pairs) {
+    for (const rel of markdownFiles(join(srcDir, ideSub))) {
+      if (kiroSteering && frameworkSub === "workflows" && rel.startsWith("skills/")) continue;
+      const fromFramework =
+        frameworkSub === "workflows"
+          ? frameworkWorkflows.has(baseName(rel))
+          : existsSync(join(frameworkRoot, frameworkSub, rel));
+      if (fromFramework) continue;
+      if (overlays.some((o) => existsSync(join(o, ideSub, rel)))) continue;
+      own.push(`${ideSub}/${rel}`);
+    }
+  }
+  return own.sort();
+}
+
 /**
  * Nomes dos servidores de MCP do arquivo (só as chaves; os valores nunca são guardados).
  * @returns {string[] | null} `null` se o arquivo não pôde ser lido
@@ -82,10 +141,12 @@ function serverNames(file, target) {
  *   env: { src: string, dest: string },
  *   copy: { name: string, src: string, dest: string }[],
  *   notMigrated: string[],
+ *   userFiles: string[],
  *   mcpManual: { file: string, servers: string[] }[],
  *   mcpUnreadable: string[],
  * }} `copy`: itens a copiar (nome relativo à pasta da IDE); `notMigrated`: o resto da raiz da
- *   origem, só nomes; `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
+ *   origem, só nomes; `userFiles`: `.md` próprios em agents, workflows e rules, que não são
+ *   copiados (só avisados); `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
  *   mão); `mcpUnreadable`: arquivos de MCP da origem que não puderam ser lidos.
  * @throws {Error} IDE não suportada, origem igual ao destino ou origem sem `ENV.md`
  */
@@ -158,6 +219,7 @@ export function planIdeMigration({ workspaceDir, from, to, frameworkRoot }) {
     env,
     copy,
     notMigrated,
+    userFiles: userOwnedFiles(srcDir, from, frameworkRoot),
     mcpManual,
     mcpUnreadable,
   };
