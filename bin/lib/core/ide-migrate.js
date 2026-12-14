@@ -1,0 +1,256 @@
+/**
+ * @fileoverview Migração entre IDEs (#279): `jarvis init --ide {destino} --from {origem}` copia
+ * para a pasta da IDE nova o que é do usuário na pasta da IDE atual. A origem nunca é escrita e
+ * continua funcionando; no destino, nada que já existe é sobrescrito. O resto da instalação
+ * (agents, skills e workflows do framework, rules, templates) vem do sync normal, depois.
+ * Nada aqui imprime valores: do `ENV.md` só as chaves `IDE` e `FLOWS_FOLDER` mudam, e dos
+ * arquivos de MCP só os nomes dos servidores são lidos.
+ * @module core/ide-migrate
+ */
+
+import {
+  copyFileSync,
+  constants as fsConstants,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { parse as parseToml } from "smol-toml";
+import {
+  getIDEFolder,
+  getMCPTargets,
+  getWorkflowsFolder,
+  isIDESupported,
+} from "../config/ide-config.js";
+import { LOCK_FILE, SYNC_DIRS } from "../config/constants.js";
+import { MCP_SERVERS } from "./mcp-config.js";
+import { workflowSkillNames } from "./codex-assets.js";
+
+/** Nome válido de skill no Jarvis (o mesmo de `stale-skills.js`). */
+const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
+
+/** Itens da raiz da pasta da IDE que são do usuário e vão inteiros para o destino. */
+const USER_ITEMS = Object.freeze(["overlays", "taxonomy.md", "members.md"]);
+
+/** Itens da raiz que o sync recria no destino (ou que a migração trata à parte). */
+const INSTALL_ITEMS = Object.freeze([...SYNC_DIRS, LOCK_FILE, "AGENTS.md", "ENV.md"]);
+
+/** O caminho existe, mesmo que seja um link quebrado? */
+function pathExists(path) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `child` está dentro de `parent` (ou é ele)? */
+function isInside(parent, child) {
+  const rel = relative(resolve(parent), resolve(child));
+  return rel === "" || (rel.split(sep)[0] !== ".." && !isAbsolute(rel));
+}
+
+/**
+ * Nomes dos servidores de MCP do arquivo (só as chaves; os valores nunca são guardados).
+ * @returns {string[] | null} `null` se o arquivo não pôde ser lido
+ */
+function serverNames(file, target) {
+  try {
+    const text = readFileSync(file, "utf-8").replace(/^\uFEFF/, "");
+    const data = target.format === "toml" ? parseToml(text) : JSON.parse(text);
+    const servers = data?.[target.key];
+    if (servers === undefined) return [];
+    if (servers === null || typeof servers !== "object" || Array.isArray(servers)) return null;
+    return Object.keys(servers);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calcula a migração sem escrever nada.
+ * @param {{ workspaceDir: string, from: string, to: string, frameworkRoot: string }} p
+ * @returns {{
+ *   from: string, to: string, workspaceDir: string, srcDir: string, destDir: string,
+ *   env: { src: string, dest: string },
+ *   copy: { name: string, src: string, dest: string }[],
+ *   notMigrated: string[],
+ *   mcpManual: { file: string, servers: string[] }[],
+ *   mcpUnreadable: string[],
+ * }} `copy`: itens a copiar (nome relativo à pasta da IDE); `notMigrated`: o resto da raiz da
+ *   origem, só nomes; `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
+ *   mão); `mcpUnreadable`: arquivos de MCP da origem que não puderam ser lidos.
+ * @throws {Error} IDE não suportada, origem igual ao destino ou origem sem `ENV.md`
+ */
+export function planIdeMigration({ workspaceDir, from, to, frameworkRoot }) {
+  for (const ide of [from, to]) {
+    if (!isIDESupported(ide)) throw new Error(`IDE não suportada: "${ide}"`);
+  }
+  const srcDir = join(workspaceDir, `.${getIDEFolder(from)}`);
+  const destDir = join(workspaceDir, `.${getIDEFolder(to)}`);
+  if (resolve(srcDir) === resolve(destDir)) {
+    throw new Error(`a origem e o destino são a mesma pasta (.${getIDEFolder(to)}/)`);
+  }
+  const env = { src: join(srcDir, "ENV.md"), dest: join(destDir, "ENV.md") };
+  if (!existsSync(env.src)) {
+    throw new Error(`.${getIDEFolder(from)}/ENV.md não existe: não há instalação para migrar`);
+  }
+
+  const copy = [];
+  for (const name of USER_ITEMS) {
+    if (pathExists(join(srcDir, name))) {
+      copy.push({ name, src: join(srcDir, name), dest: join(destDir, name) });
+    }
+  }
+
+  // Skills do usuário: as que o framework não traz e que não são geradas de workflow.
+  const skillsDir = join(srcDir, "skills");
+  if (existsSync(skillsDir)) {
+    const generated = workflowSkillNames(join(frameworkRoot, "workflows"));
+    for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
+      const { name } = entry;
+      if (!entry.isDirectory() || !SKILL_NAME.test(name)) continue;
+      if (!existsSync(join(skillsDir, name, "SKILL.md"))) continue;
+      if (existsSync(join(frameworkRoot, "skills", name)) || generated.has(name)) continue;
+      copy.push({
+        name: `skills/${name}`,
+        src: join(skillsDir, name),
+        dest: join(destDir, "skills", name),
+      });
+    }
+  }
+
+  const known = new Set([...INSTALL_ITEMS, ...USER_ITEMS, getWorkflowsFolder(from)]);
+  const notMigrated = readdirSync(srcDir)
+    .filter((name) => !known.has(name))
+    .sort();
+
+  const jarvisServers = new Set(MCP_SERVERS.map((s) => s.name));
+  const mcpManual = [];
+  const mcpUnreadable = [];
+  const destFiles = new Set(getMCPTargets(to).map((t) => t.path));
+  for (const target of getMCPTargets(from)) {
+    if (target.path.startsWith("~/") || destFiles.has(target.path)) continue;
+    const file = join(workspaceDir, target.path);
+    if (!existsSync(file)) continue;
+    const names = serverNames(file, target);
+    if (names === null) {
+      mcpUnreadable.push(target.path);
+      continue;
+    }
+    const servers = names.filter((n) => !jarvisServers.has(n)).sort();
+    if (servers.length > 0) mcpManual.push({ file: target.path, servers });
+  }
+
+  return {
+    from,
+    to,
+    workspaceDir,
+    srcDir,
+    destDir,
+    env,
+    copy,
+    notMigrated,
+    mcpManual,
+    mcpUnreadable,
+  };
+}
+
+/**
+ * Texto do `ENV.md` do destino: o da origem com `IDE` e `FLOWS_FOLDER` trocados (as duas chaves
+ * derivadas da IDE, pelo template do `ENV.md`). As demais linhas ficam iguais, byte a byte.
+ * Sem a linha `IDE=`, ela é acrescentada no fim; sem `FLOWS_FOLDER=`, nada é acrescentado.
+ * @param {string} text - Conteúdo do `ENV.md` da origem
+ * @param {string} to - IDE de destino
+ * @returns {string}
+ */
+export function migrateEnvText(text, to) {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  let out = text;
+  if (/^IDE=[^\r\n]*/m.test(out)) {
+    out = out.replace(/^IDE=[^\r\n]*/m, `IDE=${to}`);
+  } else {
+    out = `${out}${out === "" || out.endsWith("\n") ? "" : eol}IDE=${to}${eol}`;
+  }
+  return out.replace(/^FLOWS_FOLDER=[^\r\n]*/m, `FLOWS_FOLDER=${getWorkflowsFolder(to)}`);
+}
+
+/**
+ * Copia `src` para `dest` sem sobrescrever: arquivo por arquivo, e link simbólico como link (o
+ * mesmo texto, para um overlay ligado por link continuar ligado).
+ */
+function copyTree(src, dest, report, workspaceDir) {
+  const rel = (p) => relative(workspaceDir, p).split(sep).join("/");
+  const stat = lstatSync(src);
+  if (pathExists(dest) && !stat.isDirectory()) {
+    report.skipped.push(rel(dest));
+    return;
+  }
+  if (stat.isSymbolicLink()) {
+    mkdirSync(dirname(dest), { recursive: true });
+    symlinkSync(readlinkSync(src), dest);
+    report.copied.push(rel(dest));
+  } else if (stat.isDirectory()) {
+    if (pathExists(dest) && !lstatSync(dest).isDirectory()) {
+      report.skipped.push(rel(dest));
+      return;
+    }
+    mkdirSync(dest, { recursive: true });
+    for (const name of readdirSync(src))
+      copyTree(join(src, name), join(dest, name), report, workspaceDir);
+  } else if (stat.isFile()) {
+    mkdirSync(dirname(dest), { recursive: true });
+    copyFileSync(src, dest, fsConstants.COPYFILE_EXCL);
+    report.copied.push(rel(dest));
+  }
+}
+
+/**
+ * Aplica o plano de `planIdeMigration`. Nunca escreve na pasta de origem e nunca sobrescreve um
+ * arquivo do destino (o que já existe vai para `skipped`).
+ * @param {ReturnType<typeof planIdeMigration>} plan
+ * @returns {{ copied: string[], skipped: string[], errors: string[] }} caminhos relativos ao
+ *   workspace; `errors` traz o item e o código do erro, sem conteúdo de arquivo
+ */
+export function applyIdeMigration(plan) {
+  const { workspaceDir, srcDir, destDir, env } = plan;
+  const report = { copied: [], skipped: [], errors: [] };
+  const rel = (p) => relative(workspaceDir, p).split(sep).join("/");
+  const guard = (dest) => {
+    if (!isInside(destDir, dest) || isInside(srcDir, dest)) {
+      throw new Error(`destino fora da pasta da IDE nova: ${rel(dest)}`);
+    }
+  };
+
+  try {
+    guard(env.dest);
+    if (pathExists(env.dest)) {
+      report.skipped.push(rel(env.dest));
+    } else {
+      mkdirSync(destDir, { recursive: true });
+      writeFileSync(env.dest, migrateEnvText(readFileSync(env.src, "utf-8"), plan.to), {
+        flag: "wx",
+      });
+      report.copied.push(rel(env.dest));
+    }
+  } catch (error) {
+    report.errors.push(`${rel(env.dest)}: ${error.code || error.message}`);
+  }
+
+  for (const item of plan.copy) {
+    try {
+      guard(item.dest);
+      copyTree(item.src, item.dest, report, workspaceDir);
+    } catch (error) {
+      report.errors.push(`${rel(item.dest)}: ${error.code || error.message}`);
+    }
+  }
+  return report;
+}
