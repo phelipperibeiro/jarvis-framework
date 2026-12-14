@@ -404,7 +404,8 @@ export function isCodexSkillsPath(workspaceDir) {
  * Faz o Codex enxergar as skills: `.agents/skills` → `.codex/skills` (junction no Windows). Sem
  * link possível, copia (e marca a cópia com `COPY_MARKER`, para os próximos syncs a atualizarem).
  * Nunca apaga nada em `.agents/`: se `.agents/skills` já existe e não é o link nem a cópia do
- * Jarvis (ex.: uma instalação do Gemini), não toca.
+ * Jarvis (ex.: uma instalação do Gemini), não toca. A cópia marcada é refeita a cada sync: o que
+ * saiu de `.codex/skills` sai dela também.
  * @param {string} workspaceDir - Pasta do workspace (a que contém `.codex/`)
  * @param {{ symlink?: typeof symlinkSync }} [deps] - Para o teste simular a falha do link
  * @returns {{ status: "linked" | "present" | "foreign" | "copied" | "missing", path: string,
@@ -424,8 +425,13 @@ export function linkCodexSkills(workspaceDir, { symlink = symlinkSync } = {}) {
   };
   if (pathExists(link)) {
     if (linksTo(link, target)) return { status: "present", path };
-    // Cópia feita por um sync anterior (o link falhou): atualiza; qualquer outra coisa não é nossa.
+    // Cópia feita por um sync anterior (o link falhou): refaz do zero, para o que saiu de
+    // `.codex/skills` (skill inteira ou arquivo dentro dela) sair também; qualquer outra coisa
+    // não é nossa.
     if (existsSync(join(link, COPY_MARKER))) {
+      for (const name of readdirSync(link)) {
+        if (name !== COPY_MARKER) rmSync(join(link, name), { recursive: true, force: true });
+      }
       copy();
       return { status: "copied", path };
     }

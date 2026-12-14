@@ -24,6 +24,9 @@ import {
   planIdeMigration,
 } from "../bin/lib/core/ide-migrate.js";
 import { GENERATED_TOML_HEADER, GENERATED_YAML_HEADER } from "../bin/lib/core/codex-assets.js";
+import { logMigrationSummary } from "../bin/commands/init.js";
+import { IDES } from "../bin/lib/config/ide-config.js";
+import { setTestMode } from "../bin/lib/utils/logger.js";
 
 const SECRET = "valor-que-nunca-pode-aparecer-123";
 
@@ -432,6 +435,79 @@ test("applyIdeMigration mantém como link o overlay ligado por link", () => {
   });
 });
 
+test("planIdeMigration: mcpServers ausente não lista nada; nulo ou array é ilegível; BOM é aceito; MCP global não é lido", () => {
+  withWorkspace((ws, framework) => {
+    const plan = (from = "claude") =>
+      planIdeMigration({ workspaceDir: ws, from, to: "codex", frameworkRoot: framework });
+    const mcp = join(ws, ".mcp.json");
+
+    write(mcp, JSON.stringify({ outra: {} }));
+    assert.deepEqual([plan().mcpManual, plan().mcpUnreadable], [[], []]);
+
+    for (const servers of [null, ["github"], "x"]) {
+      write(mcp, JSON.stringify({ mcpServers: servers }));
+      assert.deepEqual([plan().mcpManual, plan().mcpUnreadable], [[], [".mcp.json"]]);
+    }
+
+    write(mcp, `\uFEFF${JSON.stringify({ mcpServers: { github: { env: { T: SECRET } } } })}`);
+    assert.deepEqual(plan().mcpManual, [{ file: ".mcp.json", servers: ["github"] }]);
+
+    // Windsurf só tem MCP global (~/): a migração não lê a pasta do usuário
+    write(join(ws, ".windsurf", "ENV.md"), "IDE=windsurf\n");
+    assert.deepEqual([plan("windsurf").mcpManual, plan("windsurf").mcpUnreadable], [[], []]);
+  });
+});
+
+test("applyIdeMigration com colisão de tipo e link já existente no destino: pula, sem erro e sem sobrescrever", () => {
+  withWorkspace((ws, framework) => {
+    const c = join(ws, ".claude");
+    const x = join(ws, ".codex");
+    // pasta na origem, arquivo no destino
+    write(join(x, "skills", "minha-skill"), "arquivo do codex");
+    // arquivo na origem, pasta no destino
+    mkdirSync(join(x, "members.md"), { recursive: true });
+    // link na origem com o destino já existente
+    symlinkSync(join(ws, "..", "externo"), join(c, "overlays", "link"));
+    write(join(x, "overlays", "link"), "arquivo do codex");
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "claude",
+      to: "codex",
+      frameworkRoot: framework,
+    });
+
+    const report = applyIdeMigration(plan);
+
+    assert.deepEqual(report.errors, []);
+    for (const path of [".codex/skills/minha-skill", ".codex/members.md", ".codex/overlays/link"]) {
+      assert.ok(report.skipped.includes(path), path);
+    }
+    assert.equal(readFileSync(join(x, "skills", "minha-skill"), "utf-8"), "arquivo do codex");
+    assert.ok(lstatSync(join(x, "members.md")).isDirectory());
+    assert.equal(readFileSync(join(x, "overlays", "link"), "utf-8"), "arquivo do codex");
+  });
+});
+
+test("applyIdeMigration mantém válido o overlay ligado por link relativo", () => {
+  withWorkspace((ws, framework) => {
+    write(join(ws, "overlays-da-empresa", "acme2", "rules", "r.md"), "r");
+    const rel = join("..", "..", "overlays-da-empresa", "acme2");
+    symlinkSync(rel, join(ws, ".claude", "overlays", "acme2"));
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "claude",
+      to: "codex",
+      frameworkRoot: framework,
+    });
+
+    applyIdeMigration(plan);
+
+    const link = join(ws, ".codex", "overlays", "acme2");
+    assert.equal(readlinkSync(link), rel);
+    assert.equal(readFileSync(join(link, "rules", "r.md"), "utf-8"), "r");
+  });
+});
+
 test("applyIdeMigration recusa destino fora da pasta da IDE nova ou dentro da origem", () => {
   withWorkspace((ws, framework) => {
     const plan = planIdeMigration({
@@ -453,6 +529,88 @@ test("applyIdeMigration recusa destino fora da pasta da IDE nova ou dentro da or
     assert.deepEqual(treeHashes(join(ws, ".claude")), before);
     assert.ok(!existsSync(join(ws, "fora.md")));
   });
+});
+
+// ── resumo da migração ──────────────────────────────────────────────────
+
+/** O que `fn` imprime pelo logger (sem cor), com o modo de teste desligado só durante a chamada. */
+function captureLog(fn) {
+  const lines = [];
+  const { log, error } = console;
+  console.log = (...a) => lines.push(a.join(" "));
+  console.error = (...a) => lines.push(a.join(" "));
+  setTestMode(false);
+  try {
+    fn();
+  } finally {
+    setTestMode(true);
+    console.log = log;
+    console.error = error;
+  }
+  // eslint-disable-next-line no-control-regex
+  return lines.join("\n").replace(/\x1b\[[0-9;]*m/g, "");
+}
+
+const PLAN_BASE = {
+  from: "claude",
+  to: "codex",
+  notMigrated: [],
+  userFiles: [],
+  mcpManual: [],
+  mcpUnreadable: [],
+};
+
+test("logMigrationSummary mostra copiado com '… e mais N', pulado, erro, sem equivalente, arquivos próprios e MCP", () => {
+  const copied = Array.from({ length: 17 }, (_, i) => `.codex/item-${i}`);
+  const out = captureLog(() =>
+    logMigrationSummary(
+      {
+        ...PLAN_BASE,
+        notMigrated: ["settings.local.json", "worktrees"],
+        userFiles: ["agents/meu.toml"],
+        mcpManual: [{ file: ".mcp.json", servers: ["github"] }],
+        mcpUnreadable: [".cursor/mcp.json"],
+      },
+      { copied, skipped: [".codex/taxonomy.md"], errors: [".codex/members.md: EACCES"] }
+    )
+  );
+
+  assert.match(out, /Copiado \(17\):/);
+  assert.match(out, /item-14/);
+  assert.doesNotMatch(out, /item-15/);
+  assert.match(out, /… e mais 2/);
+  assert.match(out, /Pulado, já existia no destino \(1\):\n\s+\.codex\/taxonomy\.md/);
+  assert.match(out, /✗ \.codex\/members\.md: EACCES/);
+  assert.match(out, /Sem equivalente, ficou só em \.claude\/: settings\.local\.json, worktrees/);
+  assert.match(out, /Seus, fora do framework e não copiados .*\(1\):\n\s+agents\/meu\.toml/);
+  assert.match(out, /MCP para copiar à mão de \.mcp\.json para \.codex\/config\.toml: github/);
+  assert.match(out, /\.cursor\/mcp\.json não pôde ser lido/);
+  assert.match(out, /rode \$jarvis-init upgrade/);
+});
+
+test("logMigrationSummary sem pulados, erros nem MCP só mostra o copiado e os avisos; fora do Codex é /jarvis-init", () => {
+  const out = captureLog(() =>
+    logMigrationSummary(
+      { ...PLAN_BASE, from: "codex", to: "cursor" },
+      { copied: [".cursor/ENV.md"], skipped: [], errors: [] }
+    )
+  );
+
+  assert.match(out, /MIGRAÇÃO \.codex\/ → \.cursor\//);
+  assert.match(out, /Copiado \(1\):\n\s+\.cursor\/ENV\.md/);
+  for (const absent of [
+    /Pulado/,
+    /✗/,
+    /Sem equivalente/,
+    /Seus, fora/,
+    /MCP para copiar/,
+    /e mais/,
+  ]) {
+    assert.doesNotMatch(out, absent);
+  }
+  assert.match(out, /dois ENV\.md \(\.codex\/ e \.cursor\/\)/);
+  assert.match(out, /use --ide cursor/);
+  assert.match(out, /rode \/jarvis-init upgrade/);
 });
 
 // ── jarvis init --ide codex --from claude (CLI real, pasta temporária) ────
@@ -515,6 +673,11 @@ test("init --ide codex --from claude: instala o Codex com o que é do usuário e
     assert.ok(existsSync(join(codex, "skills", "minha-skill", "SKILL.md")));
     assert.ok(existsSync(join(codex, "skills", "eng-start", "SKILL.md")), "skills dos workflows");
     assert.ok(lstatSync(join(ws, ".agents", "skills")).isSymbolicLink());
+    // as rules seguem o ENV.md migrado (RTK_ENABLED=false): a do RTK não chega ao destino
+    assert.ok(existsSync(join(codex, "rules", "engineering", "eng-rules.md")));
+    assert.ok(!existsSync(join(codex, "rules", "rtk-rules.md")), "filterRulesByEnv na migração");
+    // sem ARTIFACT_STYLE, o padrão (ai-generated) tira esta rule só pelo filtro, com ou sem rtk
+    assert.ok(!existsSync(join(codex, "rules", "artifact-style-rules.md")), "filterRulesByEnv");
     // resumo: listas, MCP à mão e os avisos; nenhum valor aparece
     const out = r.stdout + r.stderr;
     assert.match(out, /MIGRAÇÃO \.claude\/ → \.codex\//);
@@ -527,6 +690,39 @@ test("init --ide codex --from claude: instala o Codex com o que é do usuário e
     assert.match(out, /use --ide codex/);
     assert.match(out, /\$jarvis-init upgrade/);
     assert.doesNotMatch(out, new RegExp(SECRET));
+  });
+});
+
+test("init --from claude sem --ide: o menu escolhe o Codex e a migração segue", () => {
+  withClaudeWorkspace((ws) => {
+    const codexOption = IDES.findIndex((i) => i.value === "codex") + 1;
+    const r = spawnSync(process.execPath, [CLI, "init", "--from", "claude"], {
+      cwd: ws,
+      input: `${codexOption}\n`,
+      encoding: "utf-8",
+      stdio: "pipe",
+      env: { ...process.env, JARVIS_SKIP_CLI_CHECK: "1", NO_COLOR: "1" },
+    });
+
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /MIGRAÇÃO \.claude\/ → \.codex\//);
+    assert.match(readFileSync(join(ws, ".codex", "ENV.md"), "utf-8"), /^IDE=codex$/m);
+  });
+});
+
+test("init --from em modo projeto (raiz com .git): .codex/ e .agents/skills ficam fora do git status", () => {
+  withClaudeWorkspace((ws) => {
+    rmSync(join(ws, "app"), { recursive: true, force: true });
+    const git = (...args) => spawnSync("git", args, { cwd: ws, encoding: "utf-8" });
+    assert.equal(git("init", "-q").status, 0);
+
+    const r = runInit(ws, "--ide", "codex", "--from", "claude");
+
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const status = git("status", "--porcelain", "--untracked-files=all").stdout;
+    assert.doesNotMatch(status, /\.codex\//, status);
+    assert.doesNotMatch(status, /\.agents\//, status);
+    assert.match(readFileSync(join(ws, ".gitignore"), "utf-8"), /^\.agents\/skills$/m);
   });
 });
 

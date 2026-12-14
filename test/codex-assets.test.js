@@ -563,6 +563,35 @@ test("linkCodexSkills copia quando o link falha e atualiza a cópia nos syncs se
     assert.equal(linkCodexSkills(ws, { symlink: failing }).status, "copied");
     assert.equal(readFileSync(join(copy, "a", "SKILL.md"), "utf-8"), "v2");
     assert.ok(existsSync(join(copy, "b", "SKILL.md")));
+
+    // o que saiu de .codex/skills (skill inteira ou arquivo dentro dela) sai da cópia; a marca fica
+    write(join(ws, ".codex", "skills", "b", "references", "r.md"), "ref");
+    assert.equal(linkCodexSkills(ws, { symlink: failing }).status, "copied");
+    assert.ok(existsSync(join(copy, "b", "references", "r.md")));
+    rmSync(join(ws, ".codex", "skills", "a"), { recursive: true });
+    rmSync(join(ws, ".codex", "skills", "b", "references"), { recursive: true });
+    assert.equal(linkCodexSkills(ws, { symlink: failing }).status, "copied");
+    assert.deepEqual(readdirSync(copy).sort(), [COPY_MARKER, "b"].sort());
+    assert.ok(!existsSync(join(copy, "b", "references")));
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test("linkCodexSkills pede o link relativo a .agents/ e do tipo junction (Windows)", () => {
+  const ws = tmp();
+  try {
+    write(join(ws, ".codex", "skills", "a", "SKILL.md"), "x");
+    const calls = [];
+    const spy = (...args) => {
+      calls.push(args);
+      symlinkSync(args[0], args[1], args[2]);
+    };
+
+    assert.equal(linkCodexSkills(ws, { symlink: spy }).status, "linked");
+    assert.deepEqual(calls, [
+      [join("..", ".codex", "skills"), join(ws, ".agents", "skills"), "junction"],
+    ]);
   } finally {
     rmSync(ws, { recursive: true, force: true });
   }
