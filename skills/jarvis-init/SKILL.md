@@ -22,7 +22,7 @@ Regras que **substituem** qualquer trecho legado deste skill ou dos assets:
 2. **Sem `PROJECT_NAME` / `WORKSPACE_TYPE`** — a unidade é **workspace** (pasta que contém `$IDE/`).
 3. **Sessões no workspace** — `$SESSIONS_DIR` (padrão `.jarvis/sessions`, configurável) com `{eng,prod}/`. Estado local em `{workspace}/.jarvis/` (não em `~/.jarvis/`).
 4. **`TASK_MANAGER` vazio = freelance** — sem board. Workflows pedem `TASK_MANAGER_KEY` (controle próprio) e as ações viram `.md`.
-5. **Context7 obrigatório**; demais MCPs (Redis, Sentry, TestSprite) **não bloqueiam**. Board e git não usam MCP: usam a CLI oficial (contrato 7).
+5. **Context7 obrigatório**; o **Playwright** é gravado por padrão pelo `jarvis init`, mas **não bloqueia**; demais MCPs (Redis, Sentry, TestSprite) **não bloqueiam**. Board e git não usam MCP: usam a CLI oficial (contrato 7).
 6. **Sem event bus / metrics / checkin-checkout-daily** — não provisionar Redis runtime nem pedir métricas.
 7. **Board e git pela CLI oficial, sem token** — `gh` (GitHub), `glab` (GitLab), `acli` (Jira Cloud), com o login delas (`gh auth login`, `glab auth login`, `acli jira auth login`). Nenhum token vai no ENV.md (não existem `TOKEN_TASK_MANAGER` nem `TOKEN_VERSION_CONTROL` no template). Catálogo: `bin/lib/integrations/vendors.json`. Linear, Asana e Bitbucket não são suportados (o eixo fica em freelance).
 8. **Autonomia** — quem assumiu o card pode rodá-lo ponta a ponta (`/eng.start` → `/eng.pr`), sem gate de outra pessoa.
@@ -802,6 +802,7 @@ find .windsurf/workflows -mindepth 1 -type d -empty -delete
 | MCP | Quando checar | Bloqueante |
 |-----|---------------|------------|
 | **Context7** | Sempre | **Sim** |
+| **Playwright** | Sempre (gravado pelo `jarvis init`) | **Não** |
 | TestSprite | Se o usuário quiser | **Não** |
 | Redis / Sentry / event bus | Removidos do init — não checar | — |
 
@@ -811,6 +812,8 @@ find .windsurf/workflows -mindepth 1 -type d -empty -delete
 3. Só bloqueie se o arquivo não puder ser gravado nem corrigido.
 
 Não inventar docs de libs no lugar.
+
+**Playwright (não bloqueia).** O `jarvis init` grava o `playwright` no mesmo arquivo, com o mesmo contrato. Confira a entrada como a do Context7 (acrescente se faltar, no formato da seção "Playwright MCP" de `assets/mcp-configs.md`); se ele não responder nesta sessão, registre como pendente e, no fim, mostre o que falta: reiniciar/aprovar o servidor e ter o Google Chrome no mesmo sistema da IDE (comando por SO em `assets/mcp-configs.md`). **Nunca** bloqueie o init por ele, nem instale navegador. Entrada desligada é a escolha da pessoa de não usar: não a ligue.
 
 **MCPs opcionais nunca bloqueiam.** Board e git não passam por MCP: a CLI de cada um é descoberta no Passo 4 (e conferida de novo no Passo 12), sem bloquear. Freelance / `TASK_MANAGER` vazio é válido.
 

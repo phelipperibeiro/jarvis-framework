@@ -166,7 +166,7 @@ fi
 | Gemini CLI / Antigravity | `.agents/` | `.gemini/settings.json` e `.agents/mcp_config.json` |
 | Kiro | `.kiro/` | `.kiro/settings/mcp.json` |
 
-O `jarvis init` grava o Context7 nesses arquivos. Formatos e ativação: `mcp-configs.md` ("Caminhos de Configuração").
+O `jarvis init` grava o Context7 e o Playwright nesses arquivos. Formatos e ativação: `mcp-configs.md` ("Caminhos de Configuração").
 
  Windsurf / Claude Code / Cursor / Codex / OpenCode / Gemini
 
@@ -204,7 +204,7 @@ OBRIGATÓRIO: O framework JARVIS depende de MCPs para funcionalidades avançadas
 
  Localização do Arquivo de Configuração (por IDE)
 
-O `jarvis init` grava o Context7 no arquivo de projeto da IDE. Para conferir, olhe primeiro esse arquivo (tabela completa, com formato e ativação, em `mcp-configs.md`, "Caminhos de Configuração"):
+O `jarvis init` grava o Context7 e o Playwright no arquivo de projeto da IDE. Para conferir, olhe primeiro esse arquivo (tabela completa, com formato e ativação, em `mcp-configs.md`, "Caminhos de Configuração"):
 
 ```bash
  Claude Code

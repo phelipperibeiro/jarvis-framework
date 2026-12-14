@@ -13,6 +13,7 @@ import {
   mcpSnippet,
 } from "../bin/lib/core/mcp-config.js";
 import { getIDEValues, getMCPTargets } from "../bin/lib/config/ide-config.js";
+import { fileURLToPath } from "node:url";
 
 function withWorkspace(files, fn) {
   const dir = mkdtempSync(join(tmpdir(), "jarvis-mcp-"));
@@ -755,4 +756,18 @@ test("lista: gemini com um arquivo completo e outro novo separa present, written
     assert.deepEqual(r.written, [".agents/mcp_config.json"]);
     assert.deepEqual(r.added, { ".agents/mcp_config.json": ["context7", "playwright"] });
   });
+});
+
+test("documentação: todo servidor de MCP_SERVERS está na tabela MCPs do mcp-configs.md", () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const doc = readFileSync(join(root, "skills/jarvis-init/assets/mcp-configs.md"), "utf-8");
+  const table = doc.split("## MCPs")[1].split("\n## ")[0];
+  for (const server of MCP_SERVERS) {
+    const row = table
+      .split("\n")
+      .find((line) => line.toLowerCase().startsWith(`| **${server.name}**`));
+    assert.ok(row, `falta a linha de ${server.name} na tabela MCPs`);
+    const blocking = row.split("|").at(-2).trim();
+    assert.equal(blocking, server.required ? "**Sim**" : "**Não**", server.name);
+  }
 });
