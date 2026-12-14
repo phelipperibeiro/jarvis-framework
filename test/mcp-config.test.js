@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
-import { ensureContext7, mcpSnippet } from "../bin/lib/core/mcp-config.js";
+import {
+  CONTEXT7,
+  MCP_SERVERS,
+  ensureContext7,
+  ensureMcpServers,
+  mcpSnippet,
+} from "../bin/lib/core/mcp-config.js";
 import { getIDEValues, getMCPTargets } from "../bin/lib/config/ide-config.js";
 
 function withWorkspace(files, fn) {
@@ -484,5 +490,129 @@ test("command em lista só conta como servidor no OpenCode", () => {
   const opencode = { mcp: { context7: { type: "local", command: ["npx", "-y", "x"] } } };
   withWorkspace({ "opencode.json": JSON.stringify(opencode) }, (ws) => {
     assert.deepEqual(ensureContext7(ws, "opencode").present, ["opencode.json"]);
+  });
+});
+
+// Lista de servidores (#275): um servidor de teste (`fake`) ao lado do Context7, para testar o
+// contrato da lista sem depender de quais servidores o init grava hoje.
+const FAKE = Object.freeze({
+  name: "fake",
+  command: "npx",
+  args: ["-y", "fake-mcp"],
+  required: false,
+});
+const BOTH = [CONTEXT7, FAKE];
+
+test("lista: o Context7 é o primeiro de MCP_SERVERS e é obrigatório", () => {
+  assert.equal(MCP_SERVERS[0], CONTEXT7);
+  assert.equal(CONTEXT7.required, true);
+  assert.ok(MCP_SERVERS.every((s) => s.name && s.command && Array.isArray(s.args)));
+});
+
+test("lista: arquivo novo recebe todos numa gravação, com added por arquivo", () => {
+  withWorkspace({}, (ws) => {
+    const r = ensureMcpServers(ws, "claude", BOTH);
+    assert.deepEqual(r.written, [".mcp.json"]);
+    assert.deepEqual(r.added, { ".mcp.json": ["context7", "fake"] });
+    assert.deepEqual(Object.keys(readJson(ws, ".mcp.json").mcpServers), ["context7", "fake"]);
+    assert.deepEqual(readJson(ws, ".mcp.json").mcpServers.fake, {
+      type: "stdio",
+      command: "npx",
+      args: ["-y", "fake-mcp"],
+    });
+    const again = ensureMcpServers(ws, "claude", BOTH);
+    assert.deepEqual(again.present, [".mcp.json"]);
+    assert.deepEqual(again.added, {});
+  });
+});
+
+test("lista: arquivo com um deles recebe só o outro e mantém o resto", () => {
+  const existing = {
+    mcpServers: { context7: { command: "x", enabled: false }, outro: { url: "u" } },
+  };
+  withWorkspace({ ".cursor/mcp.json": JSON.stringify(existing, null, 4) }, (ws) => {
+    const r = ensureMcpServers(ws, "cursor", BOTH);
+    assert.deepEqual(r.added, { ".cursor/mcp.json": ["fake"] });
+    const after = readJson(ws, ".cursor/mcp.json");
+    assert.deepEqual(after.mcpServers.context7, { command: "x", enabled: false });
+    assert.deepEqual(after.mcpServers.outro, { url: "u" });
+    assert.match(readFileSync(join(ws, ".cursor/mcp.json"), "utf-8"), /^ {4}"mcpServers"/m);
+  });
+});
+
+test("lista: entrada que não parece servidor deixa o arquivo intacto; o trecho leva só a quebrada e as que faltam", () => {
+  const json = '{"mcpServers":{"context7":{"command":"npx"},"fake":1}}';
+  withWorkspace({ ".mcp.json": json }, (ws) => {
+    const r = ensureMcpServers(ws, "claude", BOTH);
+    assert.deepEqual(r.written, []);
+    assert.match(r.manual[0].reason, /"fake" existe mas não parece um servidor/);
+    assert.deepEqual(r.manual[0].servers, ["fake"]);
+    assert.doesNotMatch(r.manual[0].snippet, /context7/);
+    assert.equal(readFileSync(join(ws, ".mcp.json"), "utf-8"), json);
+  });
+  withWorkspace({ ".mcp.json": '{"mcpServers":{"context7":1}}' }, (ws) => {
+    const r = ensureMcpServers(ws, "claude", BOTH);
+    assert.deepEqual(r.manual[0].servers, ["context7", "fake"], "quebrada + a que falta");
+  });
+});
+
+test("lista: JSON inválido devolve o trecho com toda a lista", () => {
+  withWorkspace({ ".mcp.json": "{ quebrado" }, (ws) => {
+    const r = ensureMcpServers(ws, "claude", BOTH);
+    assert.deepEqual(r.manual[0].servers, ["context7", "fake"]);
+    assert.match(r.manual[0].snippet, /"context7"[\s\S]*"fake"/);
+  });
+});
+
+test("lista: codex acrescenta só os blocos que faltam, num append só", () => {
+  const toml = 'model = "x"\n\n[mcp_servers.context7]\ncommand = "npx"\n';
+  withWorkspace({ ".codex/config.toml": toml }, (ws) => {
+    const r = ensureMcpServers(ws, "codex", BOTH);
+    assert.deepEqual(r.added, { ".codex/config.toml": ["fake"] });
+    const after = readFileSync(join(ws, ".codex/config.toml"), "utf-8");
+    assert.equal(
+      after,
+      `${toml}\n[mcp_servers.fake]\ncommand = "npx"\nargs = ["-y", "fake-mcp"]\n`
+    );
+    assert.equal(after.match(/^\[mcp_servers\.context7\]$/gm).length, 1);
+  });
+  withWorkspace({}, (ws) => {
+    ensureMcpServers(ws, "codex", BOTH);
+    assert.equal(
+      readFileSync(join(ws, ".codex/config.toml"), "utf-8"),
+      mcpSnippet(getMCPTargets("codex")[0], BOTH)
+    );
+  });
+});
+
+test("lista: codex com mcp_servers inline fica intacto e o trecho leva só as que faltam", () => {
+  const toml = 'mcp_servers = { context7 = { command = "npx" } }\n';
+  withWorkspace({ ".codex/config.toml": toml }, (ws) => {
+    const r = ensureMcpServers(ws, "codex", BOTH);
+    assert.match(r.manual[0].reason, /\[mcp_servers\.fake\] deixaria o TOML inválido/);
+    assert.deepEqual(r.manual[0].servers, ["fake"]);
+    assert.equal(readFileSync(join(ws, ".codex/config.toml"), "utf-8"), toml);
+  });
+});
+
+test("lista: mcpSnippet com vários servidores (TOML separado por linha em branco; JSON sob a chave)", () => {
+  assert.equal(
+    mcpSnippet(getMCPTargets("codex")[0], BOTH),
+    '[mcp_servers.context7]\ncommand = "npx"\nargs = ["-y", "@upstash/context7-mcp"]\n\n' +
+      '[mcp_servers.fake]\ncommand = "npx"\nargs = ["-y", "fake-mcp"]\n'
+  );
+  const json = JSON.parse(mcpSnippet(getMCPTargets("opencode")[0], BOTH));
+  assert.deepEqual(json.mcp.fake, {
+    type: "local",
+    command: ["npx", "-y", "fake-mcp"],
+    enabled: true,
+  });
+});
+
+test("lista: config só global devolve o trecho com toda a lista", () => {
+  withWorkspace({}, (ws) => {
+    const r = ensureMcpServers(ws, "windsurf", BOTH);
+    assert.ok(r.manual.length > 0);
+    assert.ok(r.manual.every((m) => !m.reason && m.servers.join() === "context7,fake"));
   });
 });
