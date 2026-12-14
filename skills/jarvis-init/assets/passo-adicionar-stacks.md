@@ -194,4 +194,4 @@ Siga para o **passo 9.5 do `SKILL.md` (validar o ENV.md)**, e não para o sub-pa
 
 ## Limitações
 
-A pasta de skills considerada é `$IDE/skills/`. Claude Code e Cursor são os suportados; em outras IDEs a estrutura é outra e o passo pode não funcionar.
+A pasta de skills considerada é `$IDE/skills/`. Claude Code, Cursor e Codex são os suportados; em outras IDEs a estrutura é outra e o passo pode não funcionar.
