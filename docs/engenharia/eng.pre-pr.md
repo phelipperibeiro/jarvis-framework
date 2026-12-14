@@ -37,6 +37,8 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 | Documentação desatualizada (`eng.docs-writer`, sem editar) — inclusive funcionalidade removida/renomeada que ainda aparece no `docs/`, e texto de histórico (comparação com versão anterior) que pertence ao Central docs, não ao guia de uso | Sempre na rodada 1; depois, se algo mudou |
 | Revisão de segurança (checklist inline: sanitização, auth guards, headers, secrets, `npm audit`) | Se tocar auth, sessões, inputs, CORS, CSP, permissões ou endpoints públicos |
 
+**Teste no navegador:** se a sessão tiver o `teste-manual.md` (do teste no navegador oferecido no fim do `/eng.work`), o resultado de cada cenário entra na área Testes, com a evidência, e a revisão de usabilidade usa os snapshots dele. Se a branch mexe em frontend e esse teste não foi feito, o relatório aponta a lacuna 🟡 "mudança de frontend sem teste no navegador" ([testes no navegador](../testes-no-navegador.md)).
+
 **Rodada incremental:** da segunda rodada em diante, um revisor só roda de novo se o que ele lê mudou desde a rodada anterior (o `Commit:` do relatório anterior). Quem roda revisa a branch inteira. Uma lacuna que ficou sem revisão continua pendente: ela é copiada para a rodada nova com a decisão que já tinha, e não some do relatório.
 
 

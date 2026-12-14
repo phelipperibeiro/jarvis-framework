@@ -2,7 +2,7 @@
 // valor escrito em mais de um arquivo (rótulos da variante B e da pergunta do teto, teto de rodadas por urgência) e a numeração
 // dos gates citada em três lugares do workflow. Confere também as perguntas de transição do eng.pr e do eng.work que outros
 // comandos e guias repetem (#255, #268): a pergunta de merge, a oferta de documentação e as escolhas do início.
-// Confere também o teste no navegador do fim do /eng.work (#275): o template do roteiro e a oferta da Fase 6.2.
+// Confere também o teste no navegador do fim do /eng.work (#275): o template do roteiro, a oferta da Fase 6.2 e o uso no /eng.pre-pr.
 // Guarda só o texto (a prosa não tem teste de comportamento).
 // Rode com: npm run test:filtro
 import { test } from "node:test";
@@ -640,6 +640,36 @@ test("teste no navegador: a oferta do eng.work vem antes da de documentação, s
       `${WORK}: a oferta de teste sem "${travado}". ${TESTE_NAVEGADOR}`
     );
   }
+  // O padrão é o "Não" (a ordem põe o Sim primeiro só por ser a ação).
+  assert.ok(
+    trecho.includes(`**${NAO_TESTE}** (o padrão quando o usuário não escolhe)`),
+    `${WORK}: a oferta de teste sem o "Não" como padrão. ${TESTE_NAVEGADOR}`
+  );
+  assert.doesNotMatch(
+    trecho,
+    /\*\*Sim, montar[^\n]*\(padrão\)/,
+    `${WORK}: o "Sim" da oferta de teste não pode ser o padrão. ${TESTE_NAVEGADOR}`
+  );
+  // A condição também vale pela área, e o diff tem fonte (a mesma base da oferta de documentação).
+  for (const fonte of [
+    "área frontend está no `architecture.md` ou no `plan.md`",
+    "origin/{Branch base}...HEAD",
+  ]) {
+    assert.ok(
+      trecho.includes(fonte),
+      `${WORK}: a condição de frontend sem "${fonte}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  // Os outros lugares que repetem o consolidado de links da regra 5 e a lista da retomada também citam o arquivo.
+  for (const arquivo of [
+    "workflows/engineering/eng.spec-consolidate.md",
+    "rules-on-demand/warm-up-resume-rules.md",
+  ]) {
+    assert.ok(
+      read(arquivo).includes("`plan.md`, `teste-manual.md`"),
+      `${arquivo} sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
+    );
+  }
   // A tabela de skills tem a linha que o flow-map lê como MCP.
   assert.ok(
     work.includes("| Fase 6 › 6.2 Oferta de teste no navegador | `playwright` (MCP"),
@@ -652,4 +682,73 @@ test("teste no navegador: a oferta do eng.work vem antes da de documentação, s
     guia.includes(`| Teste no navegador (só com frontend) | ${SIM_TESTE} · ${NAO_TESTE} |`),
     `${GUIA_WORK}: a tabela do fim sem a oferta de teste com os mesmos rótulos. ${TESTE_NAVEGADOR}`
   );
+});
+
+test("teste no navegador: o eng.pre-pr usa o teste-manual.md nos itens 5 a 7 e aponta 🟡 com a condição de frontend do eng.work", () => {
+  const preprLinhas = read(PRE_PR).split("\n");
+  const item = (n) => preprLinhas.find((l) => l.startsWith(`${n}. `));
+  for (const n of [5, 6, 7]) {
+    assert.match(
+      item(n) ?? "",
+      /teste-manual\.md/,
+      `${PRE_PR}: o item ${n} dos gates sem o teste-manual.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  const seis = item(6);
+  assert.ok(
+    seis.includes('🟡 "mudança de frontend sem teste no navegador"'),
+    `${PRE_PR}: o item 6 sem a lacuna 🟡 "mudança de frontend sem teste no navegador". ${TESTE_NAVEGADOR}`
+  );
+  // A condição de frontend é a mesma da oferta do eng.work: as mesmas extensões e pastas, e .ts/.js só pela área.
+  const work = read(WORK);
+  const oferta = work.slice(
+    work.indexOf("**Oferta de teste no navegador"),
+    work.indexOf("**Oferta de Documentação")
+  );
+  const condicao = [".vue", ".svelte", ".jsx", ".tsx", ".css", ".scss", ".sass", ".less", ".html"]
+    .map((ext) => `\`${ext}\``)
+    .concat(["`components/`", "`pages/`", "`views/`", "`layouts/`"]);
+  for (const trecho of condicao) {
+    assert.ok(
+      oferta.includes(trecho),
+      `${WORK}: a condição de frontend sem ${trecho}. ${TESTE_NAVEGADOR}`
+    );
+    assert.ok(
+      seis.includes(trecho),
+      `${PRE_PR}: o item 6 sem ${trecho} (condição do eng.work). ${TESTE_NAVEGADOR}`
+    );
+  }
+  assert.ok(
+    seis.includes("`.ts` e `.js` só pela área"),
+    `${PRE_PR}: o item 6 sem ".ts e .js só pela área". ${TESTE_NAVEGADOR}`
+  );
+  // O que cada item faz com o arquivo, e não só o nome dele.
+  assert.ok(
+    item(5).includes("cenário ❌ sem correção vira lacuna"),
+    `${PRE_PR}: o item 5 sem "cenário ❌ sem correção vira lacuna". ${TESTE_NAVEGADOR}`
+  );
+  for (const trecho of [
+    "sem `teste-manual.md` com cenários executados",
+    "Refutação:",
+    "área frontend no `architecture.md` ou no `plan.md`",
+    "área Interface e UX",
+  ]) {
+    assert.ok(seis.includes(trecho), `${PRE_PR}: o item 6 sem "${trecho}". ${TESTE_NAVEGADOR}`);
+  }
+  assert.ok(
+    preprLinhas.some((l) => l.startsWith("### {Área:") && l.includes("Interface e UX")),
+    `${PRE_PR}: "Interface e UX" deveria ser uma das áreas do relatório. ${TESTE_NAVEGADOR}`
+  );
+  assert.ok(
+    item(7).includes(".playwright-mcp/"),
+    `${PRE_PR}: o item 7 sem a evidência em .playwright-mcp/. ${TESTE_NAVEGADOR}`
+  );
+  // O guia do pre-pr cita a lacuna e aponta o guia dos testes no navegador.
+  const guia = read(GUIA_PRE_PR);
+  for (const trecho of [
+    "mudança de frontend sem teste no navegador",
+    "../testes-no-navegador.md",
+  ]) {
+    assert.ok(guia.includes(trecho), `${GUIA_PRE_PR} sem "${trecho}". ${TESTE_NAVEGADOR}`);
+  }
 });
