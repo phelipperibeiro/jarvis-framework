@@ -30,7 +30,11 @@ import {
 } from "../config/ide-config.js";
 import { LOCK_FILE, SYNC_DIRS } from "../config/constants.js";
 import { MCP_SERVERS } from "./mcp-config.js";
-import { workflowSkillNames } from "./codex-assets.js";
+import {
+  GENERATED_TOML_HEADER,
+  isGeneratedWorkflowSkill,
+  workflowSkillNames,
+} from "./codex-assets.js";
 
 /** Nome válido de skill no Jarvis (o mesmo de `stale-skills.js`). */
 const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
@@ -57,21 +61,40 @@ function isInside(parent, child) {
   return rel === "" || (rel.split(sep)[0] !== ".." && !isAbsolute(rel));
 }
 
-/** `.md` de `dir`, recursivo, como caminhos relativos com `/` (link simbólico não é seguido). */
-function markdownFiles(dir, prefix = "") {
+/**
+ * Arquivos de `dir`, recursivo, como caminhos relativos com `/`. Ocultos (`.DS_Store`) ficam de
+ * fora, e link simbólico não é seguido.
+ */
+function filesIn(dir, prefix = "") {
   if (!existsSync(dir)) return [];
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith(".")) continue;
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
-    if (entry.isDirectory()) out.push(...markdownFiles(join(dir, entry.name), rel));
-    else if (entry.isFile() && entry.name.endsWith(".md")) out.push(rel);
+    if (entry.isDirectory()) out.push(...filesIn(join(dir, entry.name), rel));
+    else if (entry.isFile()) out.push(rel);
   }
   return out;
 }
 
+/** `.md` de `dir`, como em `filesIn`. */
+function markdownFiles(dir) {
+  return filesIn(dir).filter((rel) => rel.endsWith(".md"));
+}
+
+/** `.toml` de agent gerado pelo Jarvis no Codex (o sync o refaz no destino, se for o Codex). */
+function isGeneratedToml(file) {
+  try {
+    return file.endsWith(".toml") && readFileSync(file, "utf-8").startsWith(GENERATED_TOML_HEADER);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * `.md` de agents, workflows e rules da origem que o framework não traz: são do usuário e a
- * migração não os copia (o sync recria os do framework). As cópias de rule de um overlay da origem
+ * Arquivos de agents, workflows e rules da origem que o framework não traz (`.md` e qualquer
+ * outro formato, como `.toml`, `.rules` e `.mdc`): são do usuário e a migração não os copia (o
+ * sync recria os do framework). Os `.toml` gerados pelo Jarvis ficam de fora. As cópias de rule de um overlay da origem
  * ficam de fora: o overlay é migrado e o sync as refaz no destino.
  * @returns {string[]} caminhos relativos à pasta da IDE, ordenados
  */
@@ -102,7 +125,8 @@ function userOwnedFiles(srcDir, from, frameworkRoot) {
   ];
   const own = [];
   for (const [ideSub, frameworkSub] of pairs) {
-    for (const rel of markdownFiles(join(srcDir, ideSub))) {
+    for (const rel of filesIn(join(srcDir, ideSub))) {
+      if (isGeneratedToml(join(srcDir, ideSub, rel))) continue;
       if (kiroSteering && frameworkSub === "workflows" && rel.startsWith("skills/")) continue;
       const fromFramework =
         frameworkSub === "workflows"
@@ -180,6 +204,9 @@ export function planIdeMigration({ workspaceDir, from, to, frameworkRoot }) {
       if (!entry.isDirectory() || !SKILL_NAME.test(name)) continue;
       if (!existsSync(join(skillsDir, name, "SKILL.md"))) continue;
       if (existsSync(join(frameworkRoot, "skills", name)) || generated.has(name)) continue;
+      // Gerada de um workflow do usuário (origem Codex): o workflow não é copiado, e a skill
+      // apontaria para um arquivo que não existe no destino.
+      if (isGeneratedWorkflowSkill(join(skillsDir, name))) continue;
       copy.push({
         name: `skills/${name}`,
         src: join(skillsDir, name),

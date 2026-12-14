@@ -23,6 +23,7 @@ import {
   migrateEnvText,
   planIdeMigration,
 } from "../bin/lib/core/ide-migrate.js";
+import { GENERATED_TOML_HEADER } from "../bin/lib/core/codex-assets.js";
 
 const SECRET = "valor-que-nunca-pode-aparecer-123";
 
@@ -216,6 +217,53 @@ test("planIdeMigration no Kiro: steering/ com workflows, cópias de rule e skill
     });
 
     assert.deepEqual(plan.userFiles, ["steering/meu-steering.md"]);
+  });
+});
+
+test("planIdeMigration avisa os arquivos próprios em qualquer formato e deixa de fora os .toml gerados", () => {
+  withWorkspace((ws, framework) => {
+    const x = join(ws, ".codex");
+    write(join(x, "ENV.md"), "IDE=codex\n");
+    write(join(x, "agents", "eng.agent.md"));
+    write(join(x, "agents", "eng-agent.toml"), `${GENERATED_TOML_HEADER}agents/eng.agent.md; x\n`);
+    write(join(x, "agents", "meu.toml"), 'name = "meu"\n');
+    write(join(x, "rules", "default.rules"), 'prefix_rule(pattern = ["ls"])\n');
+    write(join(x, "rules", ".DS_Store"), "lixo do sistema");
+    const c = join(ws, ".cursor");
+    write(join(c, "ENV.md"), "IDE=cursor\n");
+    write(join(c, "rules", "minha.mdc"), "---\nalwaysApply: true\n---\n");
+
+    const plan = (from) =>
+      planIdeMigration({ workspaceDir: ws, from, to: "claude", frameworkRoot: framework });
+
+    assert.deepEqual(plan("codex").userFiles, ["agents/meu.toml", "rules/default.rules"]);
+    assert.deepEqual(plan("cursor").userFiles, ["rules/minha.mdc"]);
+  });
+});
+
+test("planIdeMigration com origem Codex não copia a skill gerada de um workflow do usuário", () => {
+  withWorkspace((ws, framework) => {
+    const x = join(ws, ".codex");
+    write(join(x, "ENV.md"), "IDE=codex\n");
+    write(join(x, "workflows", "meu-fluxo.md"), "meu workflow");
+    write(
+      join(x, "skills", "meu-fluxo", "SKILL.md"),
+      "---\nname: meu-fluxo\ndescription: x\nmetadata:\n  area: global\n  source: jarvis-workflow\n---\n"
+    );
+    write(join(x, "skills", "minha-skill", "SKILL.md"), "---\nname: minha-skill\n---\n");
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "codex",
+      to: "claude",
+      frameworkRoot: framework,
+    });
+
+    assert.deepEqual(
+      plan.copy.filter((c) => c.name.startsWith("skills/")).map((c) => c.name),
+      ["skills/minha-skill"]
+    );
+    assert.deepEqual(plan.userFiles, ["workflows/meu-fluxo.md"]);
   });
 });
 
@@ -501,6 +549,34 @@ test("init --ide gemini com o link do Codex em .agents/skills: para sem escrever
     assert.equal(cursor.status, 0, cursor.stderr);
     assert.doesNotMatch(cursor.stdout + cursor.stderr, /Codex e Gemini/);
     assert.deepEqual(treeHashes(join(ws, ".codex")), before);
+  });
+});
+
+test("init --ide codex com o Gemini instalado: para sem escrever, também na migração", () => {
+  withClaudeWorkspace((ws) => {
+    assert.equal(runInit(ws, "--ide", "gemini", "--from", "claude").status, 0);
+    const before = treeHashes(join(ws, ".agents"));
+
+    for (const args of [
+      ["--ide", "codex", "--from", "gemini"],
+      ["--ide", "codex"],
+    ]) {
+      const r = runInit(ws, ...args);
+      assert.equal(r.status, 1, args.join(" "));
+      const out = r.stdout + r.stderr;
+      assert.match(out, /Codex e Gemini no mesmo workspace não são suportados/);
+      assert.match(out, /Para trocar de uma para a outra/);
+      assert.ok(!existsSync(join(ws, ".codex")), args.join(" "));
+      assert.deepEqual(treeHashes(join(ws, ".agents")), before, args.join(" "));
+    }
+
+    // upgrade de um Codex que já tem ENV.md também para antes de escrever
+    write(join(ws, ".codex", "ENV.md"), "WORKSPACE=ws\nIDE=codex\n");
+    const r = runInit(ws, "--ide", "codex", "--upgrade");
+    assert.equal(r.status, 1);
+    assert.match(r.stdout + r.stderr, /Codex e Gemini no mesmo workspace não são suportados/);
+    assert.deepEqual(readdirSync(join(ws, ".codex")), ["ENV.md"]);
+    assert.deepEqual(treeHashes(join(ws, ".agents")), before);
   });
 });
 

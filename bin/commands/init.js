@@ -440,16 +440,30 @@ export function logMigrationSummary(plan, report) {
 }
 
 /**
- * A IDE usa `.agents/` (Gemini) e `.agents/skills` é o link (ou a cópia) das skills do Codex: a
- * instalação escreveria e apagaria através dele, mudando o `.codex/`. Avisa e devolve `true`.
+ * Codex e Gemini no mesmo workspace dividem `.agents/` e não são suportados juntos:
+ * - Gemini com `.agents/skills` sendo o link (ou a cópia) das skills do Codex: a instalação
+ *   escreveria e apagaria através dele, mudando o `.codex/`;
+ * - Codex com o Gemini instalado (`.agents/ENV.md`): o link `.agents/skills` não pode ser criado,
+ *   e o Codex não acharia as skills do Jarvis.
+ * Avisa o que fazer e devolve `true`; nada foi escrito ainda.
  * @param {string} workspaceDir
  * @param {string} ide
  * @returns {boolean}
  */
 function blockedByCodexLink(workspaceDir, ide) {
-  if (getIDEFolder(ide) !== "agents" || !isCodexSkillsPath(workspaceDir)) return false;
+  let reason;
+  if (getIDEFolder(ide) === "agents" && isCodexSkillsPath(workspaceDir)) {
+    reason =
+      ".agents/skills é o link das skills do Codex, e o Gemini escreveria através dele em .codex/skills";
+  } else if (ide === "codex" && existsSync(join(workspaceDir, ".agents", "ENV.md"))) {
+    reason =
+      "o Gemini está instalado em .agents/, onde o Codex precisa do link .agents/skills para achar as skills";
+  } else {
+    return false;
+  }
+  logger.error(`${RED}❌ Codex e Gemini no mesmo workspace não são suportados: ${reason}.${NC}`);
   logger.error(
-    `${RED}❌ .agents/skills é o link das skills do Codex (jarvis init --ide codex), e o Gemini usa .agents/: escreveria através dele em .codex/skills. Codex e Gemini no mesmo workspace não são suportados; nada foi alterado.${NC}\n`
+    `${YELLOW}   Nada foi alterado. Para trocar de uma para a outra, tire a instalação da IDE que sai (no Codex, .codex/ e o link .agents/skills; no Gemini, a pasta .agents/), guardando antes o que é seu, e rode o jarvis init da nova.${NC}\n`
   );
   return true;
 }

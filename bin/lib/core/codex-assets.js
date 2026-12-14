@@ -118,7 +118,7 @@ export function buildWorkflowSkill({ workflowFile, description, workflowsFolder 
 }
 
 /** A skill da pasta foi gerada a partir de um workflow (tem a marca `metadata.source`)? */
-function isGeneratedWorkflowSkill(skillDir) {
+export function isGeneratedWorkflowSkill(skillDir) {
   const skillMd = join(skillDir, "SKILL.md");
   if (!existsSync(skillMd)) return false;
   const block = extractFrontmatterBlock(readFileSync(skillMd, "utf-8"));

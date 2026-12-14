@@ -243,7 +243,7 @@ function transformCodexAssets(ideDir, targetDir, workflowsFolder, result) {
     if (messages[link.status]) result.copied.push(messages[link.status]);
     if (link.status === "foreign") {
       result.skipped.push(
-        "(codex) .agents/skills já existe e não é do Jarvis: o Codex não vai achar as skills do Jarvis até a pasta sair do caminho"
+        "(codex) .agents/skills já existe e não é o link do Codex (ex.: a pasta do Gemini): o Codex não vai achar as skills do Jarvis até ela sair do caminho"
       );
     }
   });
