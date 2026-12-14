@@ -22,7 +22,7 @@ Regras que **substituem** qualquer trecho legado deste skill ou dos assets:
 2. **Sem `PROJECT_NAME` / `WORKSPACE_TYPE`** — a unidade é **workspace** (pasta que contém `$IDE/`).
 3. **Sessões no workspace** — `$SESSIONS_DIR` (padrão `.jarvis/sessions`, configurável) com `{eng,prod}/`. Estado local em `{workspace}/.jarvis/` (não em `~/.jarvis/`).
 4. **`TASK_MANAGER` vazio = freelance** — sem board. Workflows pedem `TASK_MANAGER_KEY` (controle próprio) e as ações viram `.md`.
-5. **Context7 obrigatório**; demais MCPs (Redis, Sentry, TestSprite) **não bloqueiam**. Board e git não usam MCP: usam a CLI oficial (contrato 7).
+5. **Context7 obrigatório**; o **Playwright** é gravado por padrão pelo `jarvis init`, mas **não bloqueia**; demais MCPs (Redis, Sentry, TestSprite) **não bloqueiam**. Board e git não usam MCP: usam a CLI oficial (contrato 7).
 6. **Sem event bus / metrics / checkin-checkout-daily** — não provisionar Redis runtime nem pedir métricas.
 7. **Board e git pela CLI oficial, sem token** — `gh` (GitHub), `glab` (GitLab), `acli` (Jira Cloud), com o login delas (`gh auth login`, `glab auth login`, `acli jira auth login`). Nenhum token vai no ENV.md (não existem `TOKEN_TASK_MANAGER` nem `TOKEN_VERSION_CONTROL` no template). Catálogo: `bin/lib/integrations/vendors.json`. Linear, Asana e Bitbucket não são suportados (o eixo fica em freelance).
 8. **Autonomia** — quem assumiu o card pode rodá-lo ponta a ponta (`/eng.start` → `/eng.pr`), sem gate de outra pessoa.
@@ -620,7 +620,7 @@ mkdir -p "$SESSIONS_DIR/eng" "$SESSIONS_DIR/prod"   # SESSIONS_DIR expandido (pa
 #    Raiz sem .git (modo workspace, ou pasta sem nenhum repositório) não é versionada:
 #    NÃO crie nem altere o .gitignore nem o .git/info/exclude.
 #    Quem grava é o CLI (`jarvis init` e `jarvis init --upgrade`), não este texto, e não há lista para repetir aqui:
-#      - .git/info/exclude (local, fora do PR): AGENTS.md, CLAUDE.md e CDD-MIND-MAP.md
+#      - .git/info/exclude (local, fora do PR): AGENTS.md, CLAUDE.md, CDD-MIND-MAP.md e .playwright-mcp/
 #      - .gitignore: .jarvis/ (e o $SESSIONS_DIR/ relativo fora dela), $JARVIS_DOCS/ e a pasta da IDE
 #    Arquivo gerado já versionado (AGENTS.md/CLAUDE.md) só vira aviso; sair do git é decisão do Upgrade.
 ```
@@ -802,6 +802,7 @@ find .windsurf/workflows -mindepth 1 -type d -empty -delete
 | MCP | Quando checar | Bloqueante |
 |-----|---------------|------------|
 | **Context7** | Sempre | **Sim** |
+| **Playwright** | Sempre (gravado pelo `jarvis init`) | **Não** |
 | TestSprite | Se o usuário quiser | **Não** |
 | Redis / Sentry / event bus | Removidos do init — não checar | — |
 
@@ -811,6 +812,8 @@ find .windsurf/workflows -mindepth 1 -type d -empty -delete
 3. Só bloqueie se o arquivo não puder ser gravado nem corrigido.
 
 Não inventar docs de libs no lugar.
+
+**Playwright (não bloqueia).** O `jarvis init` grava o `playwright` no mesmo arquivo, com o mesmo contrato. Confira a entrada como a do Context7 (acrescente se faltar, no formato da seção "Playwright MCP" de `assets/mcp-configs.md`); se ele não responder nesta sessão, registre como pendente e, no fim, mostre o que falta: reiniciar/aprovar o servidor e ter o Google Chrome no mesmo sistema da IDE (comando por SO em `assets/mcp-configs.md`). **Nunca** bloqueie o init por ele, nem instale navegador. Entrada desligada é a escolha da pessoa de não usar: não a ligue.
 
 **MCPs opcionais nunca bloqueiam.** Board e git não passam por MCP: a CLI de cada um é descoberta no Passo 4 (e conferida de novo no Passo 12), sem bloquear. Freelance / `TASK_MANAGER` vazio é válido.
 
@@ -990,7 +993,7 @@ Não pergunte de novo o que as exceções 8 a 8.3 do Upgrade já resolveram nest
 ⚠️ Lembre-se de:
 1. Não commitar tokens ou senhas no repositório
 2. No modo projeto (raiz com `.git`), o `jarvis init` já põe a pasta da IDE (onde fica o ENV.md) no `.gitignore`; se ela já estava versionada, ele só avisa e não a remove
-3. No modo projeto, o `jarvis init` mantém `.jarvis/` no `.gitignore` e `AGENTS.md`, `CLAUDE.md` e `CDD-MIND-MAP.md` no `.git/info/exclude` (local). Sem `.git` (modo workspace), a raiz não é versionada e nada é gravado
+3. No modo projeto, o `jarvis init` mantém `.jarvis/` no `.gitignore` e `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` no `.git/info/exclude` (local). Sem `.git` (modo workspace), a raiz não é versionada e nada é gravado
 4. Nenhum token no ENV: board e git usam o login da CLI (`gh auth login`, `glab auth login`, `acli jira auth login`)
 ```
 
@@ -1067,7 +1070,7 @@ Apresentar checklist de onboarding por período (Dia 1, Semana 1, Mês 1).
 - ✅ Só perguntar USER se o usuário quiser outro identificador
 - ✅ Validar range do MAX_AI_EXECUTION_PERCENTAGE (60-100)
 - ✅ WORKSPACE detectado (basename da pasta do `$IDE/`) ou override
-- ✅ Criar `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, garantir `.jarvis/` (e o `$SESSIONS_DIR/` relativo fora de `.jarvis/`) e a pasta da IDE no `.gitignore`, e `AGENTS.md`, `CLAUDE.md` e `CDD-MIND-MAP.md` no `.git/info/exclude`
+- ✅ Criar `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, garantir `.jarvis/` (e o `$SESSIONS_DIR/` relativo fora de `.jarvis/`) e a pasta da IDE no `.gitignore`, e `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` no `.git/info/exclude`
 - ✅ Explicar freelance se `TASK_MANAGER` vazio (`TASK_MANAGER_KEY` próprio)
 - ✅ Garantir o Context7 no arquivo de MCP que a IDE lê, no formato dela, e validá-lo (obrigatório; pendente de ativação não bloqueia)
 - ✅ Descobrir a CLI do board e do git em best-effort (1 tentativa, nunca bloquear)
@@ -1153,7 +1156,7 @@ Bem-vindo! 🎉
 - [ ] Validou MAX_AI_EXECUTION_PERCENTAGE (60-100) - para campos livres
 - [ ] Confirmou WORKSPACE (nome da pasta do `$IDE/` ou override)
 - [ ] ENABLE_CDD=true e SESSIONS_DIR preenchido (padrão .jarvis/sessions)
-- [ ] Criou `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, `.jarvis/` e a pasta da IDE no `.gitignore` e as três entradas locais no `.git/info/exclude` (raiz sem `.git`: nenhum dos dois)
+- [ ] Criou `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, `.jarvis/` e a pasta da IDE no `.gitignore` e as entradas locais (`AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/`) no `.git/info/exclude` (raiz sem `.git`: nenhum dos dois)
 - [ ] TASK_MANAGER: valor ou vazio (freelance) explicado
 - [ ] Não gravou TOKEN_VERSION_CONTROL / PROJECT_NAME / EVENT_BUS*
 - [ ] Perguntou sobre variáveis opcionais

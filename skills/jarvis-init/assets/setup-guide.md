@@ -166,7 +166,7 @@ fi
 | Gemini CLI / Antigravity | `.agents/` | `.gemini/settings.json` e `.agents/mcp_config.json` |
 | Kiro | `.kiro/` | `.kiro/settings/mcp.json` |
 
-O `jarvis init` grava o Context7 nesses arquivos. Formatos e ativação: `mcp-configs.md` ("Caminhos de Configuração").
+O `jarvis init` grava o Context7 e o Playwright nesses arquivos. Formatos e ativação: `mcp-configs.md` ("Caminhos de Configuração").
 
  Windsurf / Claude Code / Cursor / Codex / OpenCode / Gemini
 
@@ -204,7 +204,7 @@ OBRIGATÓRIO: O framework JARVIS depende de MCPs para funcionalidades avançadas
 
  Localização do Arquivo de Configuração (por IDE)
 
-O `jarvis init` grava o Context7 no arquivo de projeto da IDE. Para conferir, olhe primeiro esse arquivo (tabela completa, com formato e ativação, em `mcp-configs.md`, "Caminhos de Configuração"):
+O `jarvis init` grava o Context7 e o Playwright no arquivo de projeto da IDE. Para conferir, olhe primeiro esse arquivo (tabela completa, com formato e ativação, em `mcp-configs.md`, "Caminhos de Configuração"):
 
 ```bash
  Claude Code
@@ -244,6 +244,7 @@ cat ~/.config/devin/mcp_config.json >/dev/null || echo "Não encontrado"
 | MCP | Propósito | Documentação |
 |-----|-----------|-------------|
 | Context7 | Documentação atualizada de bibliotecas (**obrigatório**) | [context7.com](https://context7.com) |
+| Playwright | Navegador para testar a interface no fim do `/eng.work` (opcional, não bloqueia; precisa do Google Chrome no mesmo sistema da IDE) | [mcp-configs.md](mcp-configs.md), seção "Playwright MCP" |
 | Board e git | CLI oficial (`gh`, `glab`, `acli`), só se `TASK_MANAGER`/`VERSION_CONTROL` estiverem no ENV | `gh auth login`, `glab auth login`, `acli jira auth login` (sem token no ENV) |
 | TestSprite | Geração automática de testes (opcional) | [testsprite.com](https://testsprite.com) |
 
@@ -339,6 +340,7 @@ Execute o checklist:
 - [ ] Framework JARVIS inicializado (`/jarvis-init`)
 - [ ] IDE detectada corretamente (Windsurf/Cursor/Claude/VS Code)
 - [ ] MCP Context7 instalado e respondendo (**obrigatório**)
+- [ ] MCP Playwright gravado pelo init (opcional, não bloqueia; precisa do Google Chrome)
 - [ ] Board e git pela CLI oficial (`gh`/`glab`/`acli`), sem MCP; a CLI logada só importa se `TASK_MANAGER` estiver no ENV (não bloqueia)
 - [ ] IDE reiniciada após configurar MCPs (se configurou)
 

@@ -1,12 +1,12 @@
-// MCP obrigatório (Context7) no arquivo e no formato que cada IDE lê (`jarvis init`).
-// Os caminhos vêm de `getMCPTargets` (ide-config.js). Regras:
-//   - arquivo ausente → cria só com o Context7;
-//   - arquivo presente → acrescenta o `context7` se faltar, sem tocar nos outros servidores
-//     e mantendo a indentação, o BOM e a quebra de linha (LF ou CRLF);
+// MCPs gravados pelo `jarvis init` (`MCP_SERVERS`) no arquivo e no formato que cada IDE lê.
+// Os caminhos vêm de `getMCPTargets` (ide-config.js). Regras, para cada servidor da lista:
+//   - arquivo ausente → cria só com os servidores da lista;
+//   - arquivo presente → acrescenta os que faltam, numa gravação só, sem tocar nos outros
+//     servidores e mantendo a indentação, o BOM e a quebra de linha (LF ou CRLF);
 //   - o que não reconhece com segurança (JSON com comentários ou inválido, raiz ou lista de
 //     servidores que não é objeto, TOML que não parseia ou em que o bloco não cabe) → não mexe
-//     e devolve o trecho para a pessoa colar. O TOML é lido com parser (smol-toml), mas nunca
-//     reescrito: o bloco é acrescentado no fim;
+//     e devolve o trecho para a pessoa colar (nunca grava só parte da lista). O TOML é lido com
+//     parser (smol-toml), mas nunca reescrito: os blocos são acrescentados no fim;
 //   - config só global (`~/…`) → não grava fora do workspace: devolve o trecho.
 // Nada disso muda o código de saída do `jarvis init`: são avisos.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
@@ -14,14 +14,59 @@ import { join, dirname } from "node:path";
 import { parse as parseTomlText } from "smol-toml";
 import { getMCPTargets } from "../config/ide-config.js";
 
+/**
+ * Servidor de MCP gravado pelo init.
+ * @typedef {Object} McpServer
+ * @property {string} name - Chave do servidor no arquivo da IDE
+ * @property {string} command
+ * @property {ReadonlyArray<string>} args
+ * @property {boolean} required - Obrigatório para o Jarvis (só muda a documentação e o aviso)
+ */
+
+/** @type {Readonly<McpServer>} */
 export const CONTEXT7 = Object.freeze({
   name: "context7",
   command: "npx",
   args: Object.freeze(["-y", "@upstash/context7-mcp"]),
+  required: true,
 });
 
-/** Arquivo que existe mas não dá para alterar com segurança: fica intacto e vira `manual`. */
-class Unrecognized extends Error {}
+/**
+ * Playwright MCP: o navegador para testar a interface (oferta do fim do `/eng.work`). Gravado por
+ * padrão, mas não bloqueia: precisa do Google Chrome no mesmo sistema da IDE. Perfil em memória
+ * (`--isolated`) e saída em `.playwright-mcp/` (no `.git/info/exclude` no modo projeto). Para não
+ * usar, a pessoa desliga ou recusa o servidor na IDE (o init preserva a entrada desligada).
+ * @type {Readonly<McpServer>}
+ */
+export const PLAYWRIGHT = Object.freeze({
+  name: "playwright",
+  command: "npx",
+  args: Object.freeze([
+    "-y",
+    "@playwright/mcp@latest",
+    "--browser",
+    "chrome",
+    "--isolated",
+    "--output-dir",
+    "./.playwright-mcp",
+  ]),
+  required: false,
+});
+
+/** Servidores que o `jarvis init` grava, nesta ordem. */
+export const MCP_SERVERS = Object.freeze([CONTEXT7, PLAYWRIGHT]);
+
+/**
+ * Arquivo que existe mas não dá para alterar com segurança: fica intacto e vira `manual`.
+ * `servers`, quando dá para saber, são só os servidores que faltam ou que não parecem servidor
+ * (o trecho para colar não repete o que já está certo); sem ele, o trecho leva a lista inteira.
+ */
+class Unrecognized extends Error {
+  constructor(message, servers) {
+    super(message);
+    this.servers = servers;
+  }
+}
 
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -45,43 +90,63 @@ function looksLikeServer(entry, commandAsList) {
 }
 
 /**
- * O servidor `context7` já está declarado? `true` se a entrada parece um servidor
- * (`looksLikeServer`); `false` se não existe; `Unrecognized` se existe mas não parece
- * (`1`, `false`, `[]`, tabela vazia, `command` vazio…), para não dizer "já configurado" sem estar.
- * Um servidor válido com `enabled = false` conta como declarado: o init não liga o que a
- * pessoa desligou.
+ * Quais servidores de `list` faltam em `servers` (a lista de servidores do arquivo)? Uma entrada
+ * que parece um servidor (`looksLikeServer`) conta como declarada, inclusive com `enabled = false`:
+ * o init não liga o que a pessoa desligou. Uma entrada que existe mas não parece (`1`, `false`,
+ * `[]`, tabela vazia, `command` vazio…) lança `Unrecognized`, para não dizer "já configurado" sem
+ * estar; o trecho para colar leva essas e as que faltam.
+ * @returns {McpServer[]}
  */
-function hasContext7(servers, target) {
-  if (!servers || !Object.hasOwn(servers, CONTEXT7.name)) return false;
-  if (!looksLikeServer(servers[CONTEXT7.name], target.style === "opencode")) {
+function missingServers(servers, list, target) {
+  const missing = [];
+  const broken = [];
+  for (const server of list) {
+    if (!servers || !Object.hasOwn(servers, server.name)) missing.push(server);
+    else if (!looksLikeServer(servers[server.name], target.style === "opencode"))
+      broken.push(server);
+  }
+  if (broken.length) {
+    const names = broken.map((s) => `"${s.name}"`).join(", ");
+    const verb =
+      broken.length > 1
+        ? "existem mas não parecem servidores"
+        : "existe mas não parece um servidor";
     throw new Unrecognized(
-      `"${CONTEXT7.name}" existe mas não parece um servidor (sem command nem url preenchidos)`
+      `${names} ${verb} (sem command nem url preenchidos)`,
+      list.filter((s) => broken.includes(s) || missing.includes(s))
     );
   }
-  return true;
+  return missing;
 }
 
 /** Item do servidor no formato do alvo. */
-function serverEntry(style) {
+function serverEntry(server, style) {
   if (style === "opencode") {
-    return { type: "local", command: [CONTEXT7.command, ...CONTEXT7.args], enabled: true };
+    return { type: "local", command: [server.command, ...server.args], enabled: true };
   }
-  const entry = { command: CONTEXT7.command, args: [...CONTEXT7.args] };
+  const entry = { command: server.command, args: [...server.args] };
   return style === "stdio" ? { type: "stdio", ...entry } : entry;
 }
 
-/** Trecho pronto para colar (usado nos alvos globais e nos arquivos não reconhecidos). */
-export function mcpSnippet(target) {
+/** Bloco TOML de um servidor (sem linha em branco no fim). */
+function tomlBlock(target, server) {
+  return [
+    `[${target.key}.${server.name}]`,
+    `command = "${server.command}"`,
+    `args = [${server.args.map((a) => `"${a}"`).join(", ")}]`,
+  ].join("\n");
+}
+
+/**
+ * Trecho pronto para colar (usado nos alvos globais e nos arquivos não reconhecidos), com os
+ * `servers` dados (por padrão, todos os de `MCP_SERVERS`).
+ */
+export function mcpSnippet(target, servers = MCP_SERVERS) {
   if (target.format === "toml") {
-    return [
-      `[${target.key}.${CONTEXT7.name}]`,
-      `command = "${CONTEXT7.command}"`,
-      `args = [${CONTEXT7.args.map((a) => `"${a}"`).join(", ")}]`,
-      "",
-    ].join("\n");
+    return `${servers.map((s) => tomlBlock(target, s)).join("\n\n")}\n`;
   }
-  const block = { [target.key]: { [CONTEXT7.name]: serverEntry(target.style) } };
-  return `${JSON.stringify(block, null, 2)}\n`;
+  const entries = Object.fromEntries(servers.map((s) => [s.name, serverEntry(s, target.style)]));
+  return `${JSON.stringify({ [target.key]: entries }, null, 2)}\n`;
 }
 
 /** Indentação de um JSON existente: tab ou N espaços (2 se não der para saber). */
@@ -96,7 +161,8 @@ const detectEol = (text) => (text.includes("\r\n") ? "\r\n" : "\n");
 
 const BOM = "\uFEFF";
 
-function ensureJson(file, target) {
+/** Acrescenta ao JSON os servidores de `list` que faltam. Devolve os nomes acrescentados. */
+function ensureJson(file, target, list) {
   let data = {};
   let indent = 2;
   let bom = "";
@@ -123,12 +189,14 @@ function ensureJson(file, target) {
     throw new Unrecognized(`"${target.key}" não é um objeto`);
   }
   const servers = current ?? {};
-  if (hasContext7(servers, target)) return false;
-  data[target.key] = { ...servers, [CONTEXT7.name]: serverEntry(target.style) };
+  const missing = missingServers(servers, list, target);
+  if (missing.length === 0) return [];
+  const added = Object.fromEntries(missing.map((s) => [s.name, serverEntry(s, target.style)]));
+  data[target.key] = { ...servers, ...added };
   mkdirSync(dirname(file), { recursive: true });
   const body = JSON.stringify(data, null, indent).replace(/\n/g, eol);
   writeFileSync(file, `${bom}${body}${eol}`);
-  return true;
+  return missing.map((s) => s.name);
 }
 
 /** Lê um TOML; devolve `null` se não parseia. */
@@ -141,11 +209,12 @@ function parseToml(text) {
 }
 
 /**
- * Codex: lê o `config.toml` com um parser (smol-toml) para saber se o servidor já existe.
- * O texto nunca é reescrito pelo parser (comentários e formatação ficam); o bloco é
- * acrescentado no fim, com o EOL do arquivo, e só se o resultado também parsear.
+ * Codex: lê o `config.toml` com um parser (smol-toml) para saber quais servidores já existem.
+ * O texto nunca é reescrito pelo parser (comentários e formatação ficam); os blocos que faltam
+ * são acrescentados no fim, num append só, com o EOL do arquivo, e só se o resultado também
+ * parsear com todos eles. Devolve os nomes acrescentados.
  */
-function ensureToml(file, target) {
+function ensureToml(file, target, list) {
   const text = existsSync(file) ? readFileSync(file, "utf-8") : "";
   const data = parseToml(text);
   if (!data) throw new Unrecognized("o TOML não pôde ser lido (sintaxe inválida)");
@@ -153,45 +222,75 @@ function ensureToml(file, target) {
   if (servers !== undefined && !isPlainObject(servers)) {
     throw new Unrecognized(`"${target.key}" não é uma tabela`);
   }
-  if (hasContext7(servers, target)) return false;
+  const missing = missingServers(servers, list, target);
+  if (missing.length === 0) return [];
   const eol = detectEol(text);
   const sep = text === "" || text.endsWith(eol + eol) ? "" : text.endsWith(eol) ? eol : eol + eol;
-  const addition = `${sep}${mcpSnippet(target).replace(/\n/g, eol)}`;
-  if (!parseToml(text + addition)?.[target.key]?.[CONTEXT7.name]) {
-    throw new Unrecognized(`acrescentar [${target.key}.${CONTEXT7.name}] deixaria o TOML inválido`);
+  const addition = `${sep}${mcpSnippet(target, missing).replace(/\n/g, eol)}`;
+  const after = parseToml(text + addition)?.[target.key];
+  if (!missing.every((s) => after?.[s.name])) {
+    const tables = missing.map((s) => `[${target.key}.${s.name}]`).join(", ");
+    throw new Unrecognized(`acrescentar ${tables} deixaria o TOML inválido`, missing);
   }
   mkdirSync(dirname(file), { recursive: true });
   appendFileSync(file, addition);
-  return true;
+  return missing.map((s) => s.name);
 }
 
 /**
- * Garante o Context7 na configuração de MCP da IDE.
+ * Garante os servidores de MCP do Jarvis na configuração da IDE.
  * @param {string} workspaceDir - pasta que contém o `$IDE/`
  * @param {string} ide - slug da IDE
- * @returns {{ written: string[], present: string[],
- *   manual: {path: string, snippet: string, reason?: string}[], errors: string[] }}
- *   caminhos relativos ao workspace (ou com `~/`, nos globais). `manual` sem `reason` é
- *   config só global; com `reason`, é arquivo do workspace que ficou intacto.
+ * @param {ReadonlyArray<McpServer>} [servers] - por padrão, `MCP_SERVERS`
+ * @returns {{ written: string[], present: string[], added: Record<string, string[]>,
+ *   manual: {path: string, snippet: string, servers: string[], reason?: string}[],
+ *   errors: string[] }}
+ *   caminhos relativos ao workspace (ou com `~/`, nos globais). `written`: arquivos gravados, e
+ *   `added[path]`, os servidores acrescentados neles; `present`: arquivos que já tinham todos.
+ *   `manual` sem `reason` é config só global; com `reason`, é arquivo do workspace que ficou
+ *   intacto; `servers` são os nomes que o trecho leva.
  */
-export function ensureContext7(workspaceDir, ide) {
-  const result = { written: [], present: [], manual: [], errors: [] };
+export function ensureMcpServers(workspaceDir, ide, servers = MCP_SERVERS) {
+  const result = { written: [], present: [], added: {}, manual: [], errors: [] };
   for (const target of getMCPTargets(ide)) {
     if (target.global) {
-      result.manual.push({ path: target.path, snippet: mcpSnippet(target) });
+      result.manual.push({
+        path: target.path,
+        snippet: mcpSnippet(target, servers),
+        servers: servers.map((s) => s.name),
+      });
       continue;
     }
     const file = join(workspaceDir, target.path);
     try {
-      const wrote = target.format === "toml" ? ensureToml(file, target) : ensureJson(file, target);
-      (wrote ? result.written : result.present).push(target.path);
+      const added =
+        target.format === "toml"
+          ? ensureToml(file, target, servers)
+          : ensureJson(file, target, servers);
+      if (added.length) {
+        result.written.push(target.path);
+        result.added[target.path] = added;
+      } else {
+        result.present.push(target.path);
+      }
     } catch (err) {
       if (err instanceof Unrecognized) {
-        result.manual.push({ path: target.path, snippet: mcpSnippet(target), reason: err.message });
+        const list = err.servers ?? servers;
+        result.manual.push({
+          path: target.path,
+          snippet: mcpSnippet(target, list),
+          servers: list.map((s) => s.name),
+          reason: err.message,
+        });
       } else {
         result.errors.push(`${target.path}: ${err.message.split("\n")[0]}`);
       }
     }
   }
   return result;
+}
+
+/** Só o Context7 (atalho usado pelos chamadores e testes antigos). */
+export function ensureContext7(workspaceDir, ide) {
+  return ensureMcpServers(workspaceDir, ide, [CONTEXT7]);
 }

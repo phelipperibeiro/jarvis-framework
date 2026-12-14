@@ -9,6 +9,7 @@
 | [engenharia/](./engenharia/README.md) | Universo de engenharia: um guia por comando `/eng.*` |
 | [especializacoes-de-stack.md](./especializacoes-de-stack.md) | **Adaptar o Jarvis à sua stack**: skill base, especializações, listas no `ENV.md`, criador e passo do `/jarvis-init` |
 | [overlay-de-empresa.md](./overlay-de-empresa.md) | **Adaptar o Jarvis à sua empresa**: `COMPANY_PROFILE`, overlay `$IDE/overlays/{perfil}/`, os dois resolvers, `/jarvis-fork`, `jarvis fork` e onde fica o skill novo da empresa (`$IDE/skills/`, com o prefixo do perfil) |
+| [testes-no-navegador.md](./testes-no-navegador.md) | **Testar a interface no navegador**: Playwright MCP gravado pelo `jarvis init`, oferta do fim do `/eng.work`, roteiro `teste-manual.md`, resultado no `/eng.pre-pr` |
 | [comandos.md](./comandos.md) | Consulta rápida: todos os comandos `eng.*` e `prod.*` numa página |
 | [produto/](./produto/README.md) | Universo de produto (PM/PO) + um guia por comando `/prod.spec*` |
 | [produto/prod.spec.guide.md](./produto/prod.spec.guide.md) | **Qual spec usar?** — árvore de decisão |

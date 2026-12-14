@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   LOCAL_EXCLUDE_ENTRIES,
   UNTRACKABLE_FILES,
@@ -107,6 +108,51 @@ test("ensureLocalExclude: raiz sem .git (modo workspace) não cria nada", () => 
     const r = ensureLocalExclude(dir, ["AGENTS.md"]);
     assert.deepEqual(r, { path: null, added: [], existing: [], error: null, gitUnavailable: false });
     assert.ok(!existsSync(join(dir, ".git")));
+  });
+});
+
+test("LOCAL_EXCLUDE_ENTRIES tem a pasta do Playwright MCP (#275), e o git passa a ignorá-la", () => {
+  assert.ok(LOCAL_EXCLUDE_ENTRIES.includes(".playwright-mcp/"));
+  withRepo((dir) => {
+    mkdirSync(join(dir, ".playwright-mcp"));
+    writeFileSync(join(dir, ".playwright-mcp", "page.png"), "x");
+    applyProjectGitSetup({ dir, ide: "claude" });
+    git(dir, "check-ignore", "-q", ".playwright-mcp/page.png"); // lança se não ignorar
+  });
+});
+
+/** Todos os .md do repositório do framework (versionados ou novos), sem o histórico (CHANGELOG) e as pastas arquivadas. */
+function listarMarkdown(raiz) {
+  return execFileSync("git", ["ls-files", "-co", "--exclude-standard", "--", "*.md"], { cwd: raiz, encoding: "utf-8" })
+    .split("\n")
+    .filter((arquivo) => arquivo && arquivo !== "CHANGELOG.md" && !arquivo.startsWith("trash-archived-docs/"));
+}
+
+test("todo texto que lista o que o init grava no exclude cita todas as entradas de LOCAL_EXCLUDE_ENTRIES (#275)", () => {
+  const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
+  let conferidas = 0;
+  for (const arquivo of listarMarkdown(raiz)) {
+    const linhas = readFileSync(join(raiz, arquivo), "utf-8").split("\n");
+    // a frase que lista as entradas: cita AGENTS.md, CLAUDE.md e CDD-MIND-MAP.md junto com o .git/info/exclude
+    for (const [i, linha] of linhas.entries()) {
+      if (!/AGENTS\.md.*CLAUDE\.md.*CDD-MIND-MAP\.md/.test(linha) || !/info\/exclude/.test(linha)) continue;
+      conferidas += 1;
+      for (const entrada of LOCAL_EXCLUDE_ENTRIES) {
+        assert.ok(linha.includes(entrada), `${arquivo}:${i + 1} lista o exclude sem "${entrada}"`);
+      }
+    }
+    assert.doesNotMatch(linhas.join("\n"), /as três entradas/, `${arquivo}: "as três entradas" ficou para trás`);
+  }
+  assert.ok(conferidas >= 7, `esperava conferir pelo menos 7 frases e conferiu ${conferidas}`);
+});
+
+test("ensureLocalExclude: reconhece /.playwright-mcp/ já escrito à mão", () => {
+  withRepo((dir) => {
+    mkdirSync(join(dir, ".git", "info"), { recursive: true });
+    writeFileSync(gitExcludePath(dir), "/.playwright-mcp/\n");
+    const r = ensureLocalExclude(dir, [".playwright-mcp/"]);
+    assert.deepEqual(r.added, []);
+    assert.deepEqual(r.existing, [".playwright-mcp/"]);
   });
 });
 
@@ -282,6 +328,27 @@ test("applyProjectGitSetup: AGENTS.md rastreado fica de fora do exclude e do ín
     assert.ok(r.exclude.added.includes("CLAUDE.md") && r.exclude.added.includes("CDD-MIND-MAP.md"));
     assert.deepEqual(trackedFiles(dir), ["AGENTS.md"], "o índice não muda");
     assert.equal(commitCount(dir), before);
+  });
+});
+
+test("applyProjectGitSetup: .playwright-mcp/ com arquivo rastreado fica de fora do exclude e vira trackedPlaywright (#275)", () => {
+  withRepo((dir) => {
+    const limpo = applyProjectGitSetup({ dir, ide: "claude" });
+    assert.equal(limpo.trackedPlaywright, false, "sem arquivo rastreado, sem aviso");
+  });
+  withRepo((dir) => {
+    mkdirSync(join(dir, ".playwright-mcp"));
+    writeFileSync(join(dir, ".playwright-mcp", "snap.md"), "x\n");
+    git(dir, "add", ".playwright-mcp/snap.md");
+    commit(dir, "versiona snapshot");
+    const r = applyProjectGitSetup({ dir, ide: "claude" });
+    assert.equal(r.trackedPlaywright, true);
+    assert.ok(!r.exclude.added.includes(".playwright-mcp/"), "arquivo rastreado: a linha não entra no exclude");
+    assert.ok(r.exclude.added.includes("CLAUDE.md"), "as outras entradas seguem");
+    assert.deepEqual(r.tracked, [], "a pasta não é candidata a sair do índice");
+  });
+  withTmp((dir) => {
+    assert.equal(applyProjectGitSetup({ dir, ide: "claude" }).trackedPlaywright, false, "raiz sem .git");
   });
 });
 

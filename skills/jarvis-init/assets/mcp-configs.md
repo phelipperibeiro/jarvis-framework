@@ -9,6 +9,7 @@ Este documento contém as configurações de MCPs (Model Context Protocol) neces
 | MCP | Propósito | Bloqueante |
 |-----|-----------|------------|
 | **Context7** | Documentação atualizada de bibliotecas | **Sim** |
+| **Playwright** | Navegador para testar a interface (oferta de teste no navegador do fim do `/eng.work`) | **Não** |
 | **TestSprite** | Geração automática de testes | **Não** |
 | **Sentry** | Observabilidade | **Não** |
 | **Redis** | Removido do init (event bus saiu do fork) | — |
@@ -19,7 +20,7 @@ Este documento contém as configurações de MCPs (Model Context Protocol) neces
 
 ## Caminhos de Configuração
 
-Cada IDE lê o MCP de um arquivo próprio, com formato próprio. O `jarvis init` (instalação e `--upgrade`) grava o **Context7** no arquivo de projeto da IDE escolhida: cria o arquivo se não existir e, se existir, só acrescenta o `context7` quando falta, sem tocar nos outros servidores. JSON inválido não é alterado (o init avisa). Fonte: documentação oficial de cada IDE (conferida em 2026-10); a tabela no código fica em `bin/lib/config/ide-config.js` (`mcp`).
+Cada IDE lê o MCP de um arquivo próprio, com formato próprio. O `jarvis init` (instalação e `--upgrade`) grava o **Context7** e o **Playwright** no arquivo de projeto da IDE escolhida: cria o arquivo se não existir e, se existir, só acrescenta os que faltam, numa gravação só, sem tocar nos outros servidores. JSON inválido não é alterado (o init avisa). Fonte: documentação oficial de cada IDE (conferida em 2026-10); a tabela no código fica em `bin/lib/config/ide-config.js` (`mcp`).
 
 | IDE | Arquivo de projeto (gravado pelo `jarvis init`) | Global | Chave e formato | Para ativar |
 |-----|-----------------------------------------------|--------|-----------------|-------------|
@@ -34,13 +35,15 @@ Cada IDE lê o MCP de um arquivo próprio, com formato próprio. O `jarvis init`
 
 Na IDE `gemini` (Gemini CLI / Antigravity) o `jarvis init` grava os dois arquivos de projeto. Na Windsurf, que só tem config global, ele não grava fora do workspace: mostra o trecho para colar.
 
-Quando um arquivo de MCP existe mas não dá para alterar com segurança (JSON com comentários ou inválido, raiz ou `mcpServers` que não é objeto, TOML que não parseia ou em que o bloco `[mcp_servers.context7]` não cabe, como uma tabela inline `mcp_servers = { … }` já existente, ou um `context7` que existe mas não parece um servidor, sem `command` nem URL preenchidos), o `jarvis init` **não mexe nele**: mostra o motivo e o trecho para colar à mão. Isso é só um aviso e não muda o código de saída, nem na instalação nem no `--upgrade`.
+Quando um arquivo de MCP existe mas não dá para alterar com segurança (JSON com comentários ou inválido, raiz ou `mcpServers` que não é objeto, TOML que não parseia ou em que os blocos `[mcp_servers.{servidor}]` não cabem, como uma tabela inline `mcp_servers = { … }` já existente, ou um `context7`/`playwright` que existe mas não parece um servidor, sem `command` nem URL preenchidos), o `jarvis init` **não mexe nele** (nem grava só um dos dois): mostra o motivo e o trecho para colar à mão, só com os servidores que faltam ou que não parecem servidor. Isso é só um aviso e não muda o código de saída, nem na instalação nem no `--upgrade`.
 
-Um `context7` conta como já configurado quando tem `command` (texto; em lista, só no OpenCode, que usa esse formato) ou uma URL (`url`, `httpUrl` no Gemini CLI, `serverUrl` no Antigravity). Se ele estiver desligado (`enabled = false` ou `disabled: true`), continua contando como configurado: o init não liga um servidor que a pessoa desligou.
+Um servidor (`context7` ou `playwright`) conta como já configurado quando tem `command` (texto; em lista, só no OpenCode, que usa esse formato) ou uma URL (`url`, `httpUrl` no Gemini CLI, `serverUrl` no Antigravity). Se ele estiver desligado (`enabled = false` ou `disabled: true`), continua contando como configurado: o init não liga um servidor que a pessoa desligou. É assim que se deixa de usar o Playwright (ver "Playwright MCP" abaixo).
 
-O `.codex/config.toml` é lido com um parser TOML (`smol-toml`) só para saber se o `context7` já existe; o arquivo nunca é reescrito, e o bloco é acrescentado no fim.
+O `.codex/config.toml` é lido com um parser TOML (`smol-toml`) só para saber quais servidores já existem; o arquivo nunca é reescrito, e os blocos que faltam são acrescentados no fim.
 
-### Context7 nos formatos que fogem do `mcpServers`
+Os arquivos JSON, ao contrário, são regravados por inteiro quando recebem um servidor novo: o init preserva a indentação, o BOM e a quebra de linha, mas arrays escritos numa linha só podem passar a ocupar várias, e inteiros acima de 2^53 perdem precisão (improvável numa config de MCP). Num arquivo versionado pelo time, o `git diff` mostra essa reformatação.
+
+### Context7 e Playwright nos formatos que fogem do `mcpServers`
 
 **Codex** (`.codex/config.toml`):
 
@@ -48,6 +51,10 @@ O `.codex/config.toml` é lido com um parser TOML (`smol-toml`) só para saber s
 [mcp_servers.context7]
 command = "npx"
 args = ["-y", "@upstash/context7-mcp"]
+
+[mcp_servers.playwright]
+command = "npx"
+args = ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--isolated", "--output-dir", "./.playwright-mcp"]
 ```
 
 **OpenCode** (`opencode.json`):
@@ -56,10 +63,52 @@ args = ["-y", "@upstash/context7-mcp"]
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "context7": { "type": "local", "command": ["npx", "-y", "@upstash/context7-mcp"], "enabled": true }
+    "context7": { "type": "local", "command": ["npx", "-y", "@upstash/context7-mcp"], "enabled": true },
+    "playwright": {
+      "type": "local",
+      "command": ["npx", "-y", "@playwright/mcp@latest", "--browser", "chrome", "--isolated", "--output-dir", "./.playwright-mcp"],
+      "enabled": true
+    }
   }
 }
 ```
+
+---
+
+## Playwright MCP (testes no navegador)
+
+Servidor [`@playwright/mcp`](https://github.com/microsoft/playwright-mcp): a IA abre o navegador, navega, clica e lê a tela. O Jarvis o usa na oferta de teste no navegador do fim do `/eng.work` (entregas com frontend). **Não bloqueia**: sem ele, a oferta diz o que falta e o fluxo segue. Guia para humanos: `docs/testes-no-navegador.md`.
+
+Entrada que o `jarvis init` grava (nos formatos `mcpServers`; Claude Code acrescenta `"type": "stdio"`):
+
+```json
+"playwright": {
+  "command": "npx",
+  "args": ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--isolated", "--output-dir", "./.playwright-mcp"]
+}
+```
+
+- `--browser chrome`: usa o Google Chrome do sistema, sem download. `--browser msedge` usa o Edge.
+- `--isolated`: perfil do navegador em memória; nenhum login fica salvo entre sessões.
+- `--output-dir ./.playwright-mcp`: snapshots e screenshots. No modo projeto, o init põe `.playwright-mcp/` no `.git/info/exclude`; no modo workspace a raiz não é repositório.
+- Com janela por padrão (dá para acompanhar). Em CI ou servidor sem tela, acrescente `--headless`.
+
+**O que falta para ativar** (o init mostra no resumo):
+
+1. Reiniciar a IDE e aprovar o servidor (coluna "Para ativar" da tabela acima).
+2. Ter o navegador **no mesmo sistema em que a IDE roda o servidor**:
+   - Linux/WSL: baixe o `.deb` do Google Chrome e rode `sudo apt install ./google-chrome-stable_current_amd64.deb`. O Chrome instalado no Windows **não** serve ao WSL.
+   - macOS e Windows: instalador do Chrome (ou use o Edge, com `--browser msedge`).
+   - Sem Chrome nem Edge: troque para `--browser chromium` e rode `npx @playwright/mcp@latest install-browser chromium` (download de ~150 MB). O init nunca baixa navegador.
+3. Validar: `npx @playwright/mcp@latest --version`.
+
+**Registry ou proxy corporativo:** se o `npx` falhar por certificado, acrescente `"env": { "NODE_USE_SYSTEM_CA": "1" }` à entrada (no OpenCode, `"environment"`; no Codex, uma tabela `[mcp_servers.playwright.env]`), para o Node usar os certificados do sistema. Confira na documentação do Node se a sua versão aceita a variável.
+
+**Versão fixa (CI):** troque `@playwright/mcp@latest` por `@playwright/mcp@{versão}` para não mudar de versão entre execuções.
+
+**Como não usar:** desligue o servidor (`"disabled": true`, `"enabled": false` ou `enabled = false`, conforme a IDE) ou recuse-o quando a IDE pedir aprovação. O init preserva a entrada desligada. **Apagar** a entrada não basta: o próximo `jarvis init --upgrade` a grava de novo.
+
+> Custo: cada servidor de MCP ativo soma as ferramentas dele ao contexto da sessão. Quem não testa interface pode desligar o Playwright.
 
 ---
 
@@ -75,6 +124,10 @@ Arquivo (global): `~/.config/devin/mcp_config.json` (versões antigas: `~/.codei
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--isolated", "--output-dir", "./.playwright-mcp"]
     },
     "redis": {
       "command": "uvx",
@@ -110,6 +163,10 @@ Arquivo: `.cursor/mcp.json` (projeto) ou `~/.cursor/mcp.json` (global)
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"]
     },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--isolated", "--output-dir", "./.playwright-mcp"]
+    },
     "redis": {
       "command": "uvx",
       "args": [
@@ -143,6 +200,10 @@ Arquivo: `.mcp.json` na raiz do workspace (projeto). Para o escopo de usuário, 
     "context7": {
       "command": "npx",
       "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--browser", "chrome", "--isolated", "--output-dir", "./.playwright-mcp"]
     },
     "redis": {
       "command": "uvx",
@@ -179,6 +240,15 @@ Arquivo: `.mcp.json` na raiz do workspace (projeto). Para o escopo de usuário, 
 mcp__context7__resolve-library-id({
   libraryName: "react"
 })
+```
+
+### Playwright (opcional)
+
+```javascript
+// Testar se o Playwright MCP responde (o nome da ferramenta muda por IDE; no Claude Code:)
+mcp__playwright__browser_navigate({ url: "about:blank" })
+// Sem resposta, com a entrada no arquivo de MCP: pendente de ativação (reiniciar/aprovar, Chrome
+// instalado). Nunca bloqueia o init.
 ```
 
 ### Redis

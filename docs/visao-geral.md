@@ -211,7 +211,7 @@ O banner do `init` mostra **versão + path de origem** do pacote.
 | Git | `VERSION_CONTROL` (github, gitlab), `VERSION_CONTROL_ACCESS` | repo pelo `git remote`; CLI oficial (`gh`, `glab`); nenhum token no ENV |
 | Demais | ver ENV-template | RTK, Advisor, QA… |
 
-**MCPs no `/jarvis-init`:** Context7 **obrigatório**, gravado pelo `jarvis init` no arquivo de MCP que a IDE lê, no formato dela (pendente de ativação até reiniciar a IDE, sem bloquear). Board e git não usam MCP: usam a CLI oficial, descoberta no init sem bloquear.
+**MCPs no `/jarvis-init`:** Context7 **obrigatório**, gravado pelo `jarvis init` no arquivo de MCP que a IDE lê, no formato dela (pendente de ativação até reiniciar a IDE, sem bloquear). Playwright **opcional**, gravado ao lado dele para o teste no navegador do fim do `/eng.work` (precisa do Google Chrome; não bloqueia). Board e git não usam MCP: usam a CLI oficial, descoberta no init sem bloquear.
 
 ---
 

@@ -246,7 +246,7 @@ Liste o que sobrou na pasta `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/` (`ls -A`, qu
 ✅ Consolidação {publicada | salva na sessão} {· arquivada} {· finalizada} {· sessão apagada}
 
 📄 Sessão: página-índice {SQUAD}/{produto}/history/{TASK_MANAGER_KEY}/{TASK_MANAGER_KEY}.md; cópias em {SQUAD}/{produto}/{slug}/decisions/ (architecture-{card}.md, plan-{card}.md…) e em history/{TASK_MANAGER_KEY}/
-📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md`, das rodadas anteriores `gate-checklist-rodada-{N}.md`, `gate-checklist.md`, `pull-request.md`, `daily.md` e dos arquivos de `consolidation/` (novos), só os que ainda existem (depois do Passo 9.1, nenhum)
+📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md`, `teste-manual.md`, das rodadas anteriores `gate-checklist-rodada-{N}.md`, `gate-checklist.md`, `pull-request.md`, `daily.md` e dos arquivos de `consolidation/` (novos), só os que ainda existem (depois do Passo 9.1, nenhum)
 
 📄 Funcionalidade(s): {SQUAD}/{produto}/{slug}/{slug}.md (uma linha por funcionalidade)
 🧾 Entrega(s):        {SQUAD}/{produto}/{slug}/deliveries/delivery-{AAAA-MM-DD}-{task_key}[-{slug}].md

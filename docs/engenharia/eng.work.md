@@ -36,6 +36,8 @@ Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa
 
 Com "Tarefa a tarefa", a última tarefa de cada fase é a `X.T` (testes da fase), que roda depois das tarefas numeradas e olha a fase inteira. Numa retomada, ele segue da tarefa em andamento (ou da primeira não iniciada da fase).
 
+Quando todas as fases terminam e a entrega tem frontend, ele **oferece testar no navegador** pelo Playwright MCP, antes da oferta de documentação (opcional, não trava o fluxo, e não entra na conta de `MAX_AI_EXECUTION_PERCENTAGE`). Tem frontend quando a área frontend está no `architecture.md` ou no `plan.md`, ou quando o diff desde a base tem `.vue`, `.svelte`, `.jsx`, `.tsx`, `.css`, `.scss`, `.sass`, `.less`, `.html` ou arquivos em `components/`, `pages/`, `views/` ou `layouts/` (`.ts` e `.js` só contam pela área). Sem frontend, não pergunta nada. Com Sim, ele monta o roteiro (`teste-manual.md`, só na sessão, pelo `teste-manual-template.md`), pergunta o ambiente (URLs e o meio de conferir o banco, só leitura), executa só depois da sua aprovação e registra cada cenário com resultado e evidência. Ele para e pergunta antes de abrir uma URL que não é local e não foi declarada, pergunta de novo antes de apagar o que o teste criou (a aprovação do roteiro não vale para a limpeza) e, se algo falhar, pergunta "Corrigir agora?" em vez de corrigir sozinho. Se o servidor `playwright` não estiver ativo na sessão, ele diz o que falta (o servidor no arquivo de MCP, reiniciar ou aprovar, o Google Chrome) e segue. Com Não, segue direto; o `/eng.pre-pr` aponta depois a falta do teste como lacuna 🟡. Instalação e dicas: [testes no navegador](../testes-no-navegador.md).
+
 Quando todas as fases terminam, antes de perguntar o que fazer depois, ele confere se a entrega já mexeu na documentação do projeto (o diff desde a branch base no remoto, `origin/{base}`, altera `docs/`, o `README` ou equivalente; o `CHANGELOG` sozinho não conta; se o `git fetch` da base falhar, ele usa a cópia local e avisa). Se mexeu, não pergunta nada: a mensagem final lista os arquivos de documentação já atualizados. Se não mexeu, ele **oferece** gerar ou atualizar a documentação a partir da entrega, com **Sim** como padrão (opcional, não trava o fluxo, e não entra na conta de `MAX_AI_EXECUTION_PERCENTAGE`). Com Sim, usa o skill `eng-global-docs-write`, mostra a proposta, só grava com a sua aprovação e comita a atualização em separado. Com Não, segue direto. Nos dois casos, se a documentação ficou desatualizada ou incompleta, é o `/eng.pre-pr` (Gate 9) que aponta depois.
 
 ## O limite da IA
@@ -53,6 +55,13 @@ No início, três perguntas (a primeira opção de cada é o fluxo de sempre); a
 | Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite da IA) |
 | Commits | Um por fase (como hoje) · Um por tarefa ("até N commits") · Um commit só ao final |
 | Depois do work | Rodar o `/eng.pre-pr` · Rodar o `/eng.pr` · Fluxo normal (como hoje: você segue os próximos comandos manualmente) |
+
+No fim, depois de todas as fases, até duas ofertas, nesta ordem (as duas opcionais):
+
+| Pergunta | Opções |
+|---|---|
+| Teste no navegador (só com frontend) | Sim, montar os cenários e testar no navegador · Não, seguir sem testar (como hoje) |
+| Documentação (só se o diff ainda não altera o guia de uso) | Sim, gerar ou atualizar agora · Não, seguir sem atualizar (como hoje) |
 
 Quando sai o commit, conforme a combinação (nada é commitado antes da sua validação; com "Todas de uma vez", a escolha do início já é a aprovação):
 

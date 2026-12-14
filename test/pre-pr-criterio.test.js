@@ -2,6 +2,7 @@
 // valor escrito em mais de um arquivo (rótulos da variante B e da pergunta do teto, teto de rodadas por urgência) e a numeração
 // dos gates citada em três lugares do workflow. Confere também as perguntas de transição do eng.pr e do eng.work que outros
 // comandos e guias repetem (#255, #268): a pergunta de merge, a oferta de documentação e as escolhas do início.
+// Confere também o teste no navegador do fim do /eng.work (#275): o template do roteiro, a oferta da Fase 6.2 e o uso no /eng.pre-pr.
 // Guarda só o texto (a prosa não tem teste de comportamento).
 // Rode com: npm run test:filtro
 import { test } from "node:test";
@@ -361,7 +362,7 @@ const OFERTA_DOCS =
 test("a oferta de documentação do eng.work tem o \"Sim\" primeiro e só aparece quando o diff não altera o guia (#268)", () => {
   const linha = read(TRANSITIONS)
     .split("\n")
-    .find((l) => l.startsWith("| `eng.work` | Fim (Fase 6.2"));
+    .find((l) => l.startsWith("| `eng.work` | Fim (Fase 6.2") && l.includes("documentação do projeto"));
   assert.ok(linha, `${TRANSITIONS} sem a linha da oferta de documentação do eng.work. ${OFERTA_DOCS}`);
   const celulas = linha.split("|").map((c) => c.trim());
   const opcoes = celulas[celulas.length - 2].split(" · ").map((o) => o.trim());
@@ -515,4 +516,342 @@ test("as escolhas do início do eng.work oferecem tarefa a tarefa e um por taref
   for (const rotulo of ["Tarefa a tarefa", "Um por tarefa"]) {
     assert.ok(regra.includes(rotulo), `rules-on-demand/engineering/eng.work-rules.md sem "${rotulo}". ${ESCOLHAS_INICIO}`);
   }
+});
+
+// O teste no navegador do fim do /eng.work (#275) é guardado de propósito: o template, a oferta da 6.2 e o pre-pr
+// repetem os mesmos rótulos.
+const TESTE_NAVEGADOR =
+  "O teste no navegador é guardado de propósito (#275): ao mudá-lo, atualize o template, o eng.work, o eng.pre-pr, os guias e test/pre-pr-criterio.test.js junto.";
+const TEMPLATE_TESTE = "templates/engineering/teste-manual-template.md";
+
+test("teste no navegador: o template tem ambiente, cenários com resultado e evidência, e limpeza com confirmação", () => {
+  const texto = read(TEMPLATE_TESTE);
+  for (const titulo of [
+    "## Ambiente",
+    "## Cenários",
+    "## Limpeza",
+    "## Falhas e próximos passos",
+  ]) {
+    assert.ok(
+      texto.includes(`\n${titulo}\n`),
+      `${TEMPLATE_TESTE} sem a seção "${titulo}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  for (const resultado of ["✅ Passou", "⚠️ Passou com ressalva", "❌ Falhou"]) {
+    assert.ok(
+      texto.includes(resultado),
+      `${TEMPLATE_TESTE} sem o resultado "${resultado}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  assert.ok(
+    texto.includes("**Evidência:**"),
+    `${TEMPLATE_TESTE} sem a evidência do cenário. ${TESTE_NAVEGADOR}`
+  );
+  assert.ok(
+    texto.includes("banco não conferido"),
+    `${TEMPLATE_TESTE} sem "banco não conferido". ${TESTE_NAVEGADOR}`
+  );
+  const limpeza = texto.split("\n## Limpeza\n")[1].split("\n## ")[0];
+  assert.match(
+    limpeza,
+    /A aprovação do roteiro não vale para a limpeza/,
+    `${TEMPLATE_TESTE}: a limpeza sem a confirmação própria antes de apagar. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    texto,
+    /Nenhuma senha neste arquivo/,
+    `${TEMPLATE_TESTE} sem a trava de senha. ${TESTE_NAVEGADOR}`
+  );
+});
+
+const SIM_TESTE = "Sim, montar os cenários e testar no navegador";
+const NAO_TESTE = "Não, seguir sem testar (como hoje)";
+
+test("teste no navegador: a oferta do eng.work vem antes da de documentação, só com frontend, iguais na regra, no workflow e no guia", () => {
+  const transicoes = read(TRANSITIONS);
+  const linhas = transicoes.split("\n").filter((l) => l.startsWith("| `eng.work` | Fim (Fase 6.2"));
+  const linha = linhas.find((l) => l.includes("no navegador"));
+  assert.ok(
+    linha,
+    `${TRANSITIONS} sem a linha da oferta de teste no navegador. ${TESTE_NAVEGADOR}`
+  );
+  assert.ok(
+    linhas.indexOf(linha) < linhas.findIndex((l) => l.includes("documentação do projeto")),
+    `${TRANSITIONS}: a oferta de teste deveria vir antes da de documentação. ${TESTE_NAVEGADOR}`
+  );
+  const celulas = linha.split("|").map((c) => c.trim());
+  assert.deepEqual(
+    celulas[celulas.length - 2].split(" · ").map((o) => o.trim()),
+    [SIM_TESTE, NAO_TESTE],
+    `${TRANSITIONS}: a oferta de teste com o "Sim" primeiro e o "como hoje" por último. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    celulas[2],
+    /frontend/,
+    `${TRANSITIONS}: a oferta de teste sem a condição de frontend. ${TESTE_NAVEGADOR}`
+  );
+  // Regra 5: o teste-manual.md entra no consolidado de links logo depois do plan.md.
+  assert.ok(
+    transicoes.includes("`plan.md`, `teste-manual.md`"),
+    `${TRANSITIONS}: a regra 5 sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
+  );
+
+  // No workflow: a oferta antes da de documentação, com os mesmos rótulos e as travas.
+  const work = read(WORK);
+  const oferta = work.indexOf("**Oferta de teste no navegador");
+  const docs = work.indexOf("**Oferta de Documentação");
+  assert.ok(
+    oferta >= 0 && oferta < docs,
+    `${WORK}: a oferta de teste deveria vir antes da de documentação. ${TESTE_NAVEGADOR}`
+  );
+  const trecho = work.slice(oferta, docs);
+  const sim = trecho.indexOf(`**${SIM_TESTE}**`);
+  const nao = trecho.indexOf(`**${NAO_TESTE}**`);
+  assert.ok(
+    sim >= 0 && nao > sim,
+    `${WORK}: os rótulos da oferta de teste fora da ordem da tabela. ${TESTE_NAVEGADOR}`
+  );
+  for (const ext of [
+    ".vue",
+    ".svelte",
+    ".jsx",
+    ".tsx",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".html",
+  ]) {
+    assert.ok(
+      trecho.includes(`\`${ext}\``),
+      `${WORK}: a condição de frontend sem ${ext}. ${TESTE_NAVEGADOR}`
+    );
+  }
+  for (const travado of [
+    "`.ts` e `.js` sozinhos não contam",
+    "teste-manual-template.md",
+    "pare e pergunte antes de abrir",
+    "a aprovação do roteiro não vale para a limpeza",
+    '"Corrigir agora?"',
+    "não conta no `MAX_AI_EXECUTION_PERCENTAGE`",
+  ]) {
+    assert.ok(
+      trecho.includes(travado),
+      `${WORK}: a oferta de teste sem "${travado}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  // O padrão é o "Não" (a ordem põe o Sim primeiro só por ser a ação).
+  assert.ok(
+    trecho.includes(`**${NAO_TESTE}** (o padrão quando o usuário não escolhe)`),
+    `${WORK}: a oferta de teste sem o "Não" como padrão. ${TESTE_NAVEGADOR}`
+  );
+  assert.doesNotMatch(
+    trecho,
+    /\*\*Sim, montar[^\n]*\(padrão\)/,
+    `${WORK}: o "Sim" da oferta de teste não pode ser o padrão. ${TESTE_NAVEGADOR}`
+  );
+  // A condição também vale pela área, e o diff tem fonte (a mesma base da oferta de documentação).
+  for (const fonte of [
+    "área frontend está no `architecture.md` ou no `plan.md`",
+    "origin/{Branch base}...HEAD",
+  ]) {
+    assert.ok(
+      trecho.includes(fonte),
+      `${WORK}: a condição de frontend sem "${fonte}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  // Os outros lugares que repetem o consolidado de links da regra 5 e a lista da retomada também citam o arquivo.
+  for (const arquivo of [
+    "workflows/engineering/eng.spec-consolidate.md",
+    "rules-on-demand/warm-up-resume-rules.md",
+  ]) {
+    assert.ok(
+      read(arquivo).includes("`plan.md`, `teste-manual.md`"),
+      `${arquivo} sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  // A tabela de skills tem a linha que o flow-map lê como MCP.
+  assert.ok(
+    work.includes("| Fase 6 › 6.2 Oferta de teste no navegador | `playwright` (MCP"),
+    `${WORK}: a tabela de skills sem a linha do Playwright. ${TESTE_NAVEGADOR}`
+  );
+
+  // O guia do /eng.work repete os rótulos.
+  const guia = read(GUIA_WORK);
+  assert.ok(
+    guia.includes(`| Teste no navegador (só com frontend) | ${SIM_TESTE} · ${NAO_TESTE} |`),
+    `${GUIA_WORK}: a tabela do fim sem a oferta de teste com os mesmos rótulos. ${TESTE_NAVEGADOR}`
+  );
+});
+
+test("teste no navegador: o eng.pre-pr usa o teste-manual.md nos itens 5 a 7 e aponta 🟡 com a condição de frontend do eng.work", () => {
+  const preprLinhas = read(PRE_PR).split("\n");
+  const item = (n) => preprLinhas.find((l) => l.startsWith(`${n}. `));
+  for (const n of [5, 6, 7]) {
+    assert.match(
+      item(n) ?? "",
+      /teste-manual\.md/,
+      `${PRE_PR}: o item ${n} dos gates sem o teste-manual.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  const seis = item(6);
+  assert.ok(
+    seis.includes('🟡 "mudança de frontend sem teste no navegador"'),
+    `${PRE_PR}: o item 6 sem a lacuna 🟡 "mudança de frontend sem teste no navegador". ${TESTE_NAVEGADOR}`
+  );
+  // A condição de frontend é a mesma da oferta do eng.work: as mesmas extensões e pastas, e .ts/.js só pela área.
+  const work = read(WORK);
+  const oferta = work.slice(
+    work.indexOf("**Oferta de teste no navegador"),
+    work.indexOf("**Oferta de Documentação")
+  );
+  const condicao = [".vue", ".svelte", ".jsx", ".tsx", ".css", ".scss", ".sass", ".less", ".html"]
+    .map((ext) => `\`${ext}\``)
+    .concat(["`components/`", "`pages/`", "`views/`", "`layouts/`"]);
+  for (const trecho of condicao) {
+    assert.ok(
+      oferta.includes(trecho),
+      `${WORK}: a condição de frontend sem ${trecho}. ${TESTE_NAVEGADOR}`
+    );
+    assert.ok(
+      seis.includes(trecho),
+      `${PRE_PR}: o item 6 sem ${trecho} (condição do eng.work). ${TESTE_NAVEGADOR}`
+    );
+  }
+  assert.ok(
+    seis.includes("`.ts` e `.js` só pela área"),
+    `${PRE_PR}: o item 6 sem ".ts e .js só pela área". ${TESTE_NAVEGADOR}`
+  );
+  // O que cada item faz com o arquivo, e não só o nome dele.
+  assert.ok(
+    item(5).includes("cenário ❌ sem correção vira lacuna"),
+    `${PRE_PR}: o item 5 sem "cenário ❌ sem correção vira lacuna". ${TESTE_NAVEGADOR}`
+  );
+  for (const trecho of [
+    "sem `teste-manual.md` com cenários executados",
+    "Refutação:",
+    "área frontend no `architecture.md` ou no `plan.md`",
+    "área Interface e UX",
+  ]) {
+    assert.ok(seis.includes(trecho), `${PRE_PR}: o item 6 sem "${trecho}". ${TESTE_NAVEGADOR}`);
+  }
+  assert.ok(
+    preprLinhas.some((l) => l.startsWith("### {Área:") && l.includes("Interface e UX")),
+    `${PRE_PR}: "Interface e UX" deveria ser uma das áreas do relatório. ${TESTE_NAVEGADOR}`
+  );
+  assert.ok(
+    item(7).includes(".playwright-mcp/"),
+    `${PRE_PR}: o item 7 sem a evidência em .playwright-mcp/. ${TESTE_NAVEGADOR}`
+  );
+  // O guia do pre-pr cita a lacuna e aponta o guia dos testes no navegador.
+  const guia = read(GUIA_PRE_PR);
+  for (const trecho of [
+    "mudança de frontend sem teste no navegador",
+    "../testes-no-navegador.md",
+  ]) {
+    assert.ok(guia.includes(trecho), `${GUIA_PRE_PR} sem "${trecho}". ${TESTE_NAVEGADOR}`);
+  }
+});
+
+// Correções da rodada 1 do pre-pr da #275: a lacuna "sem teste no navegador" pode fechar, o cenário ❌ tem severidade,
+// a 6.2 reimprime o bloco e as listas de arquivos da sessão citam o teste-manual.md.
+test("teste no navegador: a lacuna pode fechar na rodada 2, o cenário ❌ tem severidade e as listas da sessão citam o teste-manual.md", () => {
+  const prepr = read(PRE_PR).split("\n");
+  const linha = (inicio) => prepr.find((l) => l.startsWith(inicio)) ?? "";
+  // O item 6 também roda quando o roteiro da sessão mudou (ele fica fora do diff), na tabela da rodada e na de chamadas.
+  for (const inicio of ["  | Interface (6) |", "| Gates › item 6 |"]) {
+    assert.match(
+      linha(inicio),
+      /teste-manual\.md.*mais novo que o relatório da rodada anterior/,
+      `${PRE_PR}: "${inicio}" sem o gatilho do teste-manual.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  assert.match(
+    linha("5. "),
+    /lacuna 🟡/,
+    `${PRE_PR}: o item 5 sem a severidade do cenário ❌. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    read(GUIA_PRE_PR),
+    /teste-manual\.md.* mais novo que o relatório anterior/,
+    `${GUIA_PRE_PR} sem o gatilho da rodada seguinte. ${TESTE_NAVEGADOR}`
+  );
+  // A 6.2 do eng.work reimprime o bloco de arquivos da sessão depois do teste.
+  const work = read(WORK);
+  const oferta = work.slice(
+    work.indexOf("**Oferta de teste no navegador"),
+    work.indexOf("**Oferta de Documentação")
+  );
+  assert.ok(
+    oferta.includes("reimprima o bloco"),
+    `${WORK}: a oferta de teste sem a reimpressão do bloco. ${TESTE_NAVEGADOR}`
+  );
+  // As listas dos arquivos da sessão citam o teste-manual.md (a regra 5 e quem a repete).
+  for (const arquivo of [
+    "rules-on-demand/engineering/eng.transitions-rules.md",
+    "docs/engenharia/README.md",
+    "workflows/engineering/eng.spec-consolidate.md",
+    "rules-on-demand/warm-up-resume-rules.md",
+  ]) {
+    assert.ok(
+      read(arquivo).includes("teste-manual.md"),
+      `${arquivo} sem o teste-manual.md na lista da sessão. ${TESTE_NAVEGADOR}`
+    );
+  }
+});
+
+test("teste no navegador: o Playwright aparece nas listas de MCP do init (#275)", () => {
+  for (const arquivo of [
+    "skills/jarvis-init/assets/setup-guide.md",
+    "skills/jarvis-init/assets/onboarding-checklist.md",
+    "docs/estrutura/skills.md",
+    "README.md",
+    "docs/visao-geral.md",
+  ]) {
+    assert.match(
+      read(arquivo),
+      /Playwright/,
+      `${arquivo} sem o Playwright na lista de MCPs do init. ${TESTE_NAVEGADOR}`
+    );
+  }
+  // O mcp-configs.md avisa que o JSON é reformatado quando recebe o servidor novo.
+  assert.match(
+    read("skills/jarvis-init/assets/mcp-configs.md"),
+    /regravados por inteiro/,
+    `mcp-configs.md sem o aviso de que o JSON é regravado. ${TESTE_NAVEGADOR}`
+  );
+});
+
+// Correções da rodada 2 do pre-pr da #275: o gatilho do teste-manual.md vale para os itens 5 e 6, com o diff vazio e com a medida.
+test("teste no navegador: o teste-manual.md mais novo faz os itens 5 e 6 rodarem, mesmo com o diff vazio, pela data de modificação", () => {
+  const prepr = read(PRE_PR).split("\n");
+  const linha = (inicio) => prepr.find((l) => l.startsWith(inicio)) ?? "";
+  for (const inicio of [
+    "| Gates › item 5 |",
+    "  | Testes automatizados (5) |",
+    "| Gates › item 6 |",
+    "  | Interface (6) |",
+  ]) {
+    assert.match(
+      linha(inicio),
+      /teste-manual\.md.*mais novo que o relatório da rodada anterior/,
+      `${PRE_PR}: "${inicio}" sem o gatilho do teste-manual.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  const vazio = linha("- **Sem nenhum arquivo no diff incremental:**");
+  assert.match(
+    vazio,
+    /salvo os itens 5 e 6/,
+    `${PRE_PR}: a regra do diff vazio sem a exceção dos itens 5 e 6. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    vazio,
+    /data de modificação/,
+    `${PRE_PR}: o "mais novo" sem a medida. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    read(GUIA_PRE_PR),
+    /data de modificação do arquivo\), mesmo sem commit novo/,
+    `${GUIA_PRE_PR} sem o gatilho com a medida. ${TESTE_NAVEGADOR}`
+  );
 });
