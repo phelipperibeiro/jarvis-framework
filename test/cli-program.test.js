@@ -61,3 +61,11 @@ test("explicitEnvPath: o --env vence; sem ele (ou vazio), vale o --env-file (#26
   assert.equal(explicitEnvPath({ env: "", envFile: "b.md" }), "b.md");
   assert.equal(explicitEnvPath({}), undefined);
 });
+
+test("buildProgram: jarvis init registra --from <ide> para a migração entre IDEs (#279)", () => {
+  const init = buildProgram().commands.find((c) => c.name() === "init");
+  const from = init.options.find((o) => o.long === "--from");
+  assert.ok(from, init.options.map((o) => o.long).join(", "));
+  assert.equal(from.required, true, "--from exige o nome da IDE de origem");
+  assert.match(init.helpInformation(), /--from <ide>/);
+});

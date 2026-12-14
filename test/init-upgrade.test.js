@@ -273,6 +273,29 @@ test("init --upgrade --remove-stale: remove só o obsoleto; especialização reg
   );
 });
 
+// #279: no Codex o sync gera uma skill por workflow (eng-start, warm-up…); o upgrade não as trata
+// como obsoletas, e uma skill que saiu do framework continua saindo.
+test("init --upgrade --ide codex --remove-stale: as skills dos workflows ficam; a obsoleta sai (#279)", () => {
+  withWorkspace(
+    {
+      ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
+      ".codex/skills/skill-antigo/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(!existsSync(join(ws, ".codex/skills/skill-antigo")));
+      for (const name of ["eng-start", "eng-plan", "warm-up", "prod-spec-prd"]) {
+        assert.ok(existsSync(join(ws, `.codex/skills/${name}/SKILL.md`)), name);
+      }
+      assert.doesNotMatch(r.stdout, /saíram do framework:[\s\S]*eng-start/);
+      const again = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
+      assert.equal(again.status, 0, again.stderr);
+      assert.doesNotMatch(again.stdout, /saíram do framework/);
+    }
+  );
+});
+
 // #219: o eng-backend-nestjs e o eng-backend-microservices-trace saíram do core sem entrar no
 // OBSOLETE_PATHS: o fluxo de obsoletos os lista; o registrado em BACKEND_SPECIALIZATIONS fica.
 test("init --upgrade: nestjs e microservices-trace saíram do core; listados e removidos com --remove-stale, o registrado fica (#219)", () => {

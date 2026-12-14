@@ -13,7 +13,7 @@ bin/
 ├── jarvis.js              # entrypoint (bin no package.json)
 ├── postinstall.js          # após npm install: só imprime as dicas
 ├── commands/
-│   ├── init.js             # jarvis init [--ide] [--force] [--upgrade [--yes] [--remove-stale]]; em pasta já instalada, menu Atualizar / Reinstalar / Cancelar; grava o Context7 e o Playwright no MCP da IDE
+│   ├── init.js             # jarvis init [--ide] [--from <ide>] [--force] [--upgrade [--yes] [--remove-stale]]; em pasta já instalada, menu Atualizar / Reinstalar / Cancelar; grava o Context7 e o Playwright no MCP da IDE
 │   ├── list.js             # jarvis list
 │   ├── info.js             # jarvis info …
 │   ├── whoami.js           # jarvis whoami
@@ -46,6 +46,7 @@ bin/
 | Comando | Função |
 |---------|--------|
 | `jarvis init --ide cursor` | Copia assets → `.$IDE/`, sessions, lock |
+| `jarvis init --ide codex --from claude` | Migração entre IDEs (#279, `lib/core/ide-migrate.js`): valida antes de escrever (IDE suportada e diferente, `ENV.md` na origem, destino sem `ENV.md`, sem `--upgrade`; erro = saída 1), copia o `ENV.md` (troca só `IDE` e `FLOWS_FOLDER`), `overlays/`, `taxonomy.md`, `members.md` e as skills do usuário **antes** do sync, sem sobrescrever nada e sem escrever na origem; o sync roda com `keepEnvValues`. O resumo lista o copiado, o pulado, o que não tem equivalente e os servidores de MCP para copiar à mão (só os nomes), e avisa dos dois `ENV.md` (`--ide` no terminal) e do `AGENTS.md` (`/jarvis-init upgrade`) |
 | `jarvis list` / `info` | Descobre agents/skills/workflows no framework |
 | `jarvis whoami` | Resolve `USER` (ENV → git → SO) |
 | `jarvis docs sync\|fetch\|publish\|archive\|finalize\|migrate\|sessions` | Integração com o Central docs, por funcionalidade (#220): `archive`/`finalize` são os passos 2 e 3 da consolidação (guardar e depois apagar o original ligado, inclusive os arquivos da sessão, #229); `migrate` move o layout antigo para a estrutura nova; `sessions` lista as sessões, o que falta e quais estão pendentes (`--json`, `--pendentes`, `--proxima`); `publish --manifest --dry-run` simula; `publish --manifest`, `finalize`, `sessions` e `daily-report` conferem as chaves de caminho do `ENV.md` e param com `$` sem valor (status 1, sem stack trace) |

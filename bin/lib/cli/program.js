@@ -99,6 +99,10 @@ export function buildProgram() {
     .option("--ide <ide>", "IDE a configurar (pula o menu interativo)")
     .option("--force", "Reinstala sem mostrar o menu: sobrescreve os arquivos do framework")
     .option(
+      "--from <ide>",
+      "Migra de outra IDE: instala a do --ide e copia o que é seu (ENV.md, overlay, skills suas); a origem não muda"
+    )
+    .option(
       "--upgrade",
       "Atualiza sem mostrar o menu: arquivos do framework, variáveis novas do ENV e pastas de documentos"
     )

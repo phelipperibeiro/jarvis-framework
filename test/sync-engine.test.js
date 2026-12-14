@@ -265,6 +265,21 @@ test("syncAssets: codex gera skills dos workflows, agents em TOML e o link .agen
   });
 });
 
+test("syncAssets: codex com erro num passo (agents com o mesmo nome) registra o erro e segue com os outros", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    write(root, "agents/a/eng.x.md");
+    write(root, "agents/b/eng-x.md");
+
+    const result = syncAssets(target, "codex", {});
+
+    assert.equal(result.errors.length, 1, JSON.stringify(result.errors));
+    assert.match(result.errors[0], /^\(codex\) agents em TOML: dois agents viram "eng-x"/);
+    assert.ok(existsSync(join(target, ".codex/skills/eng-start/agents/openai.yaml")));
+    assert.ok(lstatSync(join(target, ".agents/skills")).isSymbolicLink());
+  });
+});
+
 test("syncAssets: codex não toca um .agents/skills que não é do Jarvis e avisa", () => {
   withJarvisRoot((root, target) => {
     buildMinimalFramework(root);

@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -295,3 +297,135 @@ test("applyIdeMigration recusa destino fora da pasta da IDE nova ou dentro da or
     assert.ok(!existsSync(join(ws, "fora.md")));
   });
 });
+
+// ── jarvis init --ide codex --from claude (CLI real, pasta temporária) ────
+
+const CLI = join(import.meta.dirname, "..", "bin", "jarvis.js");
+
+function runInit(cwd, ...args) {
+  return spawnSync(process.execPath, [CLI, "init", ...args], {
+    cwd,
+    input: "",
+    encoding: "utf-8",
+    stdio: "pipe",
+    env: { ...process.env, JARVIS_SKIP_CLI_CHECK: "1", NO_COLOR: "1" },
+  });
+}
+
+/** Workspace com uma instalação do Claude (só o que a migração precisa) e um repositório. */
+function withClaudeWorkspace(fn) {
+  const ws = mkdtempSync(join(tmpdir(), "jarvis-init-from-"));
+  try {
+    write(join(ws, "app", ".git", "HEAD"), "");
+    write(
+      join(ws, ".claude", "ENV.md"),
+      `WORKSPACE=ws\nIDE=claude\nFLOWS_FOLDER=commands\nRTK_ENABLED=false\nSEGREDO=${SECRET}\n`
+    );
+    write(join(ws, ".claude", "taxonomy.md"), "minha taxonomia");
+    write(join(ws, ".claude", "overlays", "acme", "rules", "acme-rules.md"), "regra");
+    write(
+      join(ws, ".claude", "skills", "minha-skill", "SKILL.md"),
+      "---\nname: minha-skill\n---\n"
+    );
+    write(join(ws, ".claude", "settings.local.json"), `{"k":"${SECRET}"}`);
+    write(
+      join(ws, ".mcp.json"),
+      JSON.stringify({ mcpServers: { github: { command: "x", env: { T: SECRET } } } })
+    );
+    return fn(ws);
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+}
+
+test("init --ide codex --from claude: instala o Codex com o que é do usuário e não muda a origem", () => {
+  withClaudeWorkspace((ws) => {
+    const before = treeHashes(join(ws, ".claude"));
+
+    const r = runInit(ws, "--ide", "codex", "--from", "claude");
+
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(treeHashes(join(ws, ".claude")), before);
+    const codex = join(ws, ".codex");
+    const env = readFileSync(join(codex, "ENV.md"), "utf-8");
+    assert.match(env, /^IDE=codex$/m);
+    assert.match(env, /^FLOWS_FOLDER=workflows$/m);
+    assert.match(env, /^RTK_ENABLED=false$/m, "valores da origem ficam (keepEnvValues)");
+    assert.match(env, new RegExp(`^SEGREDO=${SECRET}$`, "m"));
+    assert.equal(readFileSync(join(codex, "taxonomy.md"), "utf-8"), "minha taxonomia");
+    assert.ok(existsSync(join(codex, "overlays", "acme", "rules", "acme-rules.md")));
+    assert.ok(existsSync(join(codex, "skills", "minha-skill", "SKILL.md")));
+    assert.ok(existsSync(join(codex, "skills", "eng-start", "SKILL.md")), "skills dos workflows");
+    assert.ok(lstatSync(join(ws, ".agents", "skills")).isSymbolicLink());
+    // resumo: listas, MCP à mão e os avisos; nenhum valor aparece
+    const out = r.stdout + r.stderr;
+    assert.match(out, /MIGRAÇÃO \.claude\/ → \.codex\//);
+    assert.match(out, /Sem equivalente, ficou só em \.claude\/: settings\.local\.json/);
+    assert.match(out, /MCP para copiar à mão de \.mcp\.json para \.codex\/config\.toml: github/);
+    assert.match(out, /dois ENV\.md/);
+    assert.match(out, /use --ide codex/);
+    assert.match(out, /\$jarvis-init upgrade/);
+    assert.doesNotMatch(out, new RegExp(SECRET));
+  });
+});
+
+test("init --from: recusa --upgrade, a mesma IDE, origem sem ENV.md e destino já instalado, sem escrever nada", () => {
+  withClaudeWorkspace((ws) => {
+    const cases = [
+      [["--ide", "codex", "--from", "claude", "--upgrade"], /rode sem --upgrade/],
+      [["--ide", "claude", "--from", "claude"], /mesma pasta/],
+      [["--ide", "codex", "--from", "cursor"], /\.cursor\/ENV\.md não existe/],
+      [["--ide", "codex", "--from", "vscode"], /IDE não suportada/],
+    ];
+    for (const [args, message] of cases) {
+      const r = runInit(ws, ...args);
+      assert.equal(r.status, 1, args.join(" "));
+      assert.match(r.stdout + r.stderr, message);
+      assert.ok(!existsSync(join(ws, ".codex")), args.join(" "));
+    }
+
+    write(join(ws, ".codex", "ENV.md"), "IDE=codex\n");
+    const r = runInit(ws, "--ide", "codex", "--from", "claude");
+    assert.equal(r.status, 1);
+    assert.match(r.stdout + r.stderr, /\.codex\/ENV\.md já existe/);
+    assert.equal(readFileSync(join(ws, ".codex", "ENV.md"), "utf-8"), "IDE=codex\n");
+    assert.deepEqual(readdirSync(join(ws, ".codex")), ["ENV.md"]);
+  });
+});
+
+test("init --from com .codex/ só com o config.toml do Codex: migra, mantém o config.toml e sincroniza as rules", () => {
+  withClaudeWorkspace((ws) => {
+    const config = '[model_providers.meu]\nname = "meu"\n';
+    write(join(ws, ".codex", "config.toml"), config);
+
+    const r = runInit(ws, "--ide", "codex", "--from", "claude");
+
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /Reinstalar/);
+    const after = readFileSync(join(ws, ".codex", "config.toml"), "utf-8");
+    assert.ok(after.startsWith(config), "o config.toml do usuário fica (o Jarvis só acrescenta)");
+    assert.match(r.stdout, /Rules sincronizadas/);
+    assert.ok(existsSync(join(ws, ".codex", "rules", "engineering", "eng-rules.md")));
+  });
+});
+
+test(
+  "init --from: erro ao copiar um item sai com 1, mostra o item e a instalação segue",
+  { skip: process.getuid?.() === 0 },
+  () => {
+    withClaudeWorkspace((ws) => {
+      const blocked = join(ws, ".claude", "taxonomy.md");
+      chmodSync(blocked, 0o000);
+      try {
+        const r = runInit(ws, "--ide", "codex", "--from", "claude");
+
+        assert.equal(r.status, 1);
+        assert.match(r.stdout + r.stderr, /\.codex\/taxonomy\.md: EACCES/);
+        assert.ok(existsSync(join(ws, ".codex", "skills", "minha-skill", "SKILL.md")));
+        assert.ok(existsSync(join(ws, ".codex", "skills", "eng-start", "SKILL.md")));
+      } finally {
+        chmodSync(blocked, 0o644);
+      }
+    });
+  }
+);

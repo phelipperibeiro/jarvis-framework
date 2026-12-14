@@ -182,6 +182,20 @@ Escolha **Upgrade (C)** — adiciona chaves novas do template sem apagar os valo
 
 ---
 
+## Trocar de IDE (migração)
+
+Para usar outra IDE no mesmo workspace sem perder o que é seu (ex.: do Claude Code para o Codex):
+
+```bash
+jarvis init --ide codex --from claude
+```
+
+- Instala a IDE do `--ide` como uma instalação nova e copia da pasta de origem o `ENV.md` (só `IDE` e `FLOWS_FOLDER` mudam; os outros valores ficam), o `overlays/`, o `taxonomy.md`, o `members.md` e as skills que são suas (as que o framework não traz).
+- A origem não muda e continua funcionando. No destino, nada que já existe é sobrescrito; com o `ENV.md` já lá, a migração para e manda usar o `--upgrade`.
+- Não copia: o que não tem equivalente na outra IDE (ex.: `settings.local.json`), que aparece no resumo, e os servidores de MCP que não são do Jarvis: o resumo diz os nomes, para você copiar à mão (os valores nunca são lidos nem impressos).
+- Com dois `ENV.md` no workspace, use `--ide {ide}` nos comandos `jarvis` do terminal; mudar uma variável numa IDE não muda na outra. Depois, rode `/jarvis-init upgrade` na IDE nova (no Codex, `$jarvis-init upgrade`) para ajustar o `AGENTS.md` às duas.
+- No Codex, as skills ficam em `.codex/skills/` e o Codex as acha pelo link `.agents/skills`; os workflows viram skills com hífen (`/eng.start` → `$eng-start`) e os agents ganham um `.toml` em `.codex/agents/`.
+
 ## Estilo dos artefatos
 
 O `/jarvis-init` pergunta o `ARTIFACT_STYLE` (variável do `ENV.md`):

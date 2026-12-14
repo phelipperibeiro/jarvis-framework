@@ -180,6 +180,26 @@ test("workflowSkillNames lê os nomes das subpastas e ignora os de documentaçã
   }
 });
 
+test("todo workflow e todo agent do framework vira um nome válido e único no Codex", () => {
+  const root = join(import.meta.dirname, "..");
+  const collect = (dir, acc = []) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, e.name);
+      if (e.isDirectory()) collect(full, acc);
+      else if (e.name.endsWith(".md") && !["AGENTS.md", "README.md"].includes(e.name))
+        acc.push(full);
+    }
+    return acc;
+  };
+  for (const folder of ["workflows", "agents"]) {
+    const names = collect(join(root, folder)).map((f) => codexName(f));
+    assert.equal(new Set(names).size, names.length, `${folder}: nomes repetidos`);
+  }
+  const skills = readdirSync(join(root, "skills"));
+  const clash = [...workflowSkillNames(join(root, "workflows"))].filter((n) => skills.includes(n));
+  assert.deepEqual(clash, [], "skill do framework com o nome de um workflow");
+});
+
 // ── agents/openai.yaml ────────────────────────────────────────────────────
 
 test("writeOpenAIYaml grava agents/openai.yaml com display_name e short_description", () => {

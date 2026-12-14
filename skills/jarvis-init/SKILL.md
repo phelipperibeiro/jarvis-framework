@@ -105,6 +105,8 @@ Regras que **substituem** qualquer trecho legado deste skill ou dos assets:
 
 ## Fluxo de Trabalho Detalhado
 
+**Trocar de IDE (#279):** quem já usa o Jarvis numa IDE e quer outra no mesmo workspace roda, no terminal, `jarvis init --ide {nova} --from {atual}` (ex.: `--ide codex --from claude`). Ele instala a IDE nova e copia o que é da pessoa (`ENV.md` com `IDE` e `FLOWS_FOLDER` trocados, `overlays/`, `taxonomy.md`, `members.md`, skills próprias); a pasta de origem não muda. Depois, na IDE nova, este skill roda com `upgrade` para deixar o `AGENTS.md` servindo às duas IDEs (item 3 do Passo 7). Com dois `ENV.md`, os comandos `jarvis` do terminal precisam do `--ide {ide}`.
+
 ### 0. Conferir a versão (antes de tudo)
 
 O texto deste skill e dos assets em `$IDE/` é o da versão que fez o último sync (`jarvis-lock.json`). Se ela estiver atrás do Jarvis global, você estaria seguindo regras antigas.

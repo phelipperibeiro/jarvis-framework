@@ -13,6 +13,7 @@ import {
   getIDEConfig,
   getIDEFolder,
   getIDEValues,
+  getMCPTargets,
   getWorkflowsFolder,
   isIDESupported,
 } from "../lib/config/ide-config.js";
@@ -54,6 +55,7 @@ import { rootIsRepo, detectWorkspaceMode, normalizeWorkspaceMode } from "../lib/
 import { documentPendencies, reposOutsideMap, reposPendencyLine } from "../lib/core/repos-map.js";
 import { LOCAL_EXCLUDE_ENTRIES, applyProjectGitSetup } from "../lib/core/git-exclude.js";
 import { workflowSkillNames } from "../lib/core/codex-assets.js";
+import { applyIdeMigration, planIdeMigration } from "../lib/core/ide-migrate.js";
 import { EnvPathError, checkEnvPaths, planSessionsSetup } from "../lib/core/env-paths.js";
 import { PLAYWRIGHT, ensureMcpServers } from "../lib/core/mcp-config.js";
 
@@ -385,12 +387,63 @@ function setupMcp(workspaceDir, ide) {
   logger.info("");
 }
 
+/** Mostra no máximo `limit` itens de uma lista, com "… e mais N". */
+function logList(items, color, limit = 15) {
+  for (const item of items.slice(0, limit)) logger.info(`${color}    ${item}${NC}`);
+  if (items.length > limit) logger.info(`${DIM}    … e mais ${items.length - limit}${NC}`);
+}
+
+/**
+ * Resumo da migração (#279): o que foi copiado, pulado e o que não tem equivalente, os
+ * servidores de MCP a copiar à mão (só os nomes) e o que fazer com os dois ENV.md.
+ * @param {ReturnType<typeof planIdeMigration>} plan
+ * @param {ReturnType<typeof applyIdeMigration>} report
+ */
+export function logMigrationSummary(plan, report) {
+  const src = `.${getIDEFolder(plan.from)}`;
+  const dest = `.${getIDEFolder(plan.to)}`;
+  logger.info(`${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}`);
+  logger.info(`${CYAN}  🔀 MIGRAÇÃO ${src}/ → ${dest}/${NC}`);
+  logger.info(`${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}`);
+  logger.info(`${GREEN}  Copiado (${report.copied.length}):${NC}`);
+  logList(report.copied, GREEN);
+  if (report.skipped.length) {
+    logger.info(`${DIM}  Pulado, já existia no destino (${report.skipped.length}):${NC}`);
+    logList(report.skipped, DIM);
+  }
+  for (const error of report.errors) logger.error(`${RED}  ✗ ${error}${NC}`);
+  if (plan.notMigrated.length) {
+    logger.info(`${YELLOW}  Sem equivalente, ficou só em ${src}/: ${plan.notMigrated.join(", ")}${NC}`);
+  }
+  const mcpDest = getMCPTargets(plan.to)[0]?.path;
+  for (const { file, servers } of plan.mcpManual) {
+    logger.info(
+      `${YELLOW}  MCP para copiar à mão de ${file}${mcpDest ? ` para ${mcpDest}` : ""}: ${servers.join(", ")}${NC}`
+    );
+  }
+  for (const file of plan.mcpUnreadable) {
+    logger.info(`${YELLOW}  ${file} não pôde ser lido: confira os servidores de MCP à mão.${NC}`);
+  }
+  logger.info("");
+  logger.info(`${YELLOW}  ⚠ Agora há dois ENV.md (${src}/ e ${dest}/), e ${src}/ continua funcionando.${NC}`);
+  logger.info(`${YELLOW}    Nos comandos jarvis do terminal, use --ide ${plan.to}; mudar uma variável numa IDE não muda na outra.${NC}`);
+  const initSkill = plan.to === "codex" ? "$jarvis-init" : "/jarvis-init";
+  logger.info(`${YELLOW}  ⚠ Falta ajustar o AGENTS.md para as duas IDEs: na ${getIDEConfig(plan.to)?.name}, rode ${initSkill} upgrade.${NC}`);
+  logger.info("");
+}
+
 export async function init(flags) {
   configureFromFlags(flags);
 
   const cwd = process.cwd();
 
   showBanner();
+
+  if (flags.from && flags.upgrade) {
+    logger.error(`${RED}❌ A migração (--from) é uma instalação: rode sem --upgrade.${NC}\n`);
+    process.exitCode = 1;
+    return;
+  }
 
   if (flags.upgrade) {
     process.exitCode = await runUpgrade(cwd, flags);
@@ -472,6 +525,35 @@ export async function init(flags) {
 
   const ideDir = join(cwd, `.${getIDEFolder(ide)}`);
 
+  // Migração (#279): valida tudo antes de escrever. A origem nunca é escrita; no destino nada é
+  // sobrescrito, por isso uma instalação que já tem ENV.md não recebe migração (use --upgrade).
+  let migration = null;
+  if (flags.from) {
+    closeReader();
+    try {
+      migration = planIdeMigration({
+        workspaceDir: cwd,
+        from: flags.from,
+        to: ide,
+        frameworkRoot: getFrameworkRoot(),
+      });
+    } catch (error) {
+      logger.error(`${RED}❌ Migração --from ${flags.from}: ${error.message}${NC}\n`);
+      process.exitCode = 1;
+      return;
+    }
+    if (existsSync(migration.env.dest)) {
+      logger.error(
+        `${RED}❌ .${getIDEFolder(ide)}/ENV.md já existe: a migração não sobrescreve uma instalação. Para atualizá-la, use jarvis init --ide ${ide} --upgrade.${NC}\n`
+      );
+      process.exitCode = 1;
+      return;
+    }
+    logger.info(
+      `${GREEN}✓ Migração: .${getIDEFolder(flags.from)}/ → .${getIDEFolder(ide)}/ (a origem não muda)${NC}\n`
+    );
+  }
+
   // Avisos de versão antes do menu: quem escolhe reinstalar (ou usa --force) já sabe se vai
   // rebaixar os assets. O resultado vai para o runUpgrade, que não repete o aviso (Q8).
   const lockVersion = readLockVersion(cwd);
@@ -480,7 +562,8 @@ export async function init(flags) {
   // Reinstalação: --force ou a opção 2 do menu sobrescrevem os assets (cpSync force:true).
   let forceSync = !!flags.force;
 
-  if (existsSync(ideDir) && !forceSync) {
+  // Na migração não há menu: o destino ainda não tem ENV.md e nada nele é sobrescrito.
+  if (existsSync(ideDir) && !forceSync && !migration) {
     const choice = await askInstalledMenu({
       folder: getIDEFolder(ide),
       lockVersion,
@@ -505,13 +588,17 @@ export async function init(flags) {
   closeReader();
 
   const ideConfig = getIDEConfig(ide);
+  // A cópia vem antes do sync: o taxonomy.md do usuário chega primeiro e o sync não o troca.
+  const migrationReport = migration ? applyIdeMigration(migration) : null;
+  if (migrationReport?.errors.length) process.exitCode = 1;
+
   logger.info(`${BLUE}Configurando ambiente para ${ideConfig?.name}...${NC}`);
   logger.info("");
   const result = syncAssets(cwd, ide, {
     force: forceSync,
     workflowsFolder: getWorkflowsFolder(ide),
-    // Reinstalação não troca valor do ENV.md (RTK_ENABLED=false fica), como o upgrade (Q1).
-    keepEnvValues: forceSync,
+    // Reinstalação e migração não trocam valor do ENV.md (RTK_ENABLED=false fica), como o upgrade (Q1).
+    keepEnvValues: forceSync || !!migration,
   });
 
   for (const item of result.copied) {
@@ -526,7 +613,7 @@ export async function init(flags) {
   // Reinstalação com o ENV.md: o mesmo passo de rules do --upgrade (#83). Sem ENV.md (instalação
   // nova), o Passo 8 do /jarvis-init sincroniza depois.
   const envOnDisk = join(ideDir, "ENV.md");
-  if (forceSync && existsSync(envOnDisk)) {
+  if ((forceSync || migration) && existsSync(envOnDisk)) {
     const { rulesSync } = filterRulesByEnv(cwd, ide, envOnDisk);
     logRulesFilter(rulesSync);
     if (rulesSync.errors.length) process.exitCode = 1;
@@ -569,6 +656,7 @@ export async function init(flags) {
 
   logger.info("");
   setupMcp(cwd, ide);
+  if (migration) logMigrationSummary(migration, migrationReport);
 
   const pkg = getPackageInfo();
 
@@ -617,8 +705,12 @@ export async function init(flags) {
   }
 
   logger.info("");
-  logger.info(`${DIM}  Isso irá criar o arquivo ENV.md com as configurações${NC}`);
-  logger.info(`${DIM}  necessárias para o funcionamento do JARVIS.${NC}`);
+  if (migration) {
+    logger.info(`${DIM}  O ENV.md já veio da migração; use o upgrade para conferir o AGENTS.md.${NC}`);
+  } else {
+    logger.info(`${DIM}  Isso irá criar o arquivo ENV.md com as configurações${NC}`);
+    logger.info(`${DIM}  necessárias para o funcionamento do JARVIS.${NC}`);
+  }
   logger.info("");
   logger.info(`${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}`);
   logger.info("");
