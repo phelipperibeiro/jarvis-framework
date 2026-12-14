@@ -6,7 +6,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 
 > Versões anteriores a `2.1.1` não foram documentadas retroativamente neste changelog — o histórico detalhado dessas versões continua disponível via `git log`.
 
-## Não lançado
+## [9.2.0] - 2026-12-14
 
 ### Added
 - **Codex completo no `jarvis init` (#279)**: a instalação do Codex entrega o que ele lê. Cada workflow vira uma skill com hífen no lugar do ponto (`/eng.start` → `$eng-start`, `metadata.source: jarvis-workflow`). Cada skill ganha um `agents/openai.yaml` e cada agent um `.codex/agents/{nome}.toml`; os `.md` dos agents ficam, porque os workflows os citam. O link `.agents/skills` → `.codex/skills` (junction no Windows; sem link possível, uma cópia marcada com `.jarvis-copy`, refeita a cada sync, que só apaga o que trouxe de `.codex/skills`: o que o usuário criou nela fica, com aviso, e a migração a partir do Codex o lista no resumo) é onde o Codex procura as skills, e no modo projeto ele entra no `.gitignore` junto com `.codex/`. O `openai.yaml` e o `.toml` gerados têm uma marca na 1ª linha. Sem ela, o arquivo é do usuário e o sync não o regrava. O `AGENTS.md` ganha um bloco do Codex (ler `.codex/rules/`; `/eng.plan` é `$eng-plan`), e a mensagem final do `init` diz como invocar.
