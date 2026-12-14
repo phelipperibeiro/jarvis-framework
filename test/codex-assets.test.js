@@ -95,7 +95,7 @@ test("writeWorkflowSkills gera uma skill por workflow e pula AGENTS.md e README.
 
     const result = writeWorkflowSkills(ide, "workflows");
 
-    assert.deepEqual(result, { written: ["eng-start", "prod-spec"], skipped: [] });
+    assert.deepEqual(result, { written: ["eng-start", "prod-spec"], skipped: [], removed: [] });
     assert.deepEqual(readdirSync(join(ide, "skills")).sort(), ["eng-start", "prod-spec"]);
     const skill = readFileSync(join(ide, "skills", "eng-start", "SKILL.md"), "utf-8");
     assert.match(skill, /Inicia a tarefa \(equivale a \/eng\.start\)/);
@@ -118,9 +118,28 @@ test("writeWorkflowSkills não toca uma skill do usuário com o mesmo nome, mas 
 
     const result = writeWorkflowSkills(ide, "workflows");
 
-    assert.deepEqual(result, { written: ["eng-plan"], skipped: ["eng-start"] });
+    assert.deepEqual(result, { written: ["eng-plan"], skipped: ["eng-start"], removed: [] });
     assert.equal(readFileSync(join(ide, "skills", "eng-start", "SKILL.md"), "utf-8"), userSkill);
     assert.match(readFileSync(join(ide, "skills", "eng-plan", "SKILL.md"), "utf-8"), /Plano/);
+  } finally {
+    rmSync(ide, { recursive: true, force: true });
+  }
+});
+
+test("writeWorkflowSkills apaga a skill gerada cujo workflow saiu e mantém as do usuário", () => {
+  const ide = tmp();
+  try {
+    write(join(ide, "workflows", "eng.start.md"), "---\ndescription: A\n---\n");
+    write(
+      join(ide, "skills", "eng-velho", "SKILL.md"),
+      "---\nname: eng-velho\ndescription: x\nmetadata:\n  area: global\n  source: jarvis-workflow\n---\n"
+    );
+    write(join(ide, "skills", "minha", "SKILL.md"), "---\nname: minha\ndescription: x\n---\n");
+
+    const result = writeWorkflowSkills(ide, "workflows");
+
+    assert.deepEqual(result.removed, ["eng-velho"]);
+    assert.deepEqual(readdirSync(join(ide, "skills")).sort(), ["eng-start", "minha"]);
   } finally {
     rmSync(ide, { recursive: true, force: true });
   }
@@ -129,7 +148,11 @@ test("writeWorkflowSkills não toca uma skill do usuário com o mesmo nome, mas 
 test("writeWorkflowSkills sem a pasta de workflows não faz nada", () => {
   const ide = tmp();
   try {
-    assert.deepEqual(writeWorkflowSkills(ide, "workflows"), { written: [], skipped: [] });
+    assert.deepEqual(writeWorkflowSkills(ide, "workflows"), {
+      written: [],
+      skipped: [],
+      removed: [],
+    });
     assert.equal(existsSync(join(ide, "skills")), false);
   } finally {
     rmSync(ide, { recursive: true, force: true });

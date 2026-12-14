@@ -103,10 +103,11 @@ export function companyProfilesFor(activeProfile, overlaysDir) {
 
 /**
  * @param {{ ideSkillsDir: string, frameworkSkillsDir: string, registered?: Set<string>,
- *   companyProfiles?: Iterable<string> }} p - `companyProfiles`: os perfis de empresa
+ *   companyProfiles?: Iterable<string>, generated?: Set<string> }} p - `companyProfiles`: os perfis de empresa
  *   (`companyProfilesFor`); um skill cujo nome começa com `{perfil}-` de algum
  *   deles nunca é obsoleto. Vazio = sem esse filtro. O prefixo inclui o hífen: com `claro`, os
- *   skills `claro` e `claroapp` continuam candidatos.
+ *   skills `claro` e `claroapp` continuam candidatos. `generated`: nomes que o sync gera na
+ *   própria IDE (no Codex, as skills dos workflows, #279) e por isso nunca são obsoletos.
  * @returns {string[]} nomes (pastas) de skills instalados que o framework não tem mais
  */
 export function findStaleSkills({
@@ -114,6 +115,7 @@ export function findStaleSkills({
   frameworkSkillsDir,
   registered = new Set(),
   companyProfiles = new Set(),
+  generated = new Set(),
 }) {
   if (!existsSync(ideSkillsDir)) return [];
   const companyPrefixes = [...companyProfiles].filter(Boolean).map((p) => `${p}-`);
@@ -123,6 +125,7 @@ export function findStaleSkills({
     .filter((name) => existsSync(join(ideSkillsDir, name, "SKILL.md")))
     .filter((name) => !existsSync(join(frameworkSkillsDir, name)))
     .filter((name) => !registered.has(name))
+    .filter((name) => !generated.has(name))
     .filter((name) => !companyPrefixes.some((prefix) => name.startsWith(prefix)))
     .sort();
 }

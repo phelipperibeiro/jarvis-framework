@@ -125,14 +125,15 @@ function isGeneratedWorkflowSkill(skillDir) {
 }
 
 /**
- * Grava uma skill por workflow da pasta `.codex/{workflowsFolder}/` (já achatada pelo sync).
- * Uma pasta de skill que já existe sem a marca de gerada é do usuário: não é tocada.
+ * Grava uma skill por workflow da pasta `.codex/{workflowsFolder}/` (já achatada pelo sync) e
+ * apaga as skills geradas cujo workflow saiu. Uma pasta de skill sem a marca de gerada é do
+ * usuário: não é tocada.
  * @param {string} ideDir - Pasta `.codex/`
  * @param {string} workflowsFolder - Nome da pasta de workflows dentro de `ideDir`
- * @returns {{ written: string[], skipped: string[] }} nomes das skills
+ * @returns {{ written: string[], skipped: string[], removed: string[] }} nomes das skills
  */
 export function writeWorkflowSkills(ideDir, workflowsFolder) {
-  const result = { written: [], skipped: [] };
+  const result = { written: [], skipped: [], removed: [] };
   const workflowsDir = join(ideDir, workflowsFolder);
   if (!existsSync(workflowsDir)) return result;
   const files = readdirSync(workflowsDir, { withFileTypes: true })
@@ -155,6 +156,19 @@ export function writeWorkflowSkills(ideDir, workflowsFolder) {
       buildWorkflowSkill({ workflowFile: file, description, workflowsFolder })
     );
     result.written.push(name);
+  }
+
+  const skillsDir = join(ideDir, "skills");
+  const current = new Set([...result.written, ...result.skipped]);
+  for (const entry of existsSync(skillsDir)
+    ? readdirSync(skillsDir, { withFileTypes: true })
+    : []) {
+    if (!entry.isDirectory() || current.has(entry.name)) continue;
+    const skillDir = join(skillsDir, entry.name);
+    if (isGeneratedWorkflowSkill(skillDir)) {
+      rmSync(skillDir, { recursive: true, force: true });
+      result.removed.push(entry.name);
+    }
   }
   return result;
 }

@@ -49,6 +49,15 @@ test("skill registrado em *_SPECIALIZATIONS nunca é obsoleto", () => {
   });
 });
 
+test("skill gerada pelo sync na IDE (generated, ex.: skills dos workflows no Codex) nunca é obsoleta (#279)", () => {
+  withDirs(["eng-start", "warm-up", "antigo"], [], (ide, fw) => {
+    const generated = new Set(["eng-start", "warm-up"]);
+    assert.deepEqual(findStaleSkills({ ideSkillsDir: ide, frameworkSkillsDir: fw, generated }), [
+      "antigo",
+    ]);
+  });
+});
+
 test("registeredSpecializations: aceita vírgulas, colchetes, aspas e espaços", () => {
   const set = registeredSpecializations(
     parseEnvEntries("A_SPECIALIZATIONS=a,b\nB_SPECIALIZATIONS=[ \"c\" , 'd' ]\nOUTRA=x\n")

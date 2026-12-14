@@ -53,6 +53,7 @@ import {
 import { rootIsRepo, detectWorkspaceMode, normalizeWorkspaceMode } from "../lib/core/workspace-mode.js";
 import { documentPendencies, reposOutsideMap, reposPendencyLine } from "../lib/core/repos-map.js";
 import { LOCAL_EXCLUDE_ENTRIES, applyProjectGitSetup } from "../lib/core/git-exclude.js";
+import { workflowSkillNames } from "../lib/core/codex-assets.js";
 import { EnvPathError, checkEnvPaths, planSessionsSetup } from "../lib/core/env-paths.js";
 import { PLAYWRIGHT, ensureMcpServers } from "../lib/core/mcp-config.js";
 
@@ -883,6 +884,9 @@ async function runUpgrade(cwd, flags) {
     frameworkSkillsDir: join(getFrameworkRoot(), "skills"),
     registered: registeredSpecializations(parseEnvEntries(envText)),
     companyProfiles: companyProfilesFor(activeProfile, join(ideRoot, "overlays")),
+    // No Codex o sync gera uma skill por workflow (#279): não são obsoletas.
+    generated:
+      ide === "codex" ? workflowSkillNames(join(getFrameworkRoot(), "workflows")) : undefined,
   });
   let staleRemoved = [];
   let staleErrors = [];
