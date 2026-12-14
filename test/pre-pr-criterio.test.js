@@ -2,7 +2,7 @@
 // valor escrito em mais de um arquivo (rótulos da variante B e da pergunta do teto, teto de rodadas por urgência) e a numeração
 // dos gates citada em três lugares do workflow. Confere também as perguntas de transição do eng.pr e do eng.work que outros
 // comandos e guias repetem (#255, #268): a pergunta de merge, a oferta de documentação e as escolhas do início.
-// Confere também o teste no navegador do fim do /eng.work (#275): o template do roteiro.
+// Confere também o teste no navegador do fim do /eng.work (#275): o template do roteiro e a oferta da Fase 6.2.
 // Guarda só o texto (a prosa não tem teste de comportamento).
 // Rode com: npm run test:filtro
 import { test } from "node:test";
@@ -362,7 +362,7 @@ const OFERTA_DOCS =
 test("a oferta de documentação do eng.work tem o \"Sim\" primeiro e só aparece quando o diff não altera o guia (#268)", () => {
   const linha = read(TRANSITIONS)
     .split("\n")
-    .find((l) => l.startsWith("| `eng.work` | Fim (Fase 6.2"));
+    .find((l) => l.startsWith("| `eng.work` | Fim (Fase 6.2") && l.includes("documentação do projeto"));
   assert.ok(linha, `${TRANSITIONS} sem a linha da oferta de documentação do eng.work. ${OFERTA_DOCS}`);
   const celulas = linha.split("|").map((c) => c.trim());
   const opcoes = celulas[celulas.length - 2].split(" · ").map((o) => o.trim());
@@ -561,5 +561,95 @@ test("teste no navegador: o template tem ambiente, cenários com resultado e evi
     texto,
     /Nenhuma senha neste arquivo/,
     `${TEMPLATE_TESTE} sem a trava de senha. ${TESTE_NAVEGADOR}`
+  );
+});
+
+const SIM_TESTE = "Sim, montar os cenários e testar no navegador";
+const NAO_TESTE = "Não, seguir sem testar (como hoje)";
+
+test("teste no navegador: a oferta do eng.work vem antes da de documentação, só com frontend, iguais na regra, no workflow e no guia", () => {
+  const transicoes = read(TRANSITIONS);
+  const linhas = transicoes.split("\n").filter((l) => l.startsWith("| `eng.work` | Fim (Fase 6.2"));
+  const linha = linhas.find((l) => l.includes("no navegador"));
+  assert.ok(
+    linha,
+    `${TRANSITIONS} sem a linha da oferta de teste no navegador. ${TESTE_NAVEGADOR}`
+  );
+  assert.ok(
+    linhas.indexOf(linha) < linhas.findIndex((l) => l.includes("documentação do projeto")),
+    `${TRANSITIONS}: a oferta de teste deveria vir antes da de documentação. ${TESTE_NAVEGADOR}`
+  );
+  const celulas = linha.split("|").map((c) => c.trim());
+  assert.deepEqual(
+    celulas[celulas.length - 2].split(" · ").map((o) => o.trim()),
+    [SIM_TESTE, NAO_TESTE],
+    `${TRANSITIONS}: a oferta de teste com o "Sim" primeiro e o "como hoje" por último. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    celulas[2],
+    /frontend/,
+    `${TRANSITIONS}: a oferta de teste sem a condição de frontend. ${TESTE_NAVEGADOR}`
+  );
+  // Regra 5: o teste-manual.md entra no consolidado de links logo depois do plan.md.
+  assert.ok(
+    transicoes.includes("`plan.md`, `teste-manual.md`"),
+    `${TRANSITIONS}: a regra 5 sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
+  );
+
+  // No workflow: a oferta antes da de documentação, com os mesmos rótulos e as travas.
+  const work = read(WORK);
+  const oferta = work.indexOf("**Oferta de teste no navegador");
+  const docs = work.indexOf("**Oferta de Documentação");
+  assert.ok(
+    oferta >= 0 && oferta < docs,
+    `${WORK}: a oferta de teste deveria vir antes da de documentação. ${TESTE_NAVEGADOR}`
+  );
+  const trecho = work.slice(oferta, docs);
+  const sim = trecho.indexOf(`**${SIM_TESTE}**`);
+  const nao = trecho.indexOf(`**${NAO_TESTE}**`);
+  assert.ok(
+    sim >= 0 && nao > sim,
+    `${WORK}: os rótulos da oferta de teste fora da ordem da tabela. ${TESTE_NAVEGADOR}`
+  );
+  for (const ext of [
+    ".vue",
+    ".svelte",
+    ".jsx",
+    ".tsx",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".html",
+  ]) {
+    assert.ok(
+      trecho.includes(`\`${ext}\``),
+      `${WORK}: a condição de frontend sem ${ext}. ${TESTE_NAVEGADOR}`
+    );
+  }
+  for (const travado of [
+    "`.ts` e `.js` sozinhos não contam",
+    "teste-manual-template.md",
+    "pare e pergunte antes de abrir",
+    "a aprovação do roteiro não vale para a limpeza",
+    '"Corrigir agora?"',
+    "não conta no `MAX_AI_EXECUTION_PERCENTAGE`",
+  ]) {
+    assert.ok(
+      trecho.includes(travado),
+      `${WORK}: a oferta de teste sem "${travado}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  // A tabela de skills tem a linha que o flow-map lê como MCP.
+  assert.ok(
+    work.includes("| Fase 6 › 6.2 Oferta de teste no navegador | `playwright` (MCP"),
+    `${WORK}: a tabela de skills sem a linha do Playwright. ${TESTE_NAVEGADOR}`
+  );
+
+  // O guia do /eng.work repete os rótulos.
+  const guia = read(GUIA_WORK);
+  assert.ok(
+    guia.includes(`| Teste no navegador (só com frontend) | ${SIM_TESTE} · ${NAO_TESTE} |`),
+    `${GUIA_WORK}: a tabela do fim sem a oferta de teste com os mesmos rótulos. ${TESTE_NAVEGADOR}`
   );
 });

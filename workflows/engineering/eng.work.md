@@ -33,6 +33,7 @@ Este comando executa a **implementação de código** seguindo o plano de execu�
 | Fase 3 › 3.3.2 Implementar Testes Faltantes (Opção B) | `/eng-qa` | Se a estratégia do `architecture.md` seção 6.5 indicar uma especialização registrada em `QA_SPECIALIZATIONS` |
 | Fase 3 › 3.1 Implementar Código (exceção) | `eng.advisor.agent` (agente) | Só por exceção: questão nova em aberto, com o Advisor habilitado no `eng.start` (cabeçalho do `architecture.md`) |
 | Fase 5 › 5.2 e "Se houver bloqueio técnico" | `/eng-global-task-comment` | Se houver desvio do plano: mudança de direção, fase bloqueada ou questão nova consultada ao Advisor, só com o Sim da pergunta (regra de ouro; freelance: o skill registra no `task-log.md`); sem o Sim, o texto fica no `task-comment-*.md` |
+| Fase 6 › 6.2 Oferta de teste no navegador | `playwright` (MCP: `browser_navigate`, `browser_snapshot`) | Quando todas as fases forem concluídas, a entrega tiver frontend (área ou diff), o usuário disser Sim e o servidor `playwright` estiver ativo na sessão; roteiro pelo `teste-manual-template.md` |
 | Fase 6 › 6.2 Oferta de Documentação | `/eng-global-docs-write` | Quando todas as fases forem concluídas, a oferta for feita (o diff ainda não altera o guia de uso do repositório) e o usuário disser Sim a gerar/atualizar a documentação |
 
 ---
@@ -411,13 +412,13 @@ Com **Tarefa a tarefa**, a pergunta é pela próxima tarefa (`{próxima}`): a {N
 
 ### 6.2 Se Todas as Fases Foram Concluídas
 
-Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra.
+Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação" e a escolha "Depois do work".
 
 ```
 🎉 TODAS AS FASES CONCLUÍDAS!
 
 📁 Sessão: $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md` e `plan.md` (atualizado, com comentários por fase; quantas fases concluídas), cada um com a nota de estado, mais os links do card/issue
+📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md` (atualizado, com comentários por fase; quantas fases concluídas) e, quando existir, `teste-manual.md` (com o resultado do teste no navegador), cada um com a nota de estado, mais os links do card/issue
 🌿 Branch: {NOME_DA_BRANCH} (git branch --show-current; nome da skill eng-global-branch) — {N} commits realizados
 
 📊 Resumo:
@@ -437,6 +438,21 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
 ⚠️ LEMBRETE: push e PR são responsabilidade do `eng.pr`.
 ```
 
+**Oferta de teste no navegador (opcional, não trava o fluxo; não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** Vem antes da oferta de documentação e só aparece quando a entrega tem frontend. Sem frontend, não pergunte nada.
+
+- **Tem frontend** quando a área frontend está no `architecture.md` ou no `plan.md` (ou foi carregada na 3.1) **ou** quando o diff desde a base (`git diff --name-only origin/{Branch base}...HEAD`, a mesma conferência da oferta de documentação) tem arquivo `.vue`, `.svelte`, `.jsx`, `.tsx`, `.css`, `.scss`, `.sass`, `.less` ou `.html`, ou arquivo dentro de uma pasta `components/`, `pages/`, `views/` ou `layouts/`. `.ts` e `.js` sozinhos não contam: só valem pela área.
+- Pergunte com `AskUserQuestion` (sem a ferramenta, use a tabela de `prod-rules.md`): **"Quer montar os cenários e testar esta entrega no navegador (Playwright)?"**, nesta ordem:
+  - **Sim, montar os cenários e testar no navegador**
+  - **Não, seguir sem testar (como hoje)** (o padrão quando o usuário não escolhe): segue para a oferta de documentação. A falta do teste é apontada depois pelo `/eng.pre-pr` como lacuna 🟡.
+- **Com Sim, sem as ferramentas `browser_*` do servidor `playwright` nesta sessão:** não teste. Diga o que falta (o servidor `playwright` no arquivo de MCP da IDE, que o `jarvis init` grava; reiniciar a IDE ou aprovar o servidor; o Google Chrome instalado no mesmo sistema da IDE; detalhes em `mcp-configs.md` do skill `jarvis-init`) e siga para a oferta de documentação.
+- **Com Sim e o servidor ativo**, cinco passos:
+  1. **Roteiro.** Monte `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/teste-manual.md` pelo `$IDE/templates/engineering/teste-manual-template.md` (fica só na sessão). Os cenários vêm de `$ENG_DOCS/qa/strategies/{task-id}-test-strategy.md`, quando existir, ou dos critérios de aceite do card e do `architecture.md`. Pergunte o ambiente: as URLs do frontend e do backend e o meio de conferir o banco (só leitura); sem meio informado, os cenários registram "banco não conferido". Nenhuma senha no arquivo: o login é feito pela pessoa na janela do navegador ou com um usuário de teste que já existe.
+  2. **Aprovação.** Mostre o roteiro e só execute com a aprovação.
+  3. **Execução.** Rode cada cenário pelo Playwright (`browser_navigate`, `browser_snapshot` e as demais ferramentas `browser_*`) e registre o resultado (✅ Passou, ⚠️ Passou com ressalva, ❌ Falhou) com a evidência (snapshot ou screenshot em `.playwright-mcp/`, status das requisições, estado do banco). **Trava de ambiente:** URL que não é local e não foi declarada no roteiro → pare e pergunte antes de abrir.
+  4. **Limpeza.** Liste o que o teste criou (id e nome exato) e **pergunte antes de apagar**: a aprovação do roteiro não vale para a limpeza. Sem a confirmação, nada é apagado; com ela, apague e confira.
+  5. **Falhas.** Liste o que falhou e pergunte **"Corrigir agora?"**. O Jarvis não corrige sozinho: com o Sim, a correção segue o ciclo normal (Fases 3 a 5, testes passando) em **commit próprio**; com o Não, as falhas ficam no `teste-manual.md` para o `/eng.pre-pr`.
+- Antes da próxima pergunta, o consolidado de links (regra 5 de `eng.transitions-rules.md`) já inclui o `teste-manual.md`.
+
 **Oferta de Documentação (opcional, não trava o fluxo; não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** Antes da escolha "Depois do work", confira se a entrega já atualizou a documentação: `git fetch origin {Branch base}` e `git diff --name-only origin/{Branch base}...HEAD`, com a `Branch base:` do `architecture.md` (a base remota, porque a local pode estar atrás e trazer mudanças de outros PRs já mergeados; sem remoto, use a branch local). Se o `git fetch` falhar (sem rede ou sem login), use a `origin/{Branch base}` que já existe localmente (ou, sem ela, a branch local) e avise em uma linha que a base pode estar desatualizada.
 
 - **O diff já altera o guia de uso do repositório** (`docs/`, `README` ou equivalente; o `CHANGELOG` sozinho não conta): **não faça a oferta**. Mostre, na mensagem acima, a linha `📚 Documentação: …` com esses arquivos e siga para a escolha "Depois do work".
@@ -444,7 +460,7 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
   - **Sim, gerar ou atualizar agora** (padrão): use o skill `/eng-global-docs-write` para analisar o diff desde a base remota (`origin/{Branch base}`, a mesma da conferência acima) e propor a atualização do guia de uso do repositório (o que existe **hoje**; nunca histórico, nem "antes"/"passou a", nem funcionalidade removida — ela some do guia, não vira uma nota de descontinuação). Mostre a edição proposta e só grave com a aprovação. Comite em **commit próprio** (`{TASK_MANAGER_KEY} docs({escopo}): atualizar documentação da entrega`, `Refs: {TASK_MANAGER_KEY}`), fora da sequência de commits da entrega.
   - **Não, seguir sem atualizar (como hoje)**: segue direto para a escolha "Depois do work". A lacuna, se houver, é apontada depois pelo Gate 9 do `/eng.pre-pr` ("Documentação do projeto").
 
-Depois da oferta (com Sim ou Não), ou sem ela quando a documentação já foi atualizada, siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
+Depois da oferta de documentação (com Sim ou Não), ou sem ela quando a documentação já foi atualizada, siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
 
 ## Regras Importantes
 
