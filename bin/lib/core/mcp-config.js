@@ -31,8 +31,30 @@ export const CONTEXT7 = Object.freeze({
   required: true,
 });
 
+/**
+ * Playwright MCP: o navegador para testar a interface (oferta do fim do `/eng.work`). Gravado por
+ * padrão, mas não bloqueia: precisa do Google Chrome no mesmo sistema da IDE. Perfil em memória
+ * (`--isolated`) e saída em `.playwright-mcp/` (no `.git/info/exclude` no modo projeto). Para não
+ * usar, a pessoa desliga ou recusa o servidor na IDE (o init preserva a entrada desligada).
+ * @type {Readonly<McpServer>}
+ */
+export const PLAYWRIGHT = Object.freeze({
+  name: "playwright",
+  command: "npx",
+  args: Object.freeze([
+    "-y",
+    "@playwright/mcp@latest",
+    "--browser",
+    "chrome",
+    "--isolated",
+    "--output-dir",
+    "./.playwright-mcp",
+  ]),
+  required: false,
+});
+
 /** Servidores que o `jarvis init` grava, nesta ordem. */
-export const MCP_SERVERS = Object.freeze([CONTEXT7]);
+export const MCP_SERVERS = Object.freeze([CONTEXT7, PLAYWRIGHT]);
 
 /**
  * Arquivo que existe mas não dá para alterar com segurança: fica intacto e vira `manual`.

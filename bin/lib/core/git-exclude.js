@@ -2,7 +2,8 @@
 //
 // No modo projeto a raiz do workspace é o repositório do time. O `.gitignore` é versionado, então
 // escrever nele é alterar o repositório; o `.git/info/exclude` é local e não aparece no PR. Por isso:
-//   - `AGENTS.md`, `CLAUDE.md` e `CDD-MIND-MAP.md` vão para o exclude;
+//   - `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` (snapshots e screenshots do
+//     Playwright MCP, #275) vão para o exclude;
 //   - `.jarvis/`, `docs/jarvis/` e a pasta da IDE continuam no `.gitignore` (decisão Q1/Q3 da #227);
 //   - `AGENTS.md`/`CLAUDE.md` já commitados só saem do índice (`git rm --cached`) com a confirmação da
 //     pessoa, dada no Upgrade pelo skill (`jarvis untrack`). Nada aqui faz commit ou push.
@@ -15,7 +16,12 @@ import { ensureGitignore } from "./docs-migrate.js";
 import { rootIsRepo } from "./workspace-mode.js";
 
 /** Entradas que o init mantém no `.git/info/exclude` (modo projeto). */
-export const LOCAL_EXCLUDE_ENTRIES = Object.freeze(["AGENTS.md", "CLAUDE.md", "CDD-MIND-MAP.md"]);
+export const LOCAL_EXCLUDE_ENTRIES = Object.freeze([
+  "AGENTS.md",
+  "CLAUDE.md",
+  "CDD-MIND-MAP.md",
+  ".playwright-mcp/",
+]);
 
 /** Só estes dois podem sair do índice pelo `jarvis untrack`. */
 export const UNTRACKABLE_FILES = Object.freeze(["AGENTS.md", "CLAUDE.md"]);

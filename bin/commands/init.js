@@ -54,7 +54,7 @@ import { rootIsRepo, detectWorkspaceMode, normalizeWorkspaceMode } from "../lib/
 import { documentPendencies, reposOutsideMap, reposPendencyLine } from "../lib/core/repos-map.js";
 import { LOCAL_EXCLUDE_ENTRIES, applyProjectGitSetup } from "../lib/core/git-exclude.js";
 import { EnvPathError, checkEnvPaths, planSessionsSetup } from "../lib/core/env-paths.js";
-import { ensureContext7 } from "../lib/core/mcp-config.js";
+import { PLAYWRIGHT, ensureMcpServers } from "../lib/core/mcp-config.js";
 
 function ask(rl, question) {
   return new Promise((resolve) => rl.question(question, resolve));
@@ -333,15 +333,34 @@ async function askInstalledMenu({ folder, lockVersion, packageVersion, hasEnv, a
   }
 }
 
+/** O que falta para o Playwright MCP funcionar, depois de gravado (opcional, nunca bloqueia). */
+const PLAYWRIGHT_NOTE = [
+  "Playwright (opcional, não bloqueia): precisa do Google Chrome no mesmo sistema da IDE.",
+  "  Linux/WSL: baixe o .deb do Chrome e rode",
+  "    sudo apt install ./google-chrome-stable_current_amd64.deb",
+  "  macOS e Windows: instalador do Chrome. Para não usar, desligue ou recuse o servidor na IDE.",
+];
+
+/** O Playwright foi gravado agora ou ficou para colar à mão? (aí vale o PLAYWRIGHT_NOTE) */
+function playwrightPending(mcp) {
+  const added = Object.values(mcp.added).some((names) => names.includes(PLAYWRIGHT.name));
+  return added || mcp.manual.some((m) => m.servers.includes(PLAYWRIGHT.name));
+}
+
 /**
- * Grava o Context7 (MCP obrigatório) no arquivo de MCP da IDE e mostra o que falta.
- * Só avisa: problema no arquivo de MCP não muda o código de saída (instalação e --upgrade).
+ * Grava os MCPs do Jarvis (Context7, obrigatório, e Playwright, opcional) no arquivo de MCP da IDE
+ * e mostra o que falta. Só avisa: problema no arquivo de MCP não muda o código de saída
+ * (instalação e --upgrade).
  */
 function setupMcp(workspaceDir, ide) {
-  const mcp = ensureContext7(workspaceDir, ide);
-  logger.info(`${BLUE}🔌 MCP (Context7):${NC}`);
-  for (const p of mcp.written) logger.info(`  ${GREEN}✓ ${p}${NC} (Context7 adicionado)`);
-  for (const p of mcp.present) logger.info(`${DIM}  ↳ ${p} (Context7 já configurado)${NC}`);
+  const mcp = ensureMcpServers(workspaceDir, ide);
+  logger.info(`${BLUE}🔌 MCP:${NC}`);
+  for (const p of mcp.written) {
+    const names = mcp.added[p];
+    const verb = names.length > 1 ? "adicionados" : "adicionado";
+    logger.info(`  ${GREEN}✓ ${p}${NC} (${names.join(", ")} ${verb})`);
+  }
+  for (const p of mcp.present) logger.info(`${DIM}  ↳ ${p} (já configurado)${NC}`);
   for (const m of mcp.manual) {
     const why = m.reason
       ? `${m.path}: ${m.reason}. Nada alterado; inclua à mão:`
@@ -352,6 +371,9 @@ function setupMcp(workspaceDir, ide) {
   for (const e of mcp.errors) logger.info(`${YELLOW}  ⚠️  ${e} (nada alterado)${NC}`);
   const note = getIDEConfig(ide)?.mcpNote;
   if (note && (mcp.written.length || mcp.manual.length)) logger.info(`${DIM}  ${note}${NC}`);
+  if (playwrightPending(mcp)) {
+    for (const line of PLAYWRIGHT_NOTE) logger.info(`${DIM}  ${line}${NC}`);
+  }
   logger.info("");
 }
 

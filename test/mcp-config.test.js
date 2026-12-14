@@ -7,6 +7,7 @@ import { join, dirname } from "node:path";
 import {
   CONTEXT7,
   MCP_SERVERS,
+  PLAYWRIGHT,
   ensureContext7,
   ensureMcpServers,
   mcpSnippet,
@@ -207,7 +208,7 @@ test("codex: variantes do cabeçalho já existentes não são duplicadas", () =>
 });
 
 test("codex: separador antes do bloco conforme o fim do arquivo", () => {
-  const block = mcpSnippet(getMCPTargets("codex")[0]);
+  const block = mcpSnippet(getMCPTargets("codex")[0], [CONTEXT7]);
   for (const [before, sep] of [
     ['model = "x"', "\n\n"],
     ['model = "x"\n', "\n"],
@@ -229,7 +230,7 @@ test("mcpSnippet: JSON com a chave da IDE e TOML com a tabela do servidor", () =
   assert.deepEqual(Object.keys(json), ["mcp"]);
   assert.equal(json.mcp.context7.type, "local");
   assert.equal(
-    mcpSnippet(getMCPTargets("codex")[0]),
+    mcpSnippet(getMCPTargets("codex")[0], [CONTEXT7]),
     '[mcp_servers.context7]\ncommand = "npx"\nargs = ["-y", "@upstash/context7-mcp"]\n'
   );
 });
@@ -614,5 +615,144 @@ test("lista: config só global devolve o trecho com toda a lista", () => {
     const r = ensureMcpServers(ws, "windsurf", BOTH);
     assert.ok(r.manual.length > 0);
     assert.ok(r.manual.every((m) => !m.reason && m.servers.join() === "context7,fake"));
+  });
+});
+
+// Playwright MCP (#275): gravado por padrão ao lado do Context7, mesmo contrato, não obrigatório.
+const PLAYWRIGHT_ARGS = [
+  "-y",
+  "@playwright/mcp@latest",
+  "--browser",
+  "chrome",
+  "--isolated",
+  "--output-dir",
+  "./.playwright-mcp",
+];
+
+test("playwright: está em MCP_SERVERS depois do Context7, com os argumentos decididos e não obrigatório", () => {
+  assert.deepEqual(
+    MCP_SERVERS.map((s) => s.name),
+    ["context7", "playwright"]
+  );
+  assert.equal(PLAYWRIGHT.required, false);
+  assert.deepEqual([...PLAYWRIGHT.args], PLAYWRIGHT_ARGS);
+});
+
+test("playwright: claude cria .mcp.json com context7 e playwright (stdio)", () => {
+  withWorkspace({}, (ws) => {
+    const r = ensureMcpServers(ws, "claude");
+    assert.deepEqual(r.added, { ".mcp.json": ["context7", "playwright"] });
+    assert.deepEqual(readJson(ws, ".mcp.json").mcpServers.playwright, {
+      type: "stdio",
+      command: "npx",
+      args: PLAYWRIGHT_ARGS,
+    });
+  });
+});
+
+test("playwright: instalação antiga só com o context7 recebe o playwright no upgrade", () => {
+  const old = { mcpServers: { context7: { type: "stdio", command: "npx", args: ["-y", "x"] } } };
+  withWorkspace({ ".mcp.json": JSON.stringify(old, null, 2) }, (ws) => {
+    const r = ensureMcpServers(ws, "claude");
+    assert.deepEqual(r.added, { ".mcp.json": ["playwright"] });
+    assert.deepEqual(readJson(ws, ".mcp.json").mcpServers.context7, old.mcpServers.context7);
+  });
+});
+
+test("playwright: entrada desligada é preservada (é o jeito de não usar)", () => {
+  const json = JSON.stringify({
+    mcpServers: { context7: { command: "npx" }, playwright: { command: "npx", disabled: true } },
+  });
+  withWorkspace({ ".mcp.json": json }, (ws) => {
+    assert.deepEqual(ensureMcpServers(ws, "claude").present, [".mcp.json"]);
+    assert.equal(readFileSync(join(ws, ".mcp.json"), "utf-8"), json);
+  });
+  const toml =
+    '[mcp_servers.context7]\ncommand = "npx"\n\n[mcp_servers.playwright]\ncommand = "npx"\nenabled = false\n';
+  withWorkspace({ ".codex/config.toml": toml }, (ws) => {
+    assert.deepEqual(ensureMcpServers(ws, "codex").present, [".codex/config.toml"]);
+    assert.equal(readFileSync(join(ws, ".codex/config.toml"), "utf-8"), toml);
+  });
+});
+
+test("playwright: entrada que não parece servidor vira aviso só com o playwright no trecho", () => {
+  const json = '{"mcpServers":{"context7":{"command":"npx"},"playwright":{}}}';
+  withWorkspace({ ".mcp.json": json }, (ws) => {
+    const r = ensureMcpServers(ws, "claude");
+    assert.match(r.manual[0].reason, /"playwright" existe mas não parece um servidor/);
+    assert.deepEqual(r.manual[0].servers, ["playwright"]);
+    assert.equal(readFileSync(join(ws, ".mcp.json"), "utf-8"), json);
+  });
+});
+
+test("playwright: opencode com command em array e enabled", () => {
+  withWorkspace({}, (ws) => {
+    ensureMcpServers(ws, "opencode");
+    assert.deepEqual(readJson(ws, "opencode.json").mcp.playwright, {
+      type: "local",
+      command: ["npx", ...PLAYWRIGHT_ARGS],
+      enabled: true,
+    });
+  });
+});
+
+test("playwright: codex recebe [mcp_servers.playwright] sem duplicar", () => {
+  withWorkspace({ ".codex/config.toml": 'model = "x"\n' }, (ws) => {
+    ensureMcpServers(ws, "codex");
+    ensureMcpServers(ws, "codex");
+    const toml = readFileSync(join(ws, ".codex/config.toml"), "utf-8");
+    assert.equal(toml.match(/^\[mcp_servers\.playwright\]$/gm).length, 1);
+    assert.match(toml, /^args = \["-y", "@playwright\/mcp@latest", "--browser", "chrome",/m);
+  });
+});
+
+test("playwright: windsurf (só global) e o padrão do mcpSnippet trazem os dois servidores", () => {
+  withWorkspace({}, (ws) => {
+    const r = ensureMcpServers(ws, "windsurf");
+    assert.match(r.manual[0].snippet, /"context7"[\s\S]*"playwright"/);
+  });
+  const json = JSON.parse(mcpSnippet(getMCPTargets("claude")[0]));
+  assert.deepEqual(Object.keys(json.mcpServers), ["context7", "playwright"]);
+});
+
+// Lacunas apontadas pelo test-planner na Fase 2 (#275).
+test("lista: codex com CRLF (com e sem quebra final) recebe os dois blocos só com CRLF", () => {
+  for (const before of ['model = "x"\r\n', 'a = 1\r\nmodel = "x"']) {
+    withWorkspace({ ".codex/config.toml": before }, (ws) => {
+      ensureMcpServers(ws, "codex");
+      const text = readFileSync(join(ws, ".codex/config.toml"), "utf-8");
+      assert.doesNotMatch(text, /[^\r]\n/, "toda quebra é CRLF");
+      assert.equal(text.match(/^\[mcp_servers\./gm).length, 2);
+      assert.ok(text.startsWith(`${before.trimEnd()}\r\n\r\n[mcp_servers.context7]`));
+    });
+  }
+});
+
+test("lista: codex com context7 quebrado e playwright ausente fica intacto e leva os dois no trecho", () => {
+  for (const toml of ["[mcp_servers]\ncontext7 = 1\n", "[mcp_servers.context7]\n"]) {
+    withWorkspace({ ".codex/config.toml": toml }, (ws) => {
+      const r = ensureMcpServers(ws, "codex");
+      assert.deepEqual(r.written, [], toml);
+      assert.deepEqual(r.manual[0].servers, ["context7", "playwright"], toml);
+      assert.equal(readFileSync(join(ws, ".codex/config.toml"), "utf-8"), toml);
+    });
+  }
+  const inline = "mcp_servers = {}\n";
+  withWorkspace({ ".codex/config.toml": inline }, (ws) => {
+    const r = ensureMcpServers(ws, "codex");
+    assert.deepEqual(r.manual[0].servers, ["context7", "playwright"]);
+    assert.equal(readFileSync(join(ws, ".codex/config.toml"), "utf-8"), inline);
+  });
+});
+
+test("lista: gemini com um arquivo completo e outro novo separa present, written e added por arquivo", () => {
+  const full = JSON.stringify({
+    mcpServers: { context7: { command: "npx" }, playwright: { command: "npx" } },
+  });
+  withWorkspace({ ".gemini/settings.json": full }, (ws) => {
+    const r = ensureMcpServers(ws, "gemini");
+    assert.deepEqual(r.present, [".gemini/settings.json"]);
+    assert.deepEqual(r.written, [".agents/mcp_config.json"]);
+    assert.deepEqual(r.added, { ".agents/mcp_config.json": ["context7", "playwright"] });
   });
 });

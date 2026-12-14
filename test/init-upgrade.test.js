@@ -530,6 +530,52 @@ test("init (instalação): modo workspace não cria .gitignore na raiz e grava o
     assert.ok(existsSync(join(ws, ".jarvis/sessions/eng")));
     const mcp = JSON.parse(readFileSync(join(ws, ".mcp.json"), "utf-8"));
     assert.ok(mcp.mcpServers.context7);
+    assert.ok(mcp.mcpServers.playwright, "o Playwright MCP é gravado por padrão (#275)");
+    assert.match(r.stdout, /\.mcp\.json\S* \(context7, playwright adicionados\)/);
+    assert.match(r.stdout, /Playwright \(opcional, não bloqueia\): precisa do Google Chrome/);
+    assert.match(r.stdout, /desligue ou recuse o servidor na IDE/);
+  });
+});
+
+test("init --upgrade: instalação antiga só com o context7 imprime \"(playwright adicionado)\" e o aviso do Chrome (#275)", () => {
+  const mcp = JSON.stringify({ mcpServers: { context7: { command: "npx" } } });
+  withWorkspace({ ".claude/ENV.md": ENV_V520, ".mcp.json": mcp }, (ws) => {
+    const r = run(ws, "--upgrade", "--ide", "claude", "--yes");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /\.mcp\.json\S* \(playwright adicionado\)/);
+    assert.match(r.stdout, /precisa do Google Chrome/);
+  });
+});
+
+test("init --upgrade: o aviso do Chrome só sai quando o playwright está no trecho para colar (#275)", () => {
+  // A: playwright certo, context7 quebrado → trecho só com o context7, sem aviso do Chrome
+  const a = JSON.stringify({ mcpServers: { context7: 1, playwright: { command: "npx" } } });
+  withWorkspace({ ".claude/ENV.md": ENV_V520, ".mcp.json": a }, (ws) => {
+    const r = run(ws, "--upgrade", "--ide", "claude", "--yes");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Nada alterado; inclua à mão/);
+    assert.doesNotMatch(r.stdout, /precisa do Google Chrome/);
+  });
+  // B: playwright quebrado → trecho com o playwright, com o aviso do Chrome
+  const b = JSON.stringify({ mcpServers: { context7: { command: "npx" }, playwright: {} } });
+  withWorkspace({ ".claude/ENV.md": ENV_V520, ".mcp.json": b }, (ws) => {
+    const r = run(ws, "--upgrade", "--ide", "claude", "--yes");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /Nada alterado; inclua à mão/);
+    assert.match(r.stdout, /precisa do Google Chrome/);
+  });
+});
+
+test("init --upgrade: .mcp.json com context7 e playwright fica igual e não repete o aviso do Chrome (#275)", () => {
+  const mcp = JSON.stringify({
+    mcpServers: { context7: { command: "npx" }, playwright: { command: "npx", disabled: true } },
+  });
+  withWorkspace({ ".claude/ENV.md": ENV_V520, ".mcp.json": mcp }, (ws) => {
+    const r = run(ws, "--upgrade", "--ide", "claude", "--yes");
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(readFileSync(join(ws, ".mcp.json"), "utf-8"), mcp, "a entrada desligada fica como está");
+    assert.match(r.stdout, /\.mcp\.json \(já configurado\)/);
+    assert.doesNotMatch(r.stdout, /precisa do Google Chrome/, "o aviso só sai quando grava");
   });
 });
 
@@ -558,6 +604,7 @@ test("init --upgrade: .mcp.json com outro servidor é preservado e recebe o cont
     const after = JSON.parse(readFileSync(join(ws, ".mcp.json"), "utf-8"));
     assert.deepEqual(after.mcpServers.outro, { command: "x" });
     assert.ok(after.mcpServers.context7);
+    assert.ok(after.mcpServers.playwright);
   });
 });
 
@@ -583,7 +630,9 @@ test("init (instalação) na Windsurf: só config global, mostra o trecho e o qu
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /Config só global: inclua em ~\/\.config\/devin\/mcp_config\.json/);
     assert.match(r.stdout, /"context7"/);
+    assert.match(r.stdout, /"playwright"/);
     assert.match(r.stdout, /painel MCP do Cascade/);
+    assert.match(r.stdout, /precisa do Google Chrome/);
   });
 });
 
@@ -1744,7 +1793,7 @@ test("init: git que não responde (.git inválido) avisa que o exclude não foi 
     // uma linha só: a causa, o que ficou sem proteção e o que fazer
     assert.match(
       output(r),
-      /Git \(modo projeto\): o git não respondeu .*\. O exclude não foi gravado e AGENTS\.md, CLAUDE\.md, CDD-MIND-MAP\.md podem entrar no PR; corrija e rode o init de novo/
+      /Git \(modo projeto\): o git não respondeu .*\. O exclude não foi gravado e AGENTS\.md, CLAUDE\.md, CDD-MIND-MAP\.md, \.playwright-mcp\/ podem entrar no PR; corrija e rode o init de novo/
     );
     assert.equal((output(r).match(/o git não respondeu/g) || []).length, 1, "a causa aparece uma vez só");
     assert.match(gitignoreOf(ws), /^\.jarvis\/$/m, "o .gitignore é gravado mesmo assim");
@@ -1870,8 +1919,8 @@ test("logProjectGitSetup: avisos de versionado, de git indisponível e erros de 
   assert.match(out, /AGENTS\.md está versionado: nada foi removido/);
   assert.match(out, /CDD-MIND-MAP\.md está versionado: o exclude não vale para arquivo rastreado/);
   assert.match(out, /\.claude\/ já está versionada: ignorar não a tira do git/);
-  // AGENTS.md e o mapa já estão versionados: só o CLAUDE.md fica sem proteção, no singular
-  assert.match(out, /Git \(modo projeto\): o git não respondeu \(fatal\)\. O exclude não foi gravado e CLAUDE\.md pode entrar no PR/);
+  // AGENTS.md e o mapa já estão versionados: só o CLAUDE.md e a pasta do Playwright ficam sem proteção
+  assert.match(out, /Git \(modo projeto\): o git não respondeu \(fatal\)\. O exclude não foi gravado e CLAUDE\.md, \.playwright-mcp\/ podem entrar no PR/);
   assert.doesNotMatch(out, /CDD-MIND-MAP\.md podem entrar/, "o mapa versionado não é listado como sem proteção");
   assert.match(out, /Git \(modo projeto\): não foi possível gravar \/x\/\.gitignore: EISDIR/);
   assert.equal((out.match(/o git não respondeu/g) || []).length, 1, "a causa não se repete");
@@ -1885,7 +1934,7 @@ test("logProjectGitSetup: a instrução final muda no upgrade e só lista o que 
   };
   const instalacao = capturar(() => logProjectGitSetup(base));
   const upgrade = capturar(() => logProjectGitSetup(base, { upgrade: true }));
-  assert.match(instalacao, /AGENTS\.md, CDD-MIND-MAP\.md podem entrar no PR; corrija e rode o init de novo/);
+  assert.match(instalacao, /AGENTS\.md, CDD-MIND-MAP\.md, \.playwright-mcp\/ podem entrar no PR; corrija e rode o init de novo/);
   assert.doesNotMatch(instalacao, /CLAUDE\.md[,]? .*entrar no PR/, "CLAUDE.md já estava no exclude");
   assert.match(upgrade, /corrija e rode jarvis init --upgrade de novo/);
 });
@@ -1925,7 +1974,7 @@ test("init --upgrade: git que não responde (.git inválido) avisa dentro do blo
     assert.match(r.stdout, /🔒 Git \(modo projeto\):/);
     assert.match(
       output(r),
-      /Git \(modo projeto\): o git não respondeu .*\. O exclude não foi gravado e AGENTS\.md, CLAUDE\.md, CDD-MIND-MAP\.md podem entrar no PR; corrija e rode jarvis init --upgrade de novo/
+      /Git \(modo projeto\): o git não respondeu .*\. O exclude não foi gravado e AGENTS\.md, CLAUDE\.md, CDD-MIND-MAP\.md, \.playwright-mcp\/ podem entrar no PR; corrija e rode jarvis init --upgrade de novo/
     );
     assert.match(r.stdout, /Upgrade concluído/, "o resumo continua");
     assert.match(gitignoreOf(ws), /^\.claude\/$/m, "o .gitignore é gravado mesmo assim");

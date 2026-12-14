@@ -110,6 +110,26 @@ test("ensureLocalExclude: raiz sem .git (modo workspace) não cria nada", () => 
   });
 });
 
+test("LOCAL_EXCLUDE_ENTRIES tem a pasta do Playwright MCP (#275), e o git passa a ignorá-la", () => {
+  assert.ok(LOCAL_EXCLUDE_ENTRIES.includes(".playwright-mcp/"));
+  withRepo((dir) => {
+    mkdirSync(join(dir, ".playwright-mcp"));
+    writeFileSync(join(dir, ".playwright-mcp", "page.png"), "x");
+    applyProjectGitSetup({ dir, ide: "claude" });
+    git(dir, "check-ignore", "-q", ".playwright-mcp/page.png"); // lança se não ignorar
+  });
+});
+
+test("ensureLocalExclude: reconhece /.playwright-mcp/ já escrito à mão", () => {
+  withRepo((dir) => {
+    mkdirSync(join(dir, ".git", "info"), { recursive: true });
+    writeFileSync(gitExcludePath(dir), "/.playwright-mcp/\n");
+    const r = ensureLocalExclude(dir, [".playwright-mcp/"]);
+    assert.deepEqual(r.added, []);
+    assert.deepEqual(r.existing, [".playwright-mcp/"]);
+  });
+});
+
 test("ensureLocalExclude: o git passa a ignorar o arquivo (git check-ignore)", () => {
   withRepo((dir) => {
     writeFileSync(join(dir, "AGENTS.md"), "# gerado");
