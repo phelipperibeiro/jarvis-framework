@@ -400,20 +400,59 @@ export function isCodexSkillsPath(workspaceDir) {
   );
 }
 
+/** 1ª linha do `COPY_MARKER` gravado com a lista do que a cópia trouxe. */
+const COPY_HEADER = "# Cópia de .codex/skills feita pelo jarvis init (sem link)";
+
 /**
  * Nomes que a cópia anterior de `.agents/skills` trouxe de `.codex/skills`, gravados no
  * `COPY_MARKER` (uma linha por nome; as linhas com `#` são comentário). Só nomes simples entram,
- * para um marcador editado à mão não apontar para fora da pasta. Sem nenhum nome válido: `null`.
+ * para um marcador editado à mão não apontar para fora da pasta. Com o cabeçalho `COPY_HEADER`,
+ * a lista vale mesmo vazia (a cópia não trouxe nada); sem ele e sem nome válido: `null`.
  * @param {string} marker - Caminho do `COPY_MARKER`
  * @returns {Set<string> | null}
  */
 function copiedNames(marker) {
-  const names = readFileSync(marker, "utf-8")
+  const text = readFileSync(marker, "utf-8");
+  const names = text
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith("#"))
     .filter((n) => n === basename(n) && !n.includes("\\") && n !== "." && n !== "..");
-  return names.length ? new Set(names) : null;
+  if (names.length) return new Set(names);
+  return text.startsWith(COPY_HEADER) ? new Set() : null;
+}
+
+/**
+ * O que a cópia marcada de `.agents/skills` trouxe de `.codex/skills`: a lista do marcador ou,
+ * sem ela, os nomes que existem em `.codex/skills`.
+ * @param {string} link - `.agents/skills`
+ * @param {string} target - `.codex/skills`
+ * @returns {Set<string>}
+ */
+function copyOwned(link, target) {
+  return (
+    copiedNames(join(link, COPY_MARKER)) || new Set(existsSync(target) ? readdirSync(target) : [])
+  );
+}
+
+/**
+ * O que o usuário criou na cópia marcada de `.agents/skills` (o que ela não trouxe de
+ * `.codex/skills`), para a migração a partir do Codex listar. Com o link, ou sem a cópia: `[]`.
+ * @param {string} workspaceDir
+ * @returns {string[]} nomes, em ordem
+ */
+export function codexCopyUserEntries(workspaceDir) {
+  const link = join(workspaceDir, ".agents", "skills");
+  const target = join(workspaceDir, ".codex", "skills");
+  try {
+    if (lstatSync(link).isSymbolicLink() || !existsSync(join(link, COPY_MARKER))) return [];
+    const owned = copyOwned(link, target);
+    return readdirSync(link)
+      .filter((name) => name !== COPY_MARKER && !owned.has(name))
+      .sort();
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -449,7 +488,7 @@ export function linkCodexSkills(workspaceDir, { symlink = symlinkSync } = {}) {
     }
     writeFileSync(
       marker,
-      "# Cópia de .codex/skills feita pelo jarvis init (sem link): é refeita a cada sync.\n" +
+      `${COPY_HEADER}: é refeita a cada sync.\n` +
         "# Ponha suas skills em .codex/skills. Abaixo, o que veio de lá (um nome por linha).\n" +
         copied.map((name) => `${name}\n`).join("")
     );
@@ -458,10 +497,10 @@ export function linkCodexSkills(workspaceDir, { symlink = symlinkSync } = {}) {
     if (linksTo(link, target)) return { status: "present", path };
     // Cópia feita por um sync anterior (o link falhou): tira o que ela trouxe e copia de novo,
     // para o que saiu de `.codex/skills` (skill inteira ou arquivo dentro dela) sair também. O
-    // que o usuário criou nela fica. Marcador sem a lista: só o que existe em `.codex/skills`
-    // conta como trazido.
+    // que o usuário criou nela fica. Marcador antigo, sem a lista: só o que existe em
+    // `.codex/skills` conta como trazido.
     if (existsSync(marker)) {
-      const ours = copiedNames(marker) || new Set(readdirSync(target));
+      const ours = copyOwned(link, target);
       const kept = [];
       for (const name of readdirSync(link)) {
         if (name === COPY_MARKER) continue;

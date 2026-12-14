@@ -35,6 +35,7 @@ import {
   GENERATED_TOML_HEADER,
   GENERATED_YAML_HEADER,
   SKILL_NAME,
+  codexCopyUserEntries,
   isGeneratedWorkflowSkill,
   pathExists,
   workflowSkillNames,
@@ -163,7 +164,8 @@ function serverNames(file, target) {
  *   mcpUnreadable: string[],
  * }} `copy`: itens a copiar (nome relativo à pasta da IDE); `notMigrated`: o resto da raiz da
  *   origem, só nomes; `userFiles`: arquivos próprios em agents, workflows e rules (em qualquer
- *   formato, menos os ocultos e os `.toml` gerados), que não são copiados (só avisados); `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
+ *   formato, menos os ocultos e os `.toml` gerados) e, com origem Codex sem link, o que o
+ *   usuário criou na cópia `.agents/skills` (`.agents/skills/{nome}`), que não são copiados (só avisados); `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
  *   mão); `mcpUnreadable`: arquivos de MCP da origem que não puderam ser lidos.
  * @throws {Error} IDE não suportada, origem igual ao destino ou origem sem `ENV.md`
  */
@@ -239,7 +241,14 @@ export function planIdeMigration({ workspaceDir, from, to, frameworkRoot }) {
     env,
     copy,
     notMigrated,
-    userFiles: userOwnedFiles(srcDir, from, frameworkRoot),
+    // No Codex sem link, o que o usuário criou na cópia `.agents/skills` também é dele (o
+    // caminho é relativo ao workspace, não à pasta da IDE).
+    userFiles: [
+      ...userOwnedFiles(srcDir, from, frameworkRoot),
+      ...(from === "codex"
+        ? codexCopyUserEntries(workspaceDir).map((name) => `.agents/skills/${name}`)
+        : []),
+    ],
     mcpManual,
     mcpUnreadable,
   };

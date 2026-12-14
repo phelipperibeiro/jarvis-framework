@@ -17,6 +17,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
+import { stripVTControlCharacters } from "node:util";
 import { join, relative, sep } from "node:path";
 import {
   applyIdeMigration,
@@ -316,6 +317,64 @@ test("applyIdeMigration com origem Codex não leva o agents/openai.yaml gerado; 
     assert.ok(existsSync(join(c, "minha-skill", "SKILL.md")));
     assert.ok(!existsSync(join(c, "minha-skill", "agents")), "sem pasta agents/ vazia");
     assert.ok(existsSync(join(c, "outra", "agents", "openai.yaml")));
+    assert.deepEqual(report.errors, []);
+  });
+});
+
+test("planIdeMigration com origem Codex lista o que o usuário criou na cópia .agents/skills", () => {
+  withWorkspace((ws, framework) => {
+    const x = join(ws, ".codex");
+    write(join(x, "ENV.md"), "IDE=codex\n");
+    write(join(x, "skills", "eng-start", "SKILL.md"), "---\nname: eng-start\n---\n");
+    // cópia sem link: o marcador diz que só eng-start veio de .codex/skills
+    const copy = join(ws, ".agents", "skills");
+    write(
+      join(copy, ".jarvis-copy"),
+      "# Cópia de .codex/skills feita pelo jarvis init (sem link)\neng-start\n"
+    );
+    write(join(copy, "eng-start", "SKILL.md"), "cópia");
+    write(join(copy, "minha-codex", "SKILL.md"), "do usuário");
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "codex",
+      to: "claude",
+      frameworkRoot: framework,
+    });
+
+    assert.deepEqual(plan.userFiles, [".agents/skills/minha-codex"]);
+    // com o link (ou sem a cópia), não há o que listar
+    rmSync(copy, { recursive: true });
+    symlinkSync(join("..", ".codex", "skills"), copy, "junction");
+    assert.deepEqual(
+      planIdeMigration({ workspaceDir: ws, from: "codex", to: "claude", frameworkRoot: framework })
+        .userFiles,
+      []
+    );
+  });
+});
+
+test("applyIdeMigration não deixa pastas vazias de um overlay que só tinha o openai.yaml gerado", () => {
+  withWorkspace((ws, framework) => {
+    const x = join(ws, ".codex");
+    write(join(x, "ENV.md"), "IDE=codex\n");
+    write(join(x, "overlays", "acme", "rules", "r.md"), "regra");
+    write(
+      join(x, "overlays", "acme", "skills", "so-yaml", "agents", "openai.yaml"),
+      `${GENERATED_YAML_HEADER}; o próximo sync sobrescreve.\n`
+    );
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "codex",
+      to: "claude",
+      frameworkRoot: framework,
+    });
+    const report = applyIdeMigration(plan);
+
+    const acme = join(ws, ".claude", "overlays", "acme");
+    assert.ok(existsSync(join(acme, "rules", "r.md")));
+    assert.ok(!existsSync(join(acme, "skills")), "skills/so-yaml/agents/ não ficam vazias");
     assert.deepEqual(report.errors, []);
   });
 });
@@ -856,6 +915,30 @@ test("init --ide gemini com o link do Codex em .agents/skills: para sem escrever
   });
 });
 
+test("init --from codex: o resumo lista o que o usuário criou na cópia .agents/skills", () => {
+  withClaudeWorkspace((ws) => {
+    assert.equal(runInit(ws, "--ide", "codex", "--from", "claude").status, 0);
+    // o link vira a cópia marcada (como quando o sistema não deixa criar o link)
+    const copy = join(ws, ".agents", "skills");
+    rmSync(copy);
+    write(
+      join(copy, ".jarvis-copy"),
+      "# Cópia de .codex/skills feita pelo jarvis init (sem link)\n"
+    );
+    write(join(copy, "minha-codex", "SKILL.md"), "do usuário");
+
+    const r = runInit(ws, "--ide", "cursor", "--from", "codex");
+
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const out = stripVTControlCharacters(r.stdout + r.stderr);
+    assert.match(
+      out,
+      /Seus, fora do framework e não copiados \(copie à mão o que quiser em \.cursor\/\) \(1\):\n\s+\.agents\/skills\/minha-codex\n/
+    );
+    assert.ok(!existsSync(join(ws, ".cursor", "skills", "minha-codex")), "só listada, não copiada");
+  });
+});
+
 test("init --ide codex com o Gemini instalado: para sem escrever, também na migração", () => {
   withClaudeWorkspace((ws) => {
     assert.equal(runInit(ws, "--ide", "gemini", "--from", "claude").status, 0);
@@ -933,6 +1016,13 @@ test("init --ide codex com o Gemini instalado só pela CLI (sem ENV.md): para se
     const up = runInit(ws, "--ide", "codex", "--upgrade");
     assert.equal(up.status, 1);
     assert.match(up.stdout + up.stderr, /o Gemini está instalado em \.agents\//);
+    // no upgrade, a mensagem repete o --upgrade (sem ele, o comando cairia no menu)
+    assert.ok(
+      (up.stdout + up.stderr).includes(
+        "tire a pasta .agents/ (guarde antes o que é seu) e rode jarvis init --ide codex --upgrade."
+      ),
+      up.stdout + up.stderr
+    );
     assert.deepEqual(readdirSync(join(ws, ".codex")), ["ENV.md"]);
     assert.deepEqual(treeHashes(join(ws, ".agents")), before);
   });

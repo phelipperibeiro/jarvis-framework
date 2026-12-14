@@ -24,6 +24,7 @@ import {
   buildWorkflowSkill,
   codexName,
   isCodexSkillsPath,
+  codexCopyUserEntries,
   linkCodexSkills,
   workflowSkillArea,
   workflowSkillNames,
@@ -629,6 +630,52 @@ test("linkCodexSkills refaz a cópia sem apagar o que o usuário criou nela", ()
     const marker = readFileSync(join(copy, COPY_MARKER), "utf-8");
     assert.doesNotMatch(marker, /^(b|z\.md|minha)$/m);
     assert.equal(readFileSync(join(copy, "z.md"), "utf-8"), "nota");
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test("linkCodexSkills: marcador com o cabeçalho e sem nomes não apaga a pasta do usuário", () => {
+  const ws = tmp();
+  try {
+    const failing = () => {
+      throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+    };
+    // .codex/skills vazia: a cópia não traz nada, e o marcador fica só com o cabeçalho
+    mkdirSync(join(ws, ".codex", "skills"), { recursive: true });
+    assert.equal(linkCodexSkills(ws, { symlink: failing }).status, "copied");
+    const copy = join(ws, ".agents", "skills");
+    assert.deepEqual(readdirSync(copy), [COPY_MARKER]);
+
+    // o usuário cria "c" na cópia, e depois o Jarvis passa a ter uma skill "c"
+    write(join(copy, "c", "SKILL.md"), "do usuário");
+    write(join(ws, ".codex", "skills", "c", "SKILL.md"), "do Jarvis");
+    assert.deepEqual(linkCodexSkills(ws, { symlink: failing }).kept, ["c"]);
+    assert.equal(readFileSync(join(copy, "c", "SKILL.md"), "utf-8"), "do usuário");
+    assert.deepEqual(codexCopyUserEntries(ws), ["c"]);
+  } finally {
+    rmSync(ws, { recursive: true, force: true });
+  }
+});
+
+test("codexCopyUserEntries: só com a cópia marcada; com o link ou sem .agents/skills, nada", () => {
+  const ws = tmp();
+  try {
+    assert.deepEqual(codexCopyUserEntries(ws), []);
+    write(join(ws, ".codex", "skills", "a", "SKILL.md"), "a");
+    assert.equal(linkCodexSkills(ws).status, "linked");
+    assert.deepEqual(codexCopyUserEntries(ws), []);
+    rmSync(join(ws, ".agents", "skills"));
+    write(join(ws, ".agents", "skills", "gemini", "SKILL.md"), "sem marca");
+    assert.deepEqual(codexCopyUserEntries(ws), [], "pasta sem a marca não é a cópia");
+
+    // marcador antigo, sem a lista: o que existe em .codex/skills conta como trazido
+    write(join(ws, ".agents", "skills", COPY_MARKER), "# cópia antiga\n");
+    write(join(ws, ".agents", "skills", "a", "SKILL.md"), "cópia de a");
+    assert.deepEqual(codexCopyUserEntries(ws), ["gemini"]);
+    // sem .codex/skills, nada conta como trazido: tudo é listado para a pessoa decidir
+    rmSync(join(ws, ".codex"), { recursive: true });
+    assert.deepEqual(codexCopyUserEntries(ws), ["a", "gemini"]);
   } finally {
     rmSync(ws, { recursive: true, force: true });
   }

@@ -320,6 +320,27 @@ test("init --upgrade --ide codex --remove-stale: o workflow do usuário mantém 
   );
 });
 
+test("init --upgrade --ide codex com a cópia de .agents/skills: a skill do usuário fica e o aviso sai (#279)", () => {
+  withWorkspace(
+    {
+      ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
+      // cópia de um sync anterior (o link falhou), com uma skill que o usuário criou nela
+      ".agents/skills/.jarvis-copy": "# Cópia de .codex/skills feita pelo jarvis init (sem link)\n",
+      ".agents/skills/minha-codex/SKILL.md": "minha",
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "codex");
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.match(
+        r.stdout,
+        /⚠ \(codex\) \.agents\/skills\/minha-codex: não veio de \.codex\/skills e ficou como está/
+      );
+      assert.equal(readFileSync(join(ws, ".agents/skills/minha-codex/SKILL.md"), "utf-8"), "minha");
+      assert.ok(existsSync(join(ws, ".agents/skills/eng-start/SKILL.md")), "a cópia foi refeita");
+    }
+  );
+});
+
 // #219: o eng-backend-nestjs e o eng-backend-microservices-trace saíram do core sem entrar no
 // OBSOLETE_PATHS: o fluxo de obsoletos os lista; o registrado em BACKEND_SPECIALIZATIONS fica.
 test("init --upgrade: nestjs e microservices-trace saíram do core; listados e removidos com --remove-stale, o registrado fica (#219)", () => {

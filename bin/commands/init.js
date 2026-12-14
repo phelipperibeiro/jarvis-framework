@@ -481,9 +481,10 @@ function codexGeneratedSkills(ideSkillsDir) {
  * @param {string} workspaceDir
  * @param {string} ide
  * @param {string} [from] - IDE de origem da migração (`--from`)
+ * @param {boolean} [upgrade] - Chamada pelo `--upgrade` (a mensagem repete o `--upgrade`)
  * @returns {boolean}
  */
-function blockedByCodexLink(workspaceDir, ide, from) {
+function blockedByCodexLink(workspaceDir, ide, from, upgrade = false) {
   const agentsDir = join(workspaceDir, ".agents");
   let reason;
   if (getIDEFolder(ide) === "agents" && isCodexSkillsPath(workspaceDir)) {
@@ -504,7 +505,7 @@ function blockedByCodexLink(workspaceDir, ide, from) {
   if (ide === "codex" && !existsSync(join(agentsDir, "ENV.md"))) {
     // Gemini só instalado pelo `jarvis init`, sem o `/jarvis-init`: não há ENV.md para migrar, e
     // a ponte pararia no primeiro passo.
-    const again = from && from !== "gemini" ? ` --from ${from}` : "";
+    const again = upgrade ? " --upgrade" : from && from !== "gemini" ? ` --from ${from}` : "";
     logger.error(
       `${YELLOW}   Nada foi alterado. O Gemini aqui não tem .agents/ENV.md, então não há configuração dele para migrar: tire a pasta .agents/ (guarde antes o que é seu) e rode jarvis init --ide codex${again}.${NC}\n`
     );
@@ -954,7 +955,7 @@ async function runUpgrade(cwd, flags) {
   }
   const workspaceDir = resolved.root;
   const envPath = resolved.path;
-  if (blockedByCodexLink(workspaceDir, ide)) return 1;
+  if (blockedByCodexLink(workspaceDir, ide, undefined, true)) return 1;
   // 0. Caminhos do ENV.md com `$` sem valor: o upgrade para antes de mexer em qualquer coisa (#228).
   try {
     checkEnvPaths(parseEnvEntries(readFileSync(envPath, "utf-8")));
