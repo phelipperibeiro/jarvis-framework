@@ -39,8 +39,8 @@ export const GENERATED_YAML_HEADER = "# Gerado pelo Jarvis a partir do SKILL.md"
 /** Arquivo que marca `.agents/skills` como cópia do Jarvis (quando o link não pôde ser criado). */
 export const COPY_MARKER = ".jarvis-copy";
 
-/** Nome válido de skill no Jarvis (o mesmo de `stale-skills.js`). */
-const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
+/** Nome válido de skill no Jarvis (usado também pelo upgrade e pela migração). */
+export const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Arquivos de documentação de pasta que não são workflow nem agent. */
 const FOLDER_DOCS = new Set(["AGENTS.md", "README.md"]);
@@ -130,13 +130,15 @@ export function isGeneratedWorkflowSkill(skillDir) {
 /**
  * Grava uma skill por workflow da pasta `.codex/{workflowsFolder}/` (já achatada pelo sync) e
  * apaga as skills geradas cujo workflow saiu. Uma pasta de skill sem a marca de gerada é do
- * usuário: não é tocada.
+ * usuário: não é tocada. Um workflow com nome que o Codex não aceita vai para `invalid` (pelo nome
+ * do arquivo), e os demais seguem.
  * @param {string} ideDir - Pasta `.codex/`
  * @param {string} workflowsFolder - Nome da pasta de workflows dentro de `ideDir`
- * @returns {{ written: string[], skipped: string[], removed: string[] }} nomes das skills
+ * @returns {{ written: string[], skipped: string[], removed: string[], invalid: string[] }} nomes
+ *   das skills (`invalid`: nomes de arquivo)
  */
 export function writeWorkflowSkills(ideDir, workflowsFolder) {
-  const result = { written: [], skipped: [], removed: [] };
+  const result = { written: [], skipped: [], removed: [], invalid: [] };
   const workflowsDir = join(ideDir, workflowsFolder);
   if (!existsSync(workflowsDir)) return result;
   const files = readdirSync(workflowsDir, { withFileTypes: true })
@@ -144,7 +146,13 @@ export function writeWorkflowSkills(ideDir, workflowsFolder) {
     .map((e) => e.name)
     .sort();
   for (const file of files) {
-    const name = workflowSkillName(file);
+    let name;
+    try {
+      name = workflowSkillName(file);
+    } catch {
+      result.invalid.push(file);
+      continue;
+    }
     const skillDir = join(ideDir, "skills", name);
     if (existsSync(skillDir) && !isGeneratedWorkflowSkill(skillDir)) {
       result.skipped.push(name);
@@ -358,7 +366,7 @@ export function writeAgentTomls(ideDir) {
 }
 
 /** O caminho existe, mesmo que seja um link quebrado? */
-function pathExists(path) {
+export function pathExists(path) {
   try {
     lstatSync(path);
     return true;

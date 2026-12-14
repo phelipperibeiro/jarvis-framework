@@ -203,10 +203,15 @@ function transformCodexAssets(ideDir, targetDir, workflowsFolder, result) {
     }
   };
   step("skills dos workflows", () => {
-    const { written, skipped, removed } = writeWorkflowSkills(ideDir, workflowsFolder);
+    const { written, skipped, removed, invalid } = writeWorkflowSkills(ideDir, workflowsFolder);
     result.copied.push(`(codex) ${written.length} skills geradas a partir dos workflows`);
     for (const name of skipped) {
       result.skipped.push(`(codex) skills/${name}/ (já existe e não foi gerada pelo Jarvis)`);
+    }
+    for (const file of invalid) {
+      result.skipped.push(
+        `(codex) ${workflowsFolder}/${file}: nome inválido para o Codex (use letras minúsculas, números, hífen e ponto); a skill não foi gerada`
+      );
     }
     for (const name of removed)
       result.copied.push(`(codex) skills/${name}/ removida (workflow saiu)`);

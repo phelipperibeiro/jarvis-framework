@@ -296,6 +296,26 @@ test("init --upgrade --ide codex --remove-stale: as skills dos workflows ficam; 
   );
 });
 
+// #279 (pre-pr, rodada 3): a skill gerada de um workflow do usuário não é obsoleta, e um workflow
+// com nome inválido só é avisado (os outros continuam gerados).
+test("init --upgrade --ide codex --remove-stale: o workflow do usuário mantém a skill; nome inválido só avisa (#279)", () => {
+  withWorkspace(
+    {
+      ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
+      ".codex/workflows/meu-fluxo.md": "---\ndescription: Meu fluxo\n---\n# Meu fluxo\n",
+      ".codex/workflows/Meu Fluxo.md": "---\ndescription: x\n---\n",
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.ok(existsSync(join(ws, ".codex/skills/meu-fluxo/SKILL.md")));
+      assert.ok(existsSync(join(ws, ".codex/skills/eng-start/SKILL.md")));
+      assert.doesNotMatch(r.stdout, /saíram do framework/);
+      assert.match(r.stdout, /workflows\/Meu Fluxo\.md: nome inválido para o Codex/);
+    }
+  );
+});
+
 // #219: o eng-backend-nestjs e o eng-backend-microservices-trace saíram do core sem entrar no
 // OBSOLETE_PATHS: o fluxo de obsoletos os lista; o registrado em BACKEND_SPECIALIZATIONS fica.
 test("init --upgrade: nestjs e microservices-trace saíram do core; listados e removidos com --remove-stale, o registrado fica (#219)", () => {

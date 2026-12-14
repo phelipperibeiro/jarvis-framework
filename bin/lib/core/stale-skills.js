@@ -13,8 +13,7 @@ import { existsSync, lstatSync, readdirSync, rmSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { isValidCompanyProfile } from "./company-profile.js";
 import { specializationItems } from "./env-upgrade.js";
-
-const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
+import { SKILL_NAME } from "./codex-assets.js";
 
 /**
  * Nomes registrados nas listas `*_SPECIALIZATIONS` do ENV (aceita vírgulas, colchetes, aspas e espaços).

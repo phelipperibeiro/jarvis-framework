@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join, dirname, basename, resolve, sep, isAbsolute, posix } from "node:path";
 import { createInterface } from "node:readline";
 import {
@@ -54,7 +61,11 @@ import {
 import { rootIsRepo, detectWorkspaceMode, normalizeWorkspaceMode } from "../lib/core/workspace-mode.js";
 import { documentPendencies, reposOutsideMap, reposPendencyLine } from "../lib/core/repos-map.js";
 import { LOCAL_EXCLUDE_ENTRIES, applyProjectGitSetup } from "../lib/core/git-exclude.js";
-import { isCodexSkillsPath, workflowSkillNames } from "../lib/core/codex-assets.js";
+import {
+  isCodexSkillsPath,
+  isGeneratedWorkflowSkill,
+  workflowSkillNames,
+} from "../lib/core/codex-assets.js";
 import { applyIdeMigration, planIdeMigration } from "../lib/core/ide-migrate.js";
 import { EnvPathError, checkEnvPaths, planSessionsSetup } from "../lib/core/env-paths.js";
 import { PLAYWRIGHT, ensureMcpServers } from "../lib/core/mcp-config.js";
@@ -394,8 +405,8 @@ function logList(items, color, limit = 15) {
 }
 
 /**
- * Resumo da migração (#279): o que foi copiado, pulado e o que não tem equivalente, os `.md`
- * próprios de agents, workflows e rules que não foram copiados, os
+ * Resumo da migração (#279): o que foi copiado, pulado e o que não tem equivalente, os arquivos
+ * próprios de agents, workflows e rules (em qualquer formato) que não foram copiados, os
  * servidores de MCP a copiar à mão (só os nomes) e o que fazer com os dois ENV.md.
  * @param {ReturnType<typeof planIdeMigration>} plan
  * @param {ReturnType<typeof applyIdeMigration>} report
@@ -440,31 +451,71 @@ export function logMigrationSummary(plan, report) {
 }
 
 /**
+ * Skills que o sync do Codex gera a partir dos workflows (#279): as dos workflows do framework e
+ * as instaladas com a marca de gerada (inclusive as de um workflow do usuário).
+ * @param {string} ideSkillsDir - `.codex/skills`
+ * @returns {Set<string>}
+ */
+function codexGeneratedSkills(ideSkillsDir) {
+  const names = workflowSkillNames(join(getFrameworkRoot(), "workflows"));
+  if (existsSync(ideSkillsDir)) {
+    for (const entry of readdirSync(ideSkillsDir, { withFileTypes: true })) {
+      if (entry.isDirectory() && isGeneratedWorkflowSkill(join(ideSkillsDir, entry.name))) {
+        names.add(entry.name);
+      }
+    }
+  }
+  return names;
+}
+
+/**
  * Codex e Gemini no mesmo workspace dividem `.agents/` e não são suportados juntos:
  * - Gemini com `.agents/skills` sendo o link (ou a cópia) das skills do Codex: a instalação
  *   escreveria e apagaria através dele, mudando o `.codex/`;
- * - Codex com o Gemini instalado (`.agents/ENV.md`): o link `.agents/skills` não pode ser criado,
- *   e o Codex não acharia as skills do Jarvis.
- * Avisa o que fazer e devolve `true`; nada foi escrito ainda.
+ * - Codex com o Gemini instalado (`.agents/ENV.md`, ou o `jarvis-lock.json` que o `jarvis init`
+ *   grava antes do `/jarvis-init`): o link `.agents/skills` não pode ser criado, e o Codex não
+ *   acharia as skills do Jarvis.
+ * Avisa o que fazer e devolve `true`; nada foi escrito ainda. Na migração entre as duas
+ * (`--from`), a saída é passar por uma IDE que ainda não está instalada no workspace.
  * @param {string} workspaceDir
  * @param {string} ide
+ * @param {string} [from] - IDE de origem da migração (`--from`)
  * @returns {boolean}
  */
-function blockedByCodexLink(workspaceDir, ide) {
+function blockedByCodexLink(workspaceDir, ide, from) {
+  const agentsDir = join(workspaceDir, ".agents");
   let reason;
   if (getIDEFolder(ide) === "agents" && isCodexSkillsPath(workspaceDir)) {
     reason =
       ".agents/skills é o link das skills do Codex, e o Gemini escreveria através dele em .codex/skills";
-  } else if (ide === "codex" && existsSync(join(workspaceDir, ".agents", "ENV.md"))) {
+  } else if (
+    ide === "codex" &&
+    (existsSync(join(agentsDir, "ENV.md")) || existsSync(join(agentsDir, LOCK_FILE)))
+  ) {
     reason =
       "o Gemini está instalado em .agents/, onde o Codex precisa do link .agents/skills para achar as skills";
   } else {
     return false;
   }
   logger.error(`${RED}❌ Codex e Gemini no mesmo workspace não são suportados: ${reason}.${NC}`);
-  logger.error(
-    `${YELLOW}   Nada foi alterado. Para trocar de uma para a outra, tire a instalação da IDE que sai (no Codex, .codex/ e o link .agents/skills; no Gemini, a pasta .agents/), guardando antes o que é seu, e rode o jarvis init da nova.${NC}\n`
-  );
+  const pair = new Set([ide, from]);
+  if (pair.has("codex") && pair.has("gemini")) {
+    const bridge =
+      IDES.filter((i) => i.supported)
+        .map((i) => i.value)
+        .find(
+          (id) =>
+            !pair.has(id) && !existsSync(join(workspaceDir, `.${getIDEFolder(id)}`))
+        ) || "{outra}";
+    const fromDir = from === "codex" ? ".codex/ e o link .agents/skills" : "a pasta .agents/";
+    logger.error(
+      `${YELLOW}   Nada foi alterado. Para migrar entre Codex e Gemini, passe por uma IDE que ainda não está instalada aqui: jarvis init --ide ${bridge} --from ${from}; depois tire ${fromDir}; e jarvis init --ide ${ide} --from ${bridge}.${NC}\n`
+    );
+  } else {
+    logger.error(
+      `${YELLOW}   Nada foi alterado. Para trocar de uma para a outra, migre por uma IDE que ainda não está instalada aqui (jarvis init --ide {outra} --from {atual}), tire a instalação da IDE que sai (no Codex, .codex/ e o link .agents/skills; no Gemini, a pasta .agents/) e rode jarvis init --ide {nova} --from {outra}.${NC}\n`
+    );
+  }
   return true;
 }
 
@@ -568,7 +619,7 @@ export async function init(flags) {
   }
 
   const ideDir = join(cwd, `.${getIDEFolder(ide)}`);
-  if (blockedByCodexLink(cwd, ide)) {
+  if (blockedByCodexLink(cwd, ide, flags.from)) {
     closeReader();
     process.exitCode = 1;
     return;
@@ -937,6 +988,10 @@ async function runUpgrade(cwd, flags) {
     workflowsFolder: getWorkflowsFolder(ide),
     keepEnvValues: true,
   });
+  // Os avisos do Codex (arquivo do usuário mantido, workflow com nome inválido, link) pedem ação.
+  for (const item of sync.skipped.filter((s) => s.startsWith("(codex)"))) {
+    logger.info(`${YELLOW}  ⚠ ${item}${NC}`);
+  }
   for (const item of sync.errors) logger.error(`${RED}  ✗ ${item}${NC}`);
   setupMcp(workspaceDir, ide);
 
@@ -1028,9 +1083,9 @@ async function runUpgrade(cwd, flags) {
     frameworkSkillsDir: join(getFrameworkRoot(), "skills"),
     registered: registeredSpecializations(parseEnvEntries(envText)),
     companyProfiles: companyProfilesFor(activeProfile, join(ideRoot, "overlays")),
-    // No Codex o sync gera uma skill por workflow (#279): não são obsoletas.
-    generated:
-      ide === "codex" ? workflowSkillNames(join(getFrameworkRoot(), "workflows")) : undefined,
+    // No Codex o sync gera uma skill por workflow (#279), do framework ou do usuário: não são
+    // obsoletas.
+    generated: ide === "codex" ? codexGeneratedSkills(ideSkillsDir) : undefined,
   });
   let staleRemoved = [];
   let staleErrors = [];

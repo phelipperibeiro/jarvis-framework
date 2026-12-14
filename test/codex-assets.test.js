@@ -97,7 +97,12 @@ test("writeWorkflowSkills gera uma skill por workflow e pula AGENTS.md e README.
 
     const result = writeWorkflowSkills(ide, "workflows");
 
-    assert.deepEqual(result, { written: ["eng-start", "prod-spec"], skipped: [], removed: [] });
+    assert.deepEqual(result, {
+      written: ["eng-start", "prod-spec"],
+      skipped: [],
+      removed: [],
+      invalid: [],
+    });
     assert.deepEqual(readdirSync(join(ide, "skills")).sort(), ["eng-start", "prod-spec"]);
     const skill = readFileSync(join(ide, "skills", "eng-start", "SKILL.md"), "utf-8");
     assert.match(skill, /Inicia a tarefa \(equivale a \/eng\.start\)/);
@@ -120,7 +125,12 @@ test("writeWorkflowSkills não toca uma skill do usuário com o mesmo nome, mas 
 
     const result = writeWorkflowSkills(ide, "workflows");
 
-    assert.deepEqual(result, { written: ["eng-plan"], skipped: ["eng-start"], removed: [] });
+    assert.deepEqual(result, {
+      written: ["eng-plan"],
+      skipped: ["eng-start"],
+      removed: [],
+      invalid: [],
+    });
     assert.equal(readFileSync(join(ide, "skills", "eng-start", "SKILL.md"), "utf-8"), userSkill);
     assert.match(readFileSync(join(ide, "skills", "eng-plan", "SKILL.md"), "utf-8"), /Plano/);
   } finally {
@@ -147,6 +157,22 @@ test("writeWorkflowSkills apaga a skill gerada cujo workflow saiu e mantém as d
   }
 });
 
+test("writeWorkflowSkills com um nome inválido pula só ele e gera os outros", () => {
+  const ide = tmp();
+  try {
+    write(join(ide, "workflows", "Meu Fluxo.md"), "---\ndescription: x\n---\n");
+    write(join(ide, "workflows", "eng.start.md"), "---\ndescription: Inicia\n---\n");
+
+    const result = writeWorkflowSkills(ide, "workflows");
+
+    assert.deepEqual(result.written, ["eng-start"]);
+    assert.deepEqual(result.invalid, ["Meu Fluxo.md"]);
+    assert.ok(existsSync(join(ide, "skills", "eng-start", "SKILL.md")));
+  } finally {
+    rmSync(ide, { recursive: true, force: true });
+  }
+});
+
 test("writeWorkflowSkills sem a pasta de workflows não faz nada", () => {
   const ide = tmp();
   try {
@@ -154,6 +180,7 @@ test("writeWorkflowSkills sem a pasta de workflows não faz nada", () => {
       written: [],
       skipped: [],
       removed: [],
+      invalid: [],
     });
     assert.equal(existsSync(join(ide, "skills")), false);
   } finally {

@@ -32,28 +32,18 @@ import { LOCK_FILE, SYNC_DIRS } from "../config/constants.js";
 import { MCP_SERVERS } from "./mcp-config.js";
 import {
   GENERATED_TOML_HEADER,
+  GENERATED_YAML_HEADER,
+  SKILL_NAME,
   isGeneratedWorkflowSkill,
+  pathExists,
   workflowSkillNames,
 } from "./codex-assets.js";
-
-/** Nome válido de skill no Jarvis (o mesmo de `stale-skills.js`). */
-const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
 /** Itens da raiz da pasta da IDE que são do usuário e vão inteiros para o destino. */
 const USER_ITEMS = Object.freeze(["overlays", "taxonomy.md", "members.md"]);
 
 /** Itens da raiz que o sync recria no destino (ou que a migração trata à parte). */
 const INSTALL_ITEMS = Object.freeze([...SYNC_DIRS, LOCK_FILE, "AGENTS.md", "ENV.md"]);
-
-/** O caminho existe, mesmo que seja um link quebrado? */
-function pathExists(path) {
-  try {
-    lstatSync(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** `child` está dentro de `parent` (ou é ele)? */
 function isInside(parent, child) {
@@ -75,11 +65,6 @@ function filesIn(dir, prefix = "") {
     else if (entry.isFile()) out.push(rel);
   }
   return out;
-}
-
-/** `.md` de `dir`, como em `filesIn`. */
-function markdownFiles(dir) {
-  return filesIn(dir).filter((rel) => rel.endsWith(".md"));
 }
 
 /** `.toml` de agent gerado pelo Jarvis no Codex (o sync o refaz no destino, se for o Codex). */
@@ -111,11 +96,18 @@ function userOwnedFiles(srcDir, from, frameworkRoot) {
   const workflowsFolder = getWorkflowsFolder(from);
   const kiroSteering = workflowsFolder === "steering";
   const baseName = (rel) => rel.split("/").pop();
+  const markdown = (dir) => filesIn(dir).filter((rel) => rel.endsWith(".md"));
+  // No Kiro, a cópia em `steering/` de uma rule (do framework, da própria origem ou de um
+  // overlay) não é um workflow do usuário: a rule já é tratada pela pasta dela.
+  const ruleDirs = kiroSteering
+    ? [
+        join(frameworkRoot, "rules"),
+        join(srcDir, "rules"),
+        ...overlays.map((o) => join(o, "rules")),
+      ]
+    : [];
   const frameworkWorkflows = new Set(
-    [
-      ...markdownFiles(join(frameworkRoot, "workflows")),
-      ...(kiroSteering ? markdownFiles(join(frameworkRoot, "rules")) : []),
-    ].map(baseName)
+    [markdown(join(frameworkRoot, "workflows")), ...ruleDirs.map(markdown)].flat().map(baseName)
   );
   const pairs = [
     ["agents", "agents"],
@@ -169,8 +161,8 @@ function serverNames(file, target) {
  *   mcpManual: { file: string, servers: string[] }[],
  *   mcpUnreadable: string[],
  * }} `copy`: itens a copiar (nome relativo à pasta da IDE); `notMigrated`: o resto da raiz da
- *   origem, só nomes; `userFiles`: `.md` próprios em agents, workflows e rules, que não são
- *   copiados (só avisados); `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
+ *   origem, só nomes; `userFiles`: arquivos próprios em agents, workflows e rules (em qualquer
+ *   formato, menos os ocultos e os `.toml` gerados), que não são copiados (só avisados); `mcpManual`: servidores de MCP da origem que o Jarvis não grava (copiar à
  *   mão); `mcpUnreadable`: arquivos de MCP da origem que não puderam ser lidos.
  * @throws {Error} IDE não suportada, origem igual ao destino ou origem sem `ENV.md`
  */
@@ -272,8 +264,22 @@ export function migrateEnvText(text, to) {
 }
 
 /**
+ * `agents/openai.yaml` gerado pelo Jarvis numa skill do Codex: só o Codex o usa, e o sync o refaz
+ * se o destino for o Codex. O do usuário (sem a marca na 1ª linha) é copiado.
+ */
+function isGeneratedYaml(file) {
+  if (!file.endsWith(`${sep}agents${sep}openai.yaml`)) return false;
+  try {
+    return readFileSync(file, "utf-8").startsWith(GENERATED_YAML_HEADER);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Copia `src` para `dest` sem sobrescrever: arquivo por arquivo, e link simbólico como link (o
- * mesmo texto, para um overlay ligado por link continuar ligado).
+ * mesmo texto, para um overlay ligado por link continuar ligado). O `agents/openai.yaml` gerado
+ * fica de fora.
  */
 function copyTree(src, dest, report, workspaceDir) {
   const rel = (p) => relative(workspaceDir, p).split(sep).join("/");
@@ -295,6 +301,7 @@ function copyTree(src, dest, report, workspaceDir) {
     for (const name of readdirSync(src))
       copyTree(join(src, name), join(dest, name), report, workspaceDir);
   } else if (stat.isFile()) {
+    if (isGeneratedYaml(src)) return;
     mkdirSync(dirname(dest), { recursive: true });
     copyFileSync(src, dest, fsConstants.COPYFILE_EXCL);
     report.copied.push(rel(dest));

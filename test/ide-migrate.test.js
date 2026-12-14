@@ -23,7 +23,7 @@ import {
   migrateEnvText,
   planIdeMigration,
 } from "../bin/lib/core/ide-migrate.js";
-import { GENERATED_TOML_HEADER } from "../bin/lib/core/codex-assets.js";
+import { GENERATED_TOML_HEADER, GENERATED_YAML_HEADER } from "../bin/lib/core/codex-assets.js";
 
 const SECRET = "valor-que-nunca-pode-aparecer-123";
 
@@ -220,6 +220,28 @@ test("planIdeMigration no Kiro: steering/ com workflows, cópias de rule e skill
   });
 });
 
+test("planIdeMigration no Kiro: a rule própria e a de um overlay não aparecem de novo pela cópia em steering/", () => {
+  withWorkspace((ws, framework) => {
+    const k = join(ws, ".kiro");
+    write(join(k, "ENV.md"), "IDE=kiro\n");
+    write(join(k, "rules", "minha.md"));
+    write(join(k, "steering", "minha.md"));
+    write(join(k, "overlays", "acme", "rules", "acme.md"));
+    write(join(k, "steering", "acme.md"));
+    write(join(k, "steering", "eng-rules.md")); // cópia de uma rule do framework
+    write(join(k, "steering", "meu-fluxo.md")); // workflow do usuário: continua no aviso
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "kiro",
+      to: "codex",
+      frameworkRoot: framework,
+    });
+
+    assert.deepEqual(plan.userFiles, ["rules/minha.md", "steering/meu-fluxo.md"]);
+  });
+});
+
 test("planIdeMigration avisa os arquivos próprios em qualquer formato e deixa de fora os .toml gerados", () => {
   withWorkspace((ws, framework) => {
     const x = join(ws, ".codex");
@@ -264,6 +286,34 @@ test("planIdeMigration com origem Codex não copia a skill gerada de um workflow
       ["skills/minha-skill"]
     );
     assert.deepEqual(plan.userFiles, ["workflows/meu-fluxo.md"]);
+  });
+});
+
+test("applyIdeMigration com origem Codex não leva o agents/openai.yaml gerado; o do usuário vai", () => {
+  withWorkspace((ws, framework) => {
+    const x = join(ws, ".codex");
+    write(join(x, "ENV.md"), "IDE=codex\n");
+    write(join(x, "skills", "minha-skill", "SKILL.md"), "---\nname: minha-skill\n---\n");
+    write(
+      join(x, "skills", "minha-skill", "agents", "openai.yaml"),
+      `${GENERATED_YAML_HEADER}; o próximo sync sobrescreve.\ninterface: {}\n`
+    );
+    write(join(x, "skills", "outra", "SKILL.md"), "---\nname: outra\n---\n");
+    write(join(x, "skills", "outra", "agents", "openai.yaml"), "interface: {}\n");
+
+    const plan = planIdeMigration({
+      workspaceDir: ws,
+      from: "codex",
+      to: "claude",
+      frameworkRoot: framework,
+    });
+    const report = applyIdeMigration(plan);
+
+    const c = join(ws, ".claude", "skills");
+    assert.ok(existsSync(join(c, "minha-skill", "SKILL.md")));
+    assert.ok(!existsSync(join(c, "minha-skill", "agents", "openai.yaml")));
+    assert.ok(existsSync(join(c, "outra", "agents", "openai.yaml")));
+    assert.deepEqual(report.errors, []);
   });
 });
 
@@ -565,7 +615,17 @@ test("init --ide codex com o Gemini instalado: para sem escrever, também na mig
       assert.equal(r.status, 1, args.join(" "));
       const out = r.stdout + r.stderr;
       assert.match(out, /Codex e Gemini no mesmo workspace não são suportados/);
-      assert.match(out, /Para trocar de uma para a outra/);
+      if (args.includes("--from")) {
+        // a ponte é uma IDE que ainda não está instalada (não a .claude/, nem Codex ou Gemini)
+        const bridge = out.match(
+          /jarvis init --ide (\S+) --from gemini; depois tire a pasta \.agents\/; e jarvis init --ide codex --from (\S+)\./
+        );
+        assert.ok(bridge, out);
+        assert.equal(bridge[1], bridge[2]);
+        assert.ok(!["claude", "codex", "gemini"].includes(bridge[1]), bridge[1]);
+      } else {
+        assert.match(out, /migre por uma IDE que ainda não está instalada aqui/);
+      }
       assert.ok(!existsSync(join(ws, ".codex")), args.join(" "));
       assert.deepEqual(treeHashes(join(ws, ".agents")), before, args.join(" "));
     }
@@ -577,6 +637,54 @@ test("init --ide codex com o Gemini instalado: para sem escrever, também na mig
     assert.match(r.stdout + r.stderr, /Codex e Gemini no mesmo workspace não são suportados/);
     assert.deepEqual(readdirSync(join(ws, ".codex")), ["ENV.md"]);
     assert.deepEqual(treeHashes(join(ws, ".agents")), before);
+  });
+});
+
+test("init --ide codex com o Gemini instalado só pela CLI (sem ENV.md): para sem escrever", () => {
+  withClaudeWorkspace((ws) => {
+    assert.equal(runInit(ws, "--ide", "gemini").status, 0);
+    assert.ok(!existsSync(join(ws, ".agents", "ENV.md")), "o ENV.md só nasce no /jarvis-init");
+    const before = treeHashes(join(ws, ".agents"));
+
+    const r = runInit(ws, "--ide", "codex");
+
+    assert.equal(r.status, 1);
+    assert.match(r.stdout + r.stderr, /o Gemini está instalado em \.agents\//);
+    assert.match(
+      r.stdout + r.stderr,
+      /migre por uma IDE que ainda não está instalada aqui \(jarvis init --ide \{outra\} --from \{atual\}\), tire a instalação da IDE que sai/
+    );
+    assert.ok(!existsSync(join(ws, ".codex")));
+    assert.deepEqual(treeHashes(join(ws, ".agents")), before);
+
+    // o upgrade de um Codex também para, sem escrever em .codex/ nem em .agents/
+    write(join(ws, ".codex", "ENV.md"), "WORKSPACE=ws\nIDE=codex\n");
+    const up = runInit(ws, "--ide", "codex", "--upgrade");
+    assert.equal(up.status, 1);
+    assert.match(up.stdout + up.stderr, /o Gemini está instalado em \.agents\//);
+    assert.deepEqual(readdirSync(join(ws, ".codex")), ["ENV.md"]);
+    assert.deepEqual(treeHashes(join(ws, ".agents")), before);
+  });
+});
+
+test("init --ide gemini --from codex: a recusa mostra a ponte por uma IDE não instalada", () => {
+  withClaudeWorkspace((ws) => {
+    assert.equal(runInit(ws, "--ide", "codex", "--from", "claude").status, 0);
+
+    const r = runInit(ws, "--ide", "gemini", "--from", "codex");
+
+    assert.equal(r.status, 1);
+    assert.match(
+      r.stdout + r.stderr,
+      /jarvis init --ide (?!claude)\S+ --from codex; depois tire \.codex\/ e o link \.agents\/skills; e jarvis init --ide gemini --from \S+\./
+    );
+
+    // com todas as outras IDEs já instaladas, não há ponte para sugerir: o comando traz {outra}
+    for (const folder of [".windsurf", ".cursor", ".opencode", ".kiro"])
+      mkdirSync(join(ws, folder));
+    const all = runInit(ws, "--ide", "gemini", "--from", "codex");
+    assert.equal(all.status, 1);
+    assert.match(all.stdout + all.stderr, /jarvis init --ide \{outra\} --from codex;/);
   });
 });
 
