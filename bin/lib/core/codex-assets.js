@@ -1,0 +1,382 @@
+/**
+ * @fileoverview Transformações da instalação no Codex (#279). O sync copia os artefatos para
+ * `.codex/` como nas outras IDEs; este módulo gera o que o Codex de fato lê:
+ * - uma skill por workflow (`skills/{nome}/SKILL.md`), porque o Codex não tem mais custom prompts;
+ * - `agents/openai.yaml` em cada skill (metadados de interface);
+ * - um `.toml` por agent em `.codex/agents/` (os `.md` ficam: os workflows os citam por caminho);
+ * - o link `.agents/skills` → `.codex/skills`, onde o Codex procura as skills do repositório.
+ * Nomes com ponto (`eng.start`, `eng.qa.test-planner`) viram hífen (`eng-start`), dentro da regra
+ * de nome de skill do Jarvis. Nada aqui lê ou imprime valores do ENV.md.
+ * @module core/codex-assets
+ */
+
+import {
+  cpSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
+import { extractFrontmatterBlock, readDescription } from "../utils/frontmatter.js";
+
+/** Marca no frontmatter das skills geradas a partir de workflows (`metadata.source`). */
+export const WORKFLOW_SKILL_SOURCE = "jarvis-workflow";
+
+/** Primeira linha dos `.toml` de agent gerados: identifica o arquivo como do Jarvis. */
+export const GENERATED_TOML_HEADER = "# Gerado pelo Jarvis a partir de ";
+
+/** Arquivo que marca `.agents/skills` como cópia do Jarvis (quando o link não pôde ser criado). */
+export const COPY_MARKER = ".jarvis-copy";
+
+/** Nome válido de skill no Jarvis (o mesmo de `stale-skills.js`). */
+const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
+
+/** Arquivos de documentação de pasta que não são workflow nem agent. */
+const FOLDER_DOCS = new Set(["AGENTS.md", "README.md"]);
+
+const FRONTMATTER_WITH_FENCES = /^---\s*\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/;
+
+/**
+ * Nome no Codex de um workflow ou agent: o nome do arquivo sem `.md`, com `.` trocado por `-`.
+ * @param {string} file - Caminho ou nome do arquivo (`eng.start.md`)
+ * @returns {string} `eng-start`
+ * @throws {Error} Se o resultado não for um nome válido (`^[a-z0-9][a-z0-9-]*$`)
+ */
+export function codexName(file) {
+  const name = basename(file, ".md").replace(/\./g, "-");
+  if (!SKILL_NAME.test(name)) {
+    throw new Error(`nome inválido para o Codex: "${basename(file)}" vira "${name}"`);
+  }
+  return name;
+}
+
+/** Nome da skill gerada a partir de um workflow (`eng.start.md` → `eng-start`). */
+export const workflowSkillName = codexName;
+
+/**
+ * Área da skill gerada (`metadata.area`, exigida por `eng.skills-rules.md`): `product` para os
+ * workflows de produto, `global` para o resto (os de engenharia cobrem várias áreas).
+ * @param {string} name - Nome já convertido (`prod-spec-prd`)
+ * @returns {"product" | "global"}
+ */
+export function workflowSkillArea(name) {
+  return name.startsWith("prod-") ? "product" : "global";
+}
+
+/** Texto entre aspas duplas, válido em YAML e em uma linha só. */
+function quote(text) {
+  const oneLine = String(text).replace(/\s*\r?\n\s*/g, " ");
+  return `"${oneLine.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/** Corpo do arquivo depois do frontmatter (o arquivo inteiro, se não houver). */
+function bodyAfterFrontmatter(content) {
+  return content.replace(FRONTMATTER_WITH_FENCES, "");
+}
+
+/**
+ * `SKILL.md` de um workflow: um ponteiro curto para o arquivo do workflow, que continua a fonte.
+ * @param {{ workflowFile: string, description: string, workflowsFolder: string }} p
+ *   `workflowFile`: nome do arquivo (`eng.start.md`); `workflowsFolder`: pasta dos workflows
+ *   dentro de `.codex/` (`workflows`)
+ * @returns {string}
+ */
+export function buildWorkflowSkill({ workflowFile, description, workflowsFolder }) {
+  const name = workflowSkillName(workflowFile);
+  const command = basename(workflowFile, ".md");
+  const summary = description
+    ? `${description} (equivale a /${command})`
+    : `Equivale a /${command}`;
+  return [
+    "---",
+    `name: ${name}`,
+    `description: ${quote(summary)}`,
+    "metadata:",
+    `  area: ${workflowSkillArea(name)}`,
+    `  source: ${WORKFLOW_SKILL_SOURCE}`,
+    "---",
+    "",
+    `# /${command} (workflow do Jarvis)`,
+    "",
+    `Leia e siga integralmente \`.codex/${workflowsFolder}/${workflowFile}\`.`,
+    "",
+    `- Os argumentos do comando são o texto que o usuário escreveu junto com \`$${name}\`: use-os onde o workflow cita \`$ARGUMENTS\`.`,
+    "- No texto dos workflows, `/{nome}` é a skill `$` com o mesmo nome e hífen no lugar do ponto (ex.: `/eng.plan` é `$eng-plan`).",
+    "",
+  ].join("\n");
+}
+
+/** A skill da pasta foi gerada a partir de um workflow (tem a marca `metadata.source`)? */
+function isGeneratedWorkflowSkill(skillDir) {
+  const skillMd = join(skillDir, "SKILL.md");
+  if (!existsSync(skillMd)) return false;
+  const block = extractFrontmatterBlock(readFileSync(skillMd, "utf-8"));
+  return (
+    block !== null && new RegExp(`^\\s+source:\\s*${WORKFLOW_SKILL_SOURCE}\\s*$`, "m").test(block)
+  );
+}
+
+/**
+ * Grava uma skill por workflow da pasta `.codex/{workflowsFolder}/` (já achatada pelo sync).
+ * Uma pasta de skill que já existe sem a marca de gerada é do usuário: não é tocada.
+ * @param {string} ideDir - Pasta `.codex/`
+ * @param {string} workflowsFolder - Nome da pasta de workflows dentro de `ideDir`
+ * @returns {{ written: string[], skipped: string[] }} nomes das skills
+ */
+export function writeWorkflowSkills(ideDir, workflowsFolder) {
+  const result = { written: [], skipped: [] };
+  const workflowsDir = join(ideDir, workflowsFolder);
+  if (!existsSync(workflowsDir)) return result;
+  const files = readdirSync(workflowsDir, { withFileTypes: true })
+    .filter((e) => e.isFile() && e.name.endsWith(".md") && !FOLDER_DOCS.has(e.name))
+    .map((e) => e.name)
+    .sort();
+  for (const file of files) {
+    const name = workflowSkillName(file);
+    const skillDir = join(ideDir, "skills", name);
+    if (existsSync(skillDir) && !isGeneratedWorkflowSkill(skillDir)) {
+      result.skipped.push(name);
+      continue;
+    }
+    const description = readDescription(
+      extractFrontmatterBlock(readFileSync(join(workflowsDir, file), "utf-8"))
+    );
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(
+      join(skillDir, "SKILL.md"),
+      buildWorkflowSkill({ workflowFile: file, description, workflowsFolder })
+    );
+    result.written.push(name);
+  }
+  return result;
+}
+
+/** Arquivos `.md` de uma pasta, recursivo, sem os de documentação de pasta. */
+function collectMarkdown(dir, acc = []) {
+  if (!existsSync(dir)) return acc;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) collectMarkdown(full, acc);
+    else if (entry.isFile() && entry.name.endsWith(".md") && !FOLDER_DOCS.has(entry.name)) {
+      acc.push(full);
+    }
+  }
+  return acc;
+}
+
+/**
+ * Nomes das skills que o sync gera a partir dos workflows do framework (para o upgrade não as
+ * listar como obsoletas). Só lê nomes de arquivo.
+ * @param {string} frameworkWorkflowsDir - `workflows/` do framework (com subpastas)
+ * @returns {Set<string>}
+ */
+export function workflowSkillNames(frameworkWorkflowsDir) {
+  const names = new Set();
+  for (const file of collectMarkdown(frameworkWorkflowsDir)) {
+    try {
+      names.add(workflowSkillName(file));
+    } catch {
+      // nome fora do padrão não vira skill; o sync acusa o erro
+    }
+  }
+  return names;
+}
+
+/** `openai.yaml` antigo, gerado pelo Jarvis na raiz da skill (duas linhas, `name` e `description`). */
+const LEGACY_OPENAI_YAML = /^name: [^\n]*\ndescription: "(?:[^"\\\n]|\\.)*"\n?$/;
+
+/** Lê `name` e `description` do `SKILL.md`. */
+function readSkillMeta(skillMd) {
+  const block = extractFrontmatterBlock(readFileSync(skillMd, "utf-8"));
+  if (block === null) return null;
+  const name = (block.match(/^name:\s*(.+)$/m) || [])[1]?.trim();
+  return name ? { name, description: readDescription(block) } : null;
+}
+
+/**
+ * Grava `agents/openai.yaml` (metadados de interface do Codex) em cada skill e apaga o
+ * `openai.yaml` antigo da raiz quando ele é o que o Jarvis gerava.
+ * @param {string} skillsDir - `.codex/skills/`
+ * @returns {{ written: string[], removedLegacy: string[] }} nomes das skills
+ */
+export function writeOpenAIYaml(skillsDir) {
+  const result = { written: [], removedLegacy: [] };
+  if (!existsSync(skillsDir)) return result;
+  for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const skillDir = join(skillsDir, entry.name);
+    const skillMd = join(skillDir, "SKILL.md");
+    if (!existsSync(skillMd)) continue;
+    const meta = readSkillMeta(skillMd);
+    if (!meta) continue;
+
+    mkdirSync(join(skillDir, "agents"), { recursive: true });
+    writeFileSync(
+      join(skillDir, "agents", "openai.yaml"),
+      `interface:\n  display_name: ${quote(meta.name)}\n  short_description: ${quote(meta.description)}\n`
+    );
+    result.written.push(entry.name);
+
+    const legacy = join(skillDir, "openai.yaml");
+    if (existsSync(legacy) && LEGACY_OPENAI_YAML.test(readFileSync(legacy, "utf-8"))) {
+      rmSync(legacy, { force: true });
+      result.removedLegacy.push(entry.name);
+    }
+  }
+  return result;
+}
+
+/** Texto como string multilinha básica do TOML (`"""…"""`), legível e sem ambiguidade. */
+function tomlMultiline(text) {
+  // Controles (menos tab e quebra de linha) não podem aparecer crus no TOML: viram \uXXXX.
+  const isControl = (code) => (code < 0x20 && code !== 0x09 && code !== 0x0a) || code === 0x7f;
+  const escaped = Array.from(text.replace(/\\/g, "\\\\"), (c) => {
+    const code = c.charCodeAt(0);
+    return isControl(code) ? `\\u${code.toString(16).padStart(4, "0")}` : c;
+  })
+    .join("")
+    .replace(/"""/g, '""\\"');
+  return `"""\n${escaped}"""`;
+}
+
+/**
+ * Texto do `.toml` de um agent (sem `model`: o agent herda o modelo da sessão).
+ * @param {{ relPath: string, name: string, description: string, body: string }} p
+ *   `relPath`: caminho do `.md` dentro de `agents/` (vai no cabeçalho)
+ * @returns {string}
+ * @throws {Error} Se o TOML gerado não devolver o mesmo texto ao ser lido
+ */
+export function buildAgentToml({ relPath, name, description, body }) {
+  const instructions = `${body.replace(/\r\n/g, "\n").trim()}\n`;
+  const text =
+    `${GENERATED_TOML_HEADER}agents/${relPath}; o próximo sync sobrescreve.\n` +
+    stringifyToml({ name, description }) +
+    `developer_instructions = ${tomlMultiline(instructions)}\n`;
+  const parsed = parseToml(text);
+  if (
+    parsed.name !== name ||
+    parsed.description !== description ||
+    parsed.developer_instructions !== instructions
+  ) {
+    throw new Error(`TOML do agent "${name}" não confere ao ser lido de novo`);
+  }
+  return text;
+}
+
+/**
+ * Grava `.codex/agents/{nome}.toml` para cada agent `.md` de `.codex/agents/` (recursivo) e
+ * apaga os `.toml` gerados que sobraram de agents que saíram. `.toml` sem o cabeçalho de gerado
+ * é do usuário e fica.
+ * @param {string} ideDir - Pasta `.codex/`
+ * @returns {{ written: string[], removed: string[] }} nomes dos arquivos `.toml`
+ * @throws {Error} Se dois agents derem o mesmo nome
+ */
+export function writeAgentTomls(ideDir) {
+  const agentsDir = join(ideDir, "agents");
+  const result = { written: [], removed: [] };
+  if (!existsSync(agentsDir)) return result;
+
+  const byName = new Map();
+  for (const file of collectMarkdown(agentsDir)) {
+    const name = codexName(file);
+    const rel = relative(agentsDir, file).split(sep).join("/");
+    if (byName.has(name)) {
+      throw new Error(`dois agents viram "${name}" no Codex: ${byName.get(name).rel} e ${rel}`);
+    }
+    byName.set(name, { file, rel });
+  }
+
+  for (const [name, { file, rel }] of [...byName].sort(([a], [b]) => a.localeCompare(b))) {
+    const content = readFileSync(file, "utf-8");
+    const description = readDescription(extractFrontmatterBlock(content)) || name;
+    const toml = buildAgentToml({
+      relPath: rel,
+      name,
+      description,
+      body: bodyAfterFrontmatter(content),
+    });
+    writeFileSync(join(agentsDir, `${name}.toml`), toml);
+    result.written.push(`${name}.toml`);
+  }
+
+  for (const entry of readdirSync(agentsDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".toml")) continue;
+    if (byName.has(entry.name.slice(0, -".toml".length))) continue;
+    const path = join(agentsDir, entry.name);
+    if (readFileSync(path, "utf-8").startsWith(GENERATED_TOML_HEADER)) {
+      rmSync(path, { force: true });
+      result.removed.push(entry.name);
+    }
+  }
+  return result;
+}
+
+/** O caminho existe, mesmo que seja um link quebrado? */
+function pathExists(path) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** `link` é um link simbólico que leva a `target` (pelo destino real ou pelo texto do link)? */
+function linksTo(link, target) {
+  try {
+    if (!lstatSync(link).isSymbolicLink()) return false;
+    if (resolve(dirname(link), readlinkSync(link)) === resolve(target)) return true;
+    return realpathSync(link) === realpathSync(target);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Faz o Codex enxergar as skills: `.agents/skills` → `.codex/skills` (junction no Windows). Sem
+ * link possível, copia (e marca a cópia com `COPY_MARKER`, para os próximos syncs a atualizarem).
+ * Nunca apaga nada em `.agents/`: se `.agents/skills` já existe e não é o link nem a cópia do
+ * Jarvis (ex.: uma instalação do Gemini), não toca.
+ * @param {string} workspaceDir - Pasta do workspace (a que contém `.codex/`)
+ * @param {{ symlink?: typeof symlinkSync }} [deps] - Para o teste simular a falha do link
+ * @returns {{ status: "linked" | "present" | "foreign" | "copied" | "missing", path: string,
+ *   error?: string }}
+ */
+export function linkCodexSkills(workspaceDir, { symlink = symlinkSync } = {}) {
+  const target = join(workspaceDir, ".codex", "skills");
+  const link = join(workspaceDir, ".agents", "skills");
+  const path = ".agents/skills";
+  if (!existsSync(target)) return { status: "missing", path };
+  const copy = () => {
+    cpSync(target, link, { recursive: true, force: true, dereference: true });
+    writeFileSync(
+      join(link, COPY_MARKER),
+      "Cópia de .codex/skills feita pelo jarvis init (sem link).\n"
+    );
+  };
+  if (pathExists(link)) {
+    if (linksTo(link, target)) return { status: "present", path };
+    // Cópia feita por um sync anterior (o link falhou): atualiza; qualquer outra coisa não é nossa.
+    if (existsSync(join(link, COPY_MARKER))) {
+      copy();
+      return { status: "copied", path };
+    }
+    return { status: "foreign", path };
+  }
+  mkdirSync(dirname(link), { recursive: true });
+  try {
+    symlink(join("..", ".codex", "skills"), link, "junction");
+    return { status: "linked", path };
+  } catch (error) {
+    copy();
+    return { status: "copied", path, error: error.code || String(error.message).split("\n")[0] };
+  }
+}
