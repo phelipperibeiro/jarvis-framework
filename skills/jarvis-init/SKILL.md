@@ -620,7 +620,7 @@ mkdir -p "$SESSIONS_DIR/eng" "$SESSIONS_DIR/prod"   # SESSIONS_DIR expandido (pa
 #    Raiz sem .git (modo workspace, ou pasta sem nenhum repositório) não é versionada:
 #    NÃO crie nem altere o .gitignore nem o .git/info/exclude.
 #    Quem grava é o CLI (`jarvis init` e `jarvis init --upgrade`), não este texto, e não há lista para repetir aqui:
-#      - .git/info/exclude (local, fora do PR): AGENTS.md, CLAUDE.md e CDD-MIND-MAP.md
+#      - .git/info/exclude (local, fora do PR): AGENTS.md, CLAUDE.md, CDD-MIND-MAP.md e .playwright-mcp/
 #      - .gitignore: .jarvis/ (e o $SESSIONS_DIR/ relativo fora dela), $JARVIS_DOCS/ e a pasta da IDE
 #    Arquivo gerado já versionado (AGENTS.md/CLAUDE.md) só vira aviso; sair do git é decisão do Upgrade.
 ```
@@ -993,7 +993,7 @@ Não pergunte de novo o que as exceções 8 a 8.3 do Upgrade já resolveram nest
 ⚠️ Lembre-se de:
 1. Não commitar tokens ou senhas no repositório
 2. No modo projeto (raiz com `.git`), o `jarvis init` já põe a pasta da IDE (onde fica o ENV.md) no `.gitignore`; se ela já estava versionada, ele só avisa e não a remove
-3. No modo projeto, o `jarvis init` mantém `.jarvis/` no `.gitignore` e `AGENTS.md`, `CLAUDE.md` e `CDD-MIND-MAP.md` no `.git/info/exclude` (local). Sem `.git` (modo workspace), a raiz não é versionada e nada é gravado
+3. No modo projeto, o `jarvis init` mantém `.jarvis/` no `.gitignore` e `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` no `.git/info/exclude` (local). Sem `.git` (modo workspace), a raiz não é versionada e nada é gravado
 4. Nenhum token no ENV: board e git usam o login da CLI (`gh auth login`, `glab auth login`, `acli jira auth login`)
 ```
 
@@ -1070,7 +1070,7 @@ Apresentar checklist de onboarding por período (Dia 1, Semana 1, Mês 1).
 - ✅ Só perguntar USER se o usuário quiser outro identificador
 - ✅ Validar range do MAX_AI_EXECUTION_PERCENTAGE (60-100)
 - ✅ WORKSPACE detectado (basename da pasta do `$IDE/`) ou override
-- ✅ Criar `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, garantir `.jarvis/` (e o `$SESSIONS_DIR/` relativo fora de `.jarvis/`) e a pasta da IDE no `.gitignore`, e `AGENTS.md`, `CLAUDE.md` e `CDD-MIND-MAP.md` no `.git/info/exclude`
+- ✅ Criar `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, garantir `.jarvis/` (e o `$SESSIONS_DIR/` relativo fora de `.jarvis/`) e a pasta da IDE no `.gitignore`, e `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` no `.git/info/exclude`
 - ✅ Explicar freelance se `TASK_MANAGER` vazio (`TASK_MANAGER_KEY` próprio)
 - ✅ Garantir o Context7 no arquivo de MCP que a IDE lê, no formato dela, e validá-lo (obrigatório; pendente de ativação não bloqueia)
 - ✅ Descobrir a CLI do board e do git em best-effort (1 tentativa, nunca bloquear)
@@ -1156,7 +1156,7 @@ Bem-vindo! 🎉
 - [ ] Validou MAX_AI_EXECUTION_PERCENTAGE (60-100) - para campos livres
 - [ ] Confirmou WORKSPACE (nome da pasta do `$IDE/` ou override)
 - [ ] ENABLE_CDD=true e SESSIONS_DIR preenchido (padrão .jarvis/sessions)
-- [ ] Criou `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, `.jarvis/` e a pasta da IDE no `.gitignore` e as três entradas locais no `.git/info/exclude` (raiz sem `.git`: nenhum dos dois)
+- [ ] Criou `$SESSIONS_DIR/{eng,prod}` e, só com `.git` na raiz, `.jarvis/` e a pasta da IDE no `.gitignore` e as entradas locais (`AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/`) no `.git/info/exclude` (raiz sem `.git`: nenhum dos dois)
 - [ ] TASK_MANAGER: valor ou vazio (freelance) explicado
 - [ ] Não gravou TOKEN_VERSION_CONTROL / PROJECT_NAME / EVENT_BUS*
 - [ ] Perguntou sobre variáveis opcionais

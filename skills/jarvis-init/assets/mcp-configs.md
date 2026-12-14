@@ -41,6 +41,8 @@ Um servidor (`context7` ou `playwright`) conta como já configurado quando tem `
 
 O `.codex/config.toml` é lido com um parser TOML (`smol-toml`) só para saber quais servidores já existem; o arquivo nunca é reescrito, e os blocos que faltam são acrescentados no fim.
 
+Os arquivos JSON, ao contrário, são regravados por inteiro quando recebem um servidor novo: o init preserva a indentação, o BOM e a quebra de linha, mas arrays escritos numa linha só podem passar a ocupar várias, e inteiros acima de 2^53 perdem precisão (improvável numa config de MCP). Num arquivo versionado pelo time, o `git diff` mostra essa reformatação.
+
 ### Context7 e Playwright nos formatos que fogem do `mcpServers`
 
 **Codex** (`.codex/config.toml`):

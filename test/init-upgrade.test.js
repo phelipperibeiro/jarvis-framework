@@ -576,6 +576,7 @@ test("init --upgrade: .mcp.json com context7 e playwright fica igual e não repe
     assert.equal(readFileSync(join(ws, ".mcp.json"), "utf-8"), mcp, "a entrada desligada fica como está");
     assert.match(r.stdout, /\.mcp\.json \(já configurado\)/);
     assert.doesNotMatch(r.stdout, /precisa do Google Chrome/, "o aviso só sai quando grava");
+    assert.doesNotMatch(r.stdout, /Reinicie o Claude Code/, "sem gravar nem trecho, sem a nota da IDE");
   });
 });
 
@@ -641,6 +642,8 @@ test("init --upgrade: erro de IO no arquivo de MCP vira aviso e não muda o cód
     const r = run(ws, "--upgrade", "--ide", "claude", "--yes");
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /\.mcp\.json: .*\(nada alterado\)/);
+    assert.doesNotMatch(r.stdout, /Reinicie o Claude Code/, "só erro de IO: sem a nota da IDE");
+    assert.doesNotMatch(r.stdout, /precisa do Google Chrome/, "só erro de IO: sem o aviso do Chrome");
   });
 });
 
@@ -1610,9 +1613,9 @@ const commitAll = (ws) => {
 };
 const excludeOf = (ws) => readFileSync(join(ws, ".git", "info", "exclude"), "utf-8").split(/\r?\n/);
 const gitignoreOf = (ws) => (existsSync(join(ws, ".gitignore")) ? readFileSync(join(ws, ".gitignore"), "utf-8") : "");
-const GENERATED = ["AGENTS.md", "CLAUDE.md", "CDD-MIND-MAP.md"];
+const GENERATED = ["AGENTS.md", "CLAUDE.md", "CDD-MIND-MAP.md", ".playwright-mcp/"];
 
-test("init (instalação) no modo projeto: AGENTS.md, CLAUDE.md e CDD-MIND-MAP.md vão para o exclude, não para o .gitignore", () => {
+test("init (instalação) no modo projeto: AGENTS.md, CLAUDE.md, CDD-MIND-MAP.md e .playwright-mcp/ vão para o exclude, não para o .gitignore", () => {
   withRealRepo({}, (ws) => {
     const r = run(ws, "--ide", "claude");
     assert.equal(r.status, 0, r.stderr);
@@ -1694,6 +1697,18 @@ test("upgradePendencies: AGENTS.md/CLAUDE.md versionados pedem a decisão no /ja
   assert.deepEqual(upgradePendencies({ ...base, trackedGenerated: ["AGENTS.md", "CLAUDE.md"] }), [
     "decidir se AGENTS.md e CLAUDE.md saem do git",
   ]);
+});
+
+test("init --upgrade no modo projeto: .playwright-mcp/ com arquivo versionado avisa e fica fora do exclude (#275)", () => {
+  withRealRepo({ ".claude/ENV.md": ENV_V520, ".playwright-mcp/snap.md": "x\n" }, (ws) => {
+    gitIn(ws, "add", ".playwright-mcp/snap.md");
+    gitIn(ws, ...GIT_ID, "commit", "-q", "-m", "versiona snapshot");
+    const r = run(ws, "--upgrade", "--ide", "claude", "--yes");
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /\.playwright-mcp\/ tem arquivos versionados/);
+    assert.ok(!excludeOf(ws).includes(".playwright-mcp/"), "pasta com arquivo rastreado não entra no exclude");
+    assert.ok(excludeOf(ws).includes("CLAUDE.md"), "as outras entradas seguem");
+  });
 });
 
 test("init --upgrade no modo projeto: grava o exclude e a pasta da IDE no .gitignore", () => {
@@ -1877,6 +1892,7 @@ const gitSetupBase = () => ({
   exclude: { path: "/x/.git/info/exclude", added: [], existing: [], error: null, gitUnavailable: false },
   tracked: [],
   trackedMap: false,
+  trackedPlaywright: false,
   ideEntry: ".claude/",
   ignoreAdded: [],
   ideIgnoreAdded: false,
@@ -1884,6 +1900,22 @@ const gitSetupBase = () => ({
   ignoredButTracked: [],
   warnings: [],
   errors: [],
+});
+
+test("logProjectGitSetup: .playwright-mcp/ versionada avisa que o exclude não vale, e não conta como entrada sem proteção (#275)", () => {
+  const out = capturar(() => logProjectGitSetup({ ...gitSetupBase(), trackedPlaywright: true }));
+  assert.match(out, /\.playwright-mcp\/ tem arquivos versionados/);
+  assert.match(out, /continuam no PR/);
+  const comErro = capturar(() =>
+    logProjectGitSetup({
+      ...gitSetupBase(),
+      trackedPlaywright: true,
+      exclude: { ...gitSetupBase().exclude, error: "sem permissão", gitUnavailable: false },
+    })
+  );
+  const semProtecao = comErro.split("\n").filter((l) => /O exclude não foi gravado/.test(l)).join("\n");
+  assert.match(semProtecao, /O exclude não foi gravado/, "a mensagem de falha saiu");
+  assert.doesNotMatch(semProtecao, /\.playwright-mcp\//, "a pasta versionada não é listada como entrada que faltou");
 });
 
 test("logProjectGitSetup: nada novo, ou raiz sem .git, não imprime nada", () => {

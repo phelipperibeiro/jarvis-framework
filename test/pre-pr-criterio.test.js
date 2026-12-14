@@ -752,3 +752,72 @@ test("teste no navegador: o eng.pre-pr usa o teste-manual.md nos itens 5 a 7 e a
     assert.ok(guia.includes(trecho), `${GUIA_PRE_PR} sem "${trecho}". ${TESTE_NAVEGADOR}`);
   }
 });
+
+// Correções da rodada 1 do pre-pr da #275: a lacuna "sem teste no navegador" pode fechar, o cenário ❌ tem severidade,
+// a 6.2 reimprime o bloco e as listas de arquivos da sessão citam o teste-manual.md.
+test("teste no navegador: a lacuna pode fechar na rodada 2, o cenário ❌ tem severidade e as listas da sessão citam o teste-manual.md", () => {
+  const prepr = read(PRE_PR).split("\n");
+  const linha = (inicio) => prepr.find((l) => l.startsWith(inicio)) ?? "";
+  // O item 6 também roda quando o roteiro da sessão mudou (ele fica fora do diff), na tabela da rodada e na de chamadas.
+  for (const inicio of ["  | Interface (6) |", "| Gates › item 6 |"]) {
+    assert.match(
+      linha(inicio),
+      /teste-manual\.md.*mais novo que o relatório da rodada anterior/,
+      `${PRE_PR}: "${inicio}" sem o gatilho do teste-manual.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  assert.match(
+    linha("5. "),
+    /lacuna 🟡/,
+    `${PRE_PR}: o item 5 sem a severidade do cenário ❌. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    read(GUIA_PRE_PR),
+    /teste-manual\.md.* mais novo que o relatório anterior/,
+    `${GUIA_PRE_PR} sem o gatilho da rodada seguinte. ${TESTE_NAVEGADOR}`
+  );
+  // A 6.2 do eng.work reimprime o bloco de arquivos da sessão depois do teste.
+  const work = read(WORK);
+  const oferta = work.slice(
+    work.indexOf("**Oferta de teste no navegador"),
+    work.indexOf("**Oferta de Documentação")
+  );
+  assert.ok(
+    oferta.includes("reimprima o bloco"),
+    `${WORK}: a oferta de teste sem a reimpressão do bloco. ${TESTE_NAVEGADOR}`
+  );
+  // As listas dos arquivos da sessão citam o teste-manual.md (a regra 5 e quem a repete).
+  for (const arquivo of [
+    "rules-on-demand/engineering/eng.transitions-rules.md",
+    "docs/engenharia/README.md",
+    "workflows/engineering/eng.spec-consolidate.md",
+    "rules-on-demand/warm-up-resume-rules.md",
+  ]) {
+    assert.ok(
+      read(arquivo).includes("teste-manual.md"),
+      `${arquivo} sem o teste-manual.md na lista da sessão. ${TESTE_NAVEGADOR}`
+    );
+  }
+});
+
+test("teste no navegador: o Playwright aparece nas listas de MCP do init (#275)", () => {
+  for (const arquivo of [
+    "skills/jarvis-init/assets/setup-guide.md",
+    "skills/jarvis-init/assets/onboarding-checklist.md",
+    "docs/estrutura/skills.md",
+    "README.md",
+    "docs/visao-geral.md",
+  ]) {
+    assert.match(
+      read(arquivo),
+      /Playwright/,
+      `${arquivo} sem o Playwright na lista de MCPs do init. ${TESTE_NAVEGADOR}`
+    );
+  }
+  // O mcp-configs.md avisa que o JSON é reformatado quando recebe o servidor novo.
+  assert.match(
+    read("skills/jarvis-init/assets/mcp-configs.md"),
+    /regravados por inteiro/,
+    `mcp-configs.md sem o aviso de que o JSON é regravado. ${TESTE_NAVEGADOR}`
+  );
+});

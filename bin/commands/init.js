@@ -136,6 +136,11 @@ export function logProjectGitSetup(result, { upgrade = false } = {}) {
       `${YELLOW}  ⚠ CDD-MIND-MAP.md está versionado: o exclude não vale para arquivo rastreado, então as edições dele continuam no PR.${NC}`
     );
   }
+  if (result.trackedPlaywright) {
+    logger.info(
+      `${YELLOW}  ⚠ .playwright-mcp/ tem arquivos versionados: o exclude não vale para arquivo rastreado, então os snapshots do teste no navegador continuam no PR.${NC}`
+    );
+  }
   if (result.ideFolderTracked) {
     logger.info(
       `${YELLOW}  ⚠ ${result.ideEntry} já está versionada: ignorar não a tira do git e o init não a remove.${NC}`
@@ -152,7 +157,8 @@ export function logProjectGitSetup(result, { upgrade = false } = {}) {
       (entry) =>
         !result.exclude.existing.includes(entry) &&
         !result.tracked.includes(entry) &&
-        !(entry === "CDD-MIND-MAP.md" && result.trackedMap)
+        !(entry === "CDD-MIND-MAP.md" && result.trackedMap) &&
+        !(entry === ".playwright-mcp/" && result.trackedPlaywright)
     );
     const color = result.exclude.gitUnavailable ? YELLOW : RED;
     const log = result.exclude.gitUnavailable ? logger.info : logger.error;
@@ -177,6 +183,7 @@ function gitSetupHasNews(result) {
       result.ignoreAdded.length ||
       result.tracked.length ||
       result.trackedMap ||
+      result.trackedPlaywright ||
       result.ideFolderTracked ||
       result.ignoredButTracked.length ||
       result.warnings.length ||
@@ -543,7 +550,7 @@ export async function init(flags) {
       }
     }
     for (const warning of sessions.warnings) logger.info(`${YELLOW}  ⚠ ${warning}${NC}`);
-    // Modo projeto (#227): AGENTS.md, CLAUDE.md e CDD-MIND-MAP.md no .git/info/exclude (local) e a pasta
+    // Modo projeto (#227): AGENTS.md, CLAUDE.md, CDD-MIND-MAP.md e .playwright-mcp/ no .git/info/exclude (local) e a pasta
     // da IDE no .gitignore. Nada sai do índice aqui: tirar AGENTS.md/CLAUDE.md do git é decisão do Upgrade.
     const gitSetup = applyProjectGitSetup({ dir: cwd, ide, gitignoreLines: docsIgnoreLines(sessionsEnv) });
     logProjectGitSetup(gitSetup);

@@ -60,6 +60,22 @@ test("arquivo existente: preserva os outros servidores e é idempotente", () => 
   });
 });
 
+test("JSON vazio ou só com espaços: não grava e devolve o trecho com o motivo (como o JSON inválido)", () => {
+  for (const conteudo of ["", "  \n"]) {
+    withWorkspace({ ".mcp.json": conteudo }, (ws) => {
+      const r = ensureMcpServers(ws, "claude");
+      assert.deepEqual(r.written, []);
+      assert.equal(r.manual.length, 1);
+      assert.match(r.manual[0].reason, /não consegui ler o JSON/);
+      assert.equal(
+        readFileSync(join(ws, ".mcp.json"), "utf-8"),
+        conteudo,
+        "o arquivo fica intacto"
+      );
+    });
+  }
+});
+
 test("JSON inválido: não mexe no arquivo e devolve o trecho com o motivo", () => {
   withWorkspace({ ".mcp.json": "{ quebrado" }, (ws) => {
     const r = ensureContext7(ws, "claude");
