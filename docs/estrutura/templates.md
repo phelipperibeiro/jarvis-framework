@@ -26,6 +26,7 @@ templates/
     ├── light-arch-template.md   # desenho leve do eng.light-arch (sem branch nem PR)
     ├── c4-model-template.md
     ├── plan-template.md
+    ├── teste-manual-template.md # roteiro e resultado do teste no navegador (/eng.work, Fase 6.2)
     ├── PR-template.md
     ├── daily-template.md             # registro de esforço da tarefa (daily.md do /eng.pr)
     ├── debug-report-template.md      # relatório do /eng.debug (caso investigar)

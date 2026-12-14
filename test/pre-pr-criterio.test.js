@@ -2,6 +2,7 @@
 // valor escrito em mais de um arquivo (rótulos da variante B e da pergunta do teto, teto de rodadas por urgência) e a numeração
 // dos gates citada em três lugares do workflow. Confere também as perguntas de transição do eng.pr e do eng.work que outros
 // comandos e guias repetem (#255, #268): a pergunta de merge, a oferta de documentação e as escolhas do início.
+// Confere também o teste no navegador do fim do /eng.work (#275): o template do roteiro.
 // Guarda só o texto (a prosa não tem teste de comportamento).
 // Rode com: npm run test:filtro
 import { test } from "node:test";
@@ -515,4 +516,50 @@ test("as escolhas do início do eng.work oferecem tarefa a tarefa e um por taref
   for (const rotulo of ["Tarefa a tarefa", "Um por tarefa"]) {
     assert.ok(regra.includes(rotulo), `rules-on-demand/engineering/eng.work-rules.md sem "${rotulo}". ${ESCOLHAS_INICIO}`);
   }
+});
+
+// O teste no navegador do fim do /eng.work (#275) é guardado de propósito: o template, a oferta da 6.2 e o pre-pr
+// repetem os mesmos rótulos.
+const TESTE_NAVEGADOR =
+  "O teste no navegador é guardado de propósito (#275): ao mudá-lo, atualize o template, o eng.work, o eng.pre-pr, os guias e test/pre-pr-criterio.test.js junto.";
+const TEMPLATE_TESTE = "templates/engineering/teste-manual-template.md";
+
+test("teste no navegador: o template tem ambiente, cenários com resultado e evidência, e limpeza com confirmação", () => {
+  const texto = read(TEMPLATE_TESTE);
+  for (const titulo of [
+    "## Ambiente",
+    "## Cenários",
+    "## Limpeza",
+    "## Falhas e próximos passos",
+  ]) {
+    assert.ok(
+      texto.includes(`\n${titulo}\n`),
+      `${TEMPLATE_TESTE} sem a seção "${titulo}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  for (const resultado of ["✅ Passou", "⚠️ Passou com ressalva", "❌ Falhou"]) {
+    assert.ok(
+      texto.includes(resultado),
+      `${TEMPLATE_TESTE} sem o resultado "${resultado}". ${TESTE_NAVEGADOR}`
+    );
+  }
+  assert.ok(
+    texto.includes("**Evidência:**"),
+    `${TEMPLATE_TESTE} sem a evidência do cenário. ${TESTE_NAVEGADOR}`
+  );
+  assert.ok(
+    texto.includes("banco não conferido"),
+    `${TEMPLATE_TESTE} sem "banco não conferido". ${TESTE_NAVEGADOR}`
+  );
+  const limpeza = texto.split("\n## Limpeza\n")[1].split("\n## ")[0];
+  assert.match(
+    limpeza,
+    /A aprovação do roteiro não vale para a limpeza/,
+    `${TEMPLATE_TESTE}: a limpeza sem a confirmação própria antes de apagar. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    texto,
+    /Nenhuma senha neste arquivo/,
+    `${TEMPLATE_TESTE} sem a trava de senha. ${TESTE_NAVEGADOR}`
+  );
 });
