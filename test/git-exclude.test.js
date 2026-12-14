@@ -121,13 +121,19 @@ test("LOCAL_EXCLUDE_ENTRIES tem a pasta do Playwright MCP (#275), e o git passa 
   });
 });
 
-test("os textos que listam o que o init grava no exclude citam todas as entradas de LOCAL_EXCLUDE_ENTRIES (#275)", () => {
+/** Todos os .md do repositório do framework (versionados ou novos), sem o histórico (CHANGELOG) e as pastas arquivadas. */
+function listarMarkdown(raiz) {
+  return execFileSync("git", ["ls-files", "-co", "--exclude-standard", "--", "*.md"], { cwd: raiz, encoding: "utf-8" })
+    .split("\n")
+    .filter((arquivo) => arquivo && arquivo !== "CHANGELOG.md" && !arquivo.startsWith("trash-archived-docs/"));
+}
+
+test("todo texto que lista o que o init grava no exclude cita todas as entradas de LOCAL_EXCLUDE_ENTRIES (#275)", () => {
   const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const arquivos = ["README.md", "docs/estrutura/bin.md", "skills/jarvis-init/SKILL.md", "templates/ENV-template.md"];
   let conferidas = 0;
-  for (const arquivo of arquivos) {
+  for (const arquivo of listarMarkdown(raiz)) {
     const linhas = readFileSync(join(raiz, arquivo), "utf-8").split("\n");
-    // a frase que lista as entradas: cita o CDD-MIND-MAP.md e o .git/info/exclude juntos, depois de uma lista com AGENTS.md
+    // a frase que lista as entradas: cita AGENTS.md, CLAUDE.md e CDD-MIND-MAP.md junto com o .git/info/exclude
     for (const [i, linha] of linhas.entries()) {
       if (!/AGENTS\.md.*CLAUDE\.md.*CDD-MIND-MAP\.md/.test(linha) || !/info\/exclude/.test(linha)) continue;
       conferidas += 1;
@@ -137,7 +143,7 @@ test("os textos que listam o que o init grava no exclude citam todas as entradas
     }
     assert.doesNotMatch(linhas.join("\n"), /as três entradas/, `${arquivo}: "as três entradas" ficou para trás`);
   }
-  assert.ok(conferidas >= 5, `esperava conferir pelo menos 5 frases e conferiu ${conferidas}`);
+  assert.ok(conferidas >= 7, `esperava conferir pelo menos 7 frases e conferiu ${conferidas}`);
 });
 
 test("ensureLocalExclude: reconhece /.playwright-mcp/ já escrito à mão", () => {

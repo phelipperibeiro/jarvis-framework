@@ -1708,6 +1708,11 @@ test("init --upgrade no modo projeto: .playwright-mcp/ com arquivo versionado av
     assert.match(r.stdout, /\.playwright-mcp\/ tem arquivos versionados/);
     assert.ok(!excludeOf(ws).includes(".playwright-mcp/"), "pasta com arquivo rastreado não entra no exclude");
     assert.ok(excludeOf(ws).includes("CLAUDE.md"), "as outras entradas seguem");
+    // Segunda rodada: o exclude já está gravado, então o aviso da pasta versionada é a única novidade do bloco do git.
+    const again = run(ws, "--upgrade", "--ide", "claude", "--yes");
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /Git \(modo projeto\)/, "o bloco do git aparece só pelo aviso");
+    assert.match(again.stdout, /\.playwright-mcp\/ tem arquivos versionados/);
   });
 });
 

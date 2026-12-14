@@ -821,3 +821,37 @@ test("teste no navegador: o Playwright aparece nas listas de MCP do init (#275)"
     `mcp-configs.md sem o aviso de que o JSON é regravado. ${TESTE_NAVEGADOR}`
   );
 });
+
+// Correções da rodada 2 do pre-pr da #275: o gatilho do teste-manual.md vale para os itens 5 e 6, com o diff vazio e com a medida.
+test("teste no navegador: o teste-manual.md mais novo faz os itens 5 e 6 rodarem, mesmo com o diff vazio, pela data de modificação", () => {
+  const prepr = read(PRE_PR).split("\n");
+  const linha = (inicio) => prepr.find((l) => l.startsWith(inicio)) ?? "";
+  for (const inicio of [
+    "| Gates › item 5 |",
+    "  | Testes automatizados (5) |",
+    "| Gates › item 6 |",
+    "  | Interface (6) |",
+  ]) {
+    assert.match(
+      linha(inicio),
+      /teste-manual\.md.*mais novo que o relatório da rodada anterior/,
+      `${PRE_PR}: "${inicio}" sem o gatilho do teste-manual.md. ${TESTE_NAVEGADOR}`
+    );
+  }
+  const vazio = linha("- **Sem nenhum arquivo no diff incremental:**");
+  assert.match(
+    vazio,
+    /salvo os itens 5 e 6/,
+    `${PRE_PR}: a regra do diff vazio sem a exceção dos itens 5 e 6. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    vazio,
+    /data de modificação/,
+    `${PRE_PR}: o "mais novo" sem a medida. ${TESTE_NAVEGADOR}`
+  );
+  assert.match(
+    read(GUIA_PRE_PR),
+    /data de modificação do arquivo\), mesmo sem commit novo/,
+    `${GUIA_PRE_PR} sem o gatilho com a medida. ${TESTE_NAVEGADOR}`
+  );
+});
