@@ -14,6 +14,7 @@ import {
   readFileSync,
   readdirSync,
   existsSync,
+  lstatSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -172,17 +173,44 @@ test("syncAssets: workflowsFolder customizado (ex: Claude Code usa 'commands')",
   });
 });
 
-test("syncAssets: codex gera openai.yaml por skill com name/description do frontmatter", () => {
+test("syncAssets: codex gera agents/openai.yaml por skill com name/description do frontmatter", () => {
   withJarvisRoot((root, target) => {
     buildMinimalFramework(root);
 
     syncAssets(target, "codex", {});
 
-    const yamlPath = join(target, ".codex/skills/test-skill/openai.yaml");
+    const yamlPath = join(target, ".codex/skills/test-skill/agents/openai.yaml");
     assert.ok(existsSync(yamlPath));
     const yaml = readFileSync(yamlPath, "utf-8");
-    assert.match(yaml, /^name: test-skill$/m);
-    assert.match(yaml, /description: "Um skill de teste"/);
+    assert.match(yaml, /^interface:$/m);
+    assert.match(yaml, /^ {2}display_name: "test-skill"$/m);
+    assert.match(yaml, /^ {2}short_description: "Um skill de teste"$/m);
+    assert.ok(!existsSync(join(target, ".codex/skills/test-skill/openai.yaml")));
+  });
+});
+
+test("syncAssets: codex mantém o agents/openai.yaml e o .toml do usuário e avisa em skipped", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    write(root, "agents/eng.agent.md", "---\ndescription: Agent\n---\ncorpo\n");
+    const userYaml = 'interface:\n  display_name: "Minha"\n';
+    const userToml = 'name = "eng-agent"\ndescription = "meu"\n';
+    write(target, ".codex/skills/minha/SKILL.md", "---\nname: minha\ndescription: M\n---\n");
+    write(target, ".codex/skills/minha/agents/openai.yaml", userYaml);
+    write(target, ".codex/agents/eng-agent.toml", userToml);
+
+    const first = syncAssets(target, "codex", {});
+    const second = syncAssets(target, "codex", { force: true });
+
+    const yamlSkip = "(codex) skills/minha/agents/openai.yaml (não foi gerado pelo Jarvis)";
+    const tomlSkip = "(codex) agents/eng-agent.toml (não foi gerado pelo Jarvis)";
+    for (const result of [first, second]) {
+      assert.ok(result.skipped.includes(yamlSkip));
+      assert.ok(result.skipped.includes(tomlSkip));
+    }
+    const codex = join(target, ".codex");
+    assert.equal(readFileSync(join(codex, "skills/minha/agents/openai.yaml"), "utf-8"), userYaml);
+    assert.equal(readFileSync(join(codex, "agents/eng-agent.toml"), "utf-8"), userToml);
   });
 });
 
@@ -212,12 +240,118 @@ test("syncAssets: codex não corta a description na letra Z (bloco > e último c
     syncAssets(target, "codex", {});
 
     const yaml = (skill) =>
-      readFileSync(join(target, `.codex/skills/${skill}/openai.yaml`), "utf-8");
+      readFileSync(join(target, `.codex/skills/${skill}/agents/openai.yaml`), "utf-8");
     assert.match(
       yaml("z-skill"),
-      /description: "Base com QA_SPECIALIZATIONS e Zod\. Trigger: quando usar\."/
+      /short_description: "Base com QA_SPECIALIZATIONS e Zod\. Trigger: quando usar\."/
     );
-    assert.match(yaml("fim-skill"), /description: "Zoom no fim"/);
+    assert.match(yaml("fim-skill"), /short_description: "Zoom no fim"/);
+  });
+});
+
+test("syncAssets: codex gera skills dos workflows, agents em TOML e o link .agents/skills (#279)", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    write(root, "workflows/product/prod.spec.prd.md", "---\ndescription: Cria um PRD\n---\n# x\n");
+    write(
+      root,
+      "agents/engineering/qa/eng.qa.test-planner.md",
+      "---\ndescription: Planeja\n---\n# P\n"
+    );
+
+    const result = syncAssets(target, "codex", {});
+
+    assert.equal(result.errors.length, 0, JSON.stringify(result.errors));
+    const codex = join(target, ".codex");
+    // skills dos workflows (achatados), com a marca e a área
+    const prd = readFileSync(join(codex, "skills/prod-spec-prd/SKILL.md"), "utf-8");
+    assert.match(prd, /^name: prod-spec-prd$/m);
+    assert.match(prd, /^ {2}area: product$/m);
+    assert.match(prd, /`\.codex\/workflows\/prod\.spec\.prd\.md`/);
+    assert.match(readFileSync(join(codex, "skills/eng-start/SKILL.md"), "utf-8"), /area: global/);
+    // as skills geradas também ganham agents/openai.yaml
+    assert.ok(existsSync(join(codex, "skills/eng-start/agents/openai.yaml")));
+    // agents: .md ficam, .toml na raiz de agents/
+    assert.ok(existsSync(join(codex, "agents/engineering/qa/eng.qa.test-planner.md")));
+    assert.match(
+      readFileSync(join(codex, "agents/eng-qa-test-planner.toml"), "utf-8"),
+      /^name = "eng-qa-test-planner"$/m
+    );
+    assert.ok(existsSync(join(codex, "agents/eng-agent.toml")));
+    // link de descoberta das skills
+    assert.ok(lstatSync(join(target, ".agents/skills")).isSymbolicLink());
+    assert.ok(existsSync(join(target, ".agents/skills/test-skill/SKILL.md")));
+    assert.ok(result.copied.some((line) => line.startsWith("(codex) link .agents/skills")));
+
+    // segunda passada (upgrade): o link é reconhecido e nada dá erro
+    const again = syncAssets(target, "codex", {});
+    assert.equal(again.errors.length, 0, JSON.stringify(again.errors));
+    assert.ok(again.copied.includes("(codex) link .agents/skills → .codex/skills verificado"));
+  });
+});
+
+test("syncAssets: codex com erro num passo (agents com o mesmo nome) registra o erro e segue com os outros", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    write(root, "agents/a/eng.x.md");
+    write(root, "agents/b/eng-x.md");
+
+    const result = syncAssets(target, "codex", {});
+
+    assert.equal(result.errors.length, 1, JSON.stringify(result.errors));
+    assert.match(result.errors[0], /^\(codex\) agents em TOML: dois agents viram "eng-x"/);
+    assert.ok(existsSync(join(target, ".codex/skills/eng-start/agents/openai.yaml")));
+    assert.ok(lstatSync(join(target, ".agents/skills")).isSymbolicLink());
+  });
+});
+
+test("syncAssets: codex não toca um .agents/skills que não é do Jarvis e avisa", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    write(target, ".agents/skills/gemini/SKILL.md", "gemini");
+
+    const result = syncAssets(target, "codex", {});
+
+    assert.deepEqual(readdirSync(join(target, ".agents/skills")), ["gemini"]);
+    assert.ok(result.skipped.some((line) => line.includes(".agents/skills já existe")));
+  });
+});
+
+test("syncAssets: codex com a cópia de .agents/skills mantém a skill do usuário e avisa", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+    // cópia feita por um sync anterior (o link falhou), com uma skill que o usuário criou nela
+    write(target, ".agents/skills/.jarvis-copy", "# cópia\ntest-skill\n");
+    write(target, ".agents/skills/test-skill/SKILL.md", "velha");
+    write(target, ".agents/skills/minha-codex/SKILL.md", "minha");
+
+    const result = syncAssets(target, "codex", {});
+
+    assert.equal(
+      readFileSync(join(target, ".agents/skills/minha-codex/SKILL.md"), "utf-8"),
+      "minha"
+    );
+    assert.notEqual(
+      readFileSync(join(target, ".agents/skills/test-skill/SKILL.md"), "utf-8"),
+      "velha"
+    );
+    assert.ok(
+      result.skipped.includes(
+        "(codex) .agents/skills/minha-codex: não veio de .codex/skills e ficou como está (a cópia é refeita a cada sync; ponha suas skills em .codex/skills)"
+      ),
+      result.skipped.join("\n")
+    );
+  });
+});
+
+test("syncAssets: codex com dryRun não escreve nada", () => {
+  withJarvisRoot((root, target) => {
+    buildMinimalFramework(root);
+
+    syncAssets(target, "codex", { dryRun: true });
+
+    assert.ok(!existsSync(join(target, ".codex")));
+    assert.ok(!existsSync(join(target, ".agents")));
   });
 });
 

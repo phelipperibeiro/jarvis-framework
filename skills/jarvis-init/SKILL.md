@@ -105,6 +105,8 @@ Regras que **substituem** qualquer trecho legado deste skill ou dos assets:
 
 ## Fluxo de Trabalho Detalhado
 
+**Trocar de IDE (#279):** quem já usa o Jarvis numa IDE e quer outra no mesmo workspace roda, no terminal, `jarvis init --ide {nova} --from {atual}` (ex.: `--ide codex --from claude`). Ele instala a IDE nova e copia o que é da pessoa (`ENV.md` com `IDE` e `FLOWS_FOLDER` trocados, `overlays/`, `taxonomy.md`, `members.md`, skills próprias); a pasta de origem não muda. Agents, workflows e rules próprios não são copiados: o resumo os lista. Depois, na IDE nova, este skill roda com `upgrade` para deixar o `AGENTS.md` servindo às duas IDEs (item 3 do Passo 7). Com dois `ENV.md`, os comandos `jarvis` do terminal precisam do `--ide {ide}`.
+
 ### 0. Conferir a versão (antes de tudo)
 
 O texto deste skill e dos assets em `$IDE/` é o da versão que fez o último sync (`jarvis-lock.json`). Se ela estiver atrás do Jarvis global, você estaria seguindo regras antigas.
@@ -893,7 +895,7 @@ Se o `AGENTS.md` não existir na raiz do projeto (itens 1 a 7; o item 8 vale sem
 
 1. Detectar stack (package.json, pyproject.toml, etc.)
 2. Extrair informações do projeto
-3. Criar a partir do template com substituições
+3. Criar a partir do template com substituições. **Pasta da IDE e bloco do Codex (#279):** com uma só pasta de IDE com `ENV.md` no workspace, `{IDE_FOLDER}` é essa pasta (ex.: `.claude`). Com mais de uma (ex.: `.claude/` e `.codex/`, depois de um `jarvis init --from`), escreva no lugar de `{IDE_FOLDER}` "a pasta da IDE ativa (a do `IDE` do seu `ENV.md`: `.claude/` no Claude Code, `.codex/` no Codex)", porque o mesmo `AGENTS.md` serve às duas. O bloco `<!-- jarvis:codex:start -->` … `<!-- jarvis:codex:end -->` fica (com os marcadores) só quando uma das IDEs com `ENV.md` é o Codex; sem Codex, remova-o inteiro.
 4. Se não detectar, perguntar ao usuário
 5. O template já traz a linha que identifica o mapa de tecnologias do projeto; acrescente-a se o `AGENTS.md` **já existir** e não a citar:
    `> Mapa de tecnologias do projeto: [CDD-MIND-MAP.md](CDD-MIND-MAP.md) (tecnologias e papel de cada repositório, ou da raiz no modo projeto; lido pelo /warm-up).`

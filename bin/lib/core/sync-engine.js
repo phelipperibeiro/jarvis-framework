@@ -15,6 +15,12 @@ import { getFrameworkRoot } from "../utils/paths.js";
 import { getIDEFolder } from "../config/ide-config.js";
 import { extractFrontmatterBlock, readDescription } from "../utils/frontmatter.js";
 import { readCompanyProfile } from "./company-profile.js";
+import {
+  linkCodexSkills,
+  writeAgentTomls,
+  writeOpenAIYaml,
+  writeWorkflowSkills,
+} from "./codex-assets.js";
 import { isRuleEnabled } from "./profile-filter.js";
 import {
   SYNC_DIRS,
@@ -25,41 +31,6 @@ import {
   OPENCODE_MODEL_MAP,
   OPENCODE_DEFAULT_PERMISSIONS,
 } from "../config/constants.js";
-
-/**
- * Extrai name e description do frontmatter YAML de um SKILL.md
- * @param {string} content - Conteúdo do SKILL.md
- * @returns {{ name: string, description: string } | null}
- */
-function parseSkillFrontmatter(content) {
-  const fm = extractFrontmatterBlock(content);
-  if (fm === null) return null;
-  const name = (fm.match(/^name:\s*(.+)$/m) || [])[1]?.trim();
-  const description = readDescription(fm);
-  return name ? { name, description } : null;
-}
-
-/**
- * Gera openai.yaml para cada skill sincronizado ao Codex.
- * O Codex CLI usa este arquivo para integrar skills no painel TUI.
- * @param {string} skillsDir - Caminho para .codex/skills/
- */
-function generateCodexOpenAIYaml(skillsDir) {
-  if (!existsSync(skillsDir)) return;
-  for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const skillDir = join(skillsDir, entry.name);
-    const skillMdPath = join(skillDir, "SKILL.md");
-    const yamlPath = join(skillDir, "openai.yaml");
-    if (!existsSync(skillMdPath) || existsSync(yamlPath)) continue;
-    const content = readFileSync(skillMdPath, "utf-8");
-    const parsed = parseSkillFrontmatter(content);
-    if (!parsed) continue;
-    const yaml =
-      `name: ${parsed.name}\n` + `description: "${parsed.description.replace(/"/g, '\\"')}"\n`;
-    writeFileSync(yamlPath, yaml, "utf-8");
-  }
-}
 
 /**
  * Indica se um arquivo de uma pasta de SYNC_DIRS fica de fora da cópia para a IDE
@@ -183,11 +154,9 @@ export function syncAssets(targetDir, ide, opts = {}) {
     if (rtkResult) result.copied.push(rtkResult);
   }
 
-  // Codex: gerar openai.yaml por skill para integração no painel TUI
+  // Codex (#279): skills dos workflows, agents/openai.yaml, agents em TOML e o link das skills
   if (ide === "codex" && !opts.dryRun) {
-    const codexSkillsDir = join(ideDir, "skills");
-    generateCodexOpenAIYaml(codexSkillsDir);
-    result.copied.push("(codex) openai.yaml gerado por skill em skills/*/");
+    transformCodexAssets(ideDir, targetDir, opts.workflowsFolder || "workflows", result);
   }
 
   // Kiro: gerar steering files (workflows já estão em steering/, processar rules e skills)
@@ -215,6 +184,79 @@ export function syncAssets(targetDir, ide, opts = {}) {
   }
 
   return result;
+}
+
+/**
+ * Gera o que o Codex lê a partir do que o sync copiou (ver `codex-assets.js`). Cada passo tem o
+ * seu `try`: a falha de um vai para `result.errors` e não impede os outros.
+ * @param {string} ideDir - `.codex/`
+ * @param {string} targetDir - Pasta do workspace
+ * @param {string} workflowsFolder - Pasta de workflows dentro de `.codex/`
+ * @param {{ copied: string[], skipped: string[], errors: string[] }} result
+ */
+function transformCodexAssets(ideDir, targetDir, workflowsFolder, result) {
+  const step = (label, fn) => {
+    try {
+      fn();
+    } catch (err) {
+      result.errors.push(`(codex) ${label}: ${err.message}`);
+    }
+  };
+  step("skills dos workflows", () => {
+    const { written, skipped, removed, invalid } = writeWorkflowSkills(ideDir, workflowsFolder);
+    result.copied.push(`(codex) ${written.length} skills geradas a partir dos workflows`);
+    for (const name of skipped) {
+      result.skipped.push(`(codex) skills/${name}/ (já existe e não foi gerada pelo Jarvis)`);
+    }
+    for (const file of invalid) {
+      result.skipped.push(
+        `(codex) ${workflowsFolder}/${file}: nome inválido para o Codex (use letras minúsculas, números, hífen e ponto); a skill não foi gerada`
+      );
+    }
+    for (const name of removed)
+      result.copied.push(`(codex) skills/${name}/ removida (workflow saiu)`);
+  });
+  step("agents/openai.yaml", () => {
+    const { written, skipped, removedLegacy } = writeOpenAIYaml(join(ideDir, "skills"));
+    result.copied.push(`(codex) agents/openai.yaml gerado em ${written.length} skills`);
+    for (const name of skipped) {
+      result.skipped.push(
+        `(codex) skills/${name}/agents/openai.yaml (não foi gerado pelo Jarvis)`
+      );
+    }
+    if (removedLegacy.length > 0) {
+      result.copied.push(
+        `(codex) ${removedLegacy.length} openai.yaml antigos removidos da raiz das skills`
+      );
+    }
+  });
+  step("agents em TOML", () => {
+    const { written, skipped, removed } = writeAgentTomls(ideDir);
+    result.copied.push(`(codex) ${written.length} agents gerados em agents/*.toml`);
+    for (const file of skipped) {
+      result.skipped.push(`(codex) agents/${file} (não foi gerado pelo Jarvis)`);
+    }
+    for (const file of removed) result.copied.push(`(codex) agents/${file} removido (agent saiu)`);
+  });
+  step(".agents/skills", () => {
+    const link = linkCodexSkills(targetDir);
+    const messages = {
+      linked: "(codex) link .agents/skills → .codex/skills criado",
+      present: "(codex) link .agents/skills → .codex/skills verificado",
+      copied: "(codex) .agents/skills copiado de .codex/skills (o sistema não deixou criar o link)",
+    };
+    if (messages[link.status]) result.copied.push(messages[link.status]);
+    for (const name of link.kept || []) {
+      result.skipped.push(
+        `(codex) .agents/skills/${name}: não veio de .codex/skills e ficou como está (a cópia é refeita a cada sync; ponha suas skills em .codex/skills)`
+      );
+    }
+    if (link.status === "foreign") {
+      result.skipped.push(
+        "(codex) .agents/skills já existe e não é o link do Codex (ex.: a pasta do Gemini): o Codex não vai achar as skills do Jarvis até ela sair do caminho"
+      );
+    }
+  });
 }
 
 /** Pastas do overlay que a IDE carrega sozinha e por isso são resolvidas aqui, na instalação. */

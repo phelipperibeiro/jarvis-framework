@@ -39,6 +39,8 @@ jarvis init --ide cursor
 
 IDEs: `windsurf` · `claude` · `cursor` · `codex` · `opencode` · `gemini` · `kiro`
 
+Já usa o Jarvis em outra IDE? Use `--from` para levar o que é seu: veja [Trocar de IDE](#trocar-de-ide-migração).
+
 ### 3. No chat da IDE
 
 ```
@@ -164,7 +166,7 @@ Escolha **Upgrade (C)** — adiciona chaves novas do template sem apagar os valo
 | `jarvis init` | Arquivos em `.$IDE/` (skills, agents, workflows…) e o Context7 e o Playwright no arquivo de MCP da IDE (ex.: `.mcp.json` no Claude Code; só acrescenta, sem apagar outros servidores; o Playwright é opcional e precisa do Chrome) |
 | `/jarvis-init` Upgrade | Só `$IDE/ENV.md` (variáveis faltantes) e, se você aceitar o passo opcional "adicionar as stacks", as listas de especializações |
 
-`ENV.md`, `$SESSIONS_DIR/` (padrão `.jarvis/sessions/`) e o `.gitignore` do workspace **não** são sobrescritos pelo sync de assets. O `jarvis init` cria `$SESSIONS_DIR/{eng,prod}` e, com `.git` na raiz (modo projeto), põe no `.gitignore` o `.jarvis/`, o `$SESSIONS_DIR/` (quando relativo e fora de `.jarvis/`), a pasta dos documentos (`docs/jarvis/`) e a pasta da IDE, e mantém `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` (snapshots do teste no navegador) no `.git/info/exclude` (local, fora do PR; para versionar de propósito, remova a linha). Se `AGENTS.md` ou `CLAUDE.md` já estiver versionado, o `/jarvis-init upgrade` pergunta se ele sai do git (`jarvis untrack`, sem commit). Sem `.git` (como no modo workspace) a raiz não é versionada e o init não toca em nenhum dos dois. Se o git não responder, o init avisa e segue (saída 0); se não conseguir gravar o exclude ou o `.gitignore`, mostra o erro e sai com 1.
+`ENV.md`, `$SESSIONS_DIR/` (padrão `.jarvis/sessions/`) e o `.gitignore` do workspace **não** são sobrescritos pelo sync de assets. O `jarvis init` cria `$SESSIONS_DIR/{eng,prod}` e, com `.git` na raiz (modo projeto), põe no `.gitignore` o `.jarvis/`, o `$SESSIONS_DIR/` (quando relativo e fora de `.jarvis/`), a pasta dos documentos (`docs/jarvis/`) e a pasta da IDE (no Codex, também o link `.agents/skills`), e mantém `AGENTS.md`, `CLAUDE.md`, `CDD-MIND-MAP.md` e `.playwright-mcp/` (snapshots do teste no navegador) no `.git/info/exclude` (local, fora do PR; para versionar de propósito, remova a linha). Se `AGENTS.md` ou `CLAUDE.md` já estiver versionado, o `/jarvis-init upgrade` pergunta se ele sai do git (`jarvis untrack`, sem commit). Sem `.git` (como no modo workspace) a raiz não é versionada e o init não toca em nenhum dos dois. Se o git não responder, o init avisa e segue (saída 0); se não conseguir gravar o exclude ou o `.gitignore`, mostra o erro e sai com 1.
 
 | Papel | Descricao | Link |
 |-------|-----------|------|
@@ -181,6 +183,26 @@ Escolha **Upgrade (C)** — adiciona chaves novas do template sem apagar os valo
 | **Troubleshooting** | Configuracao e uso | `/jarvis-init` |
 
 ---
+
+## Trocar de IDE (migração)
+
+Para usar outra IDE no mesmo workspace sem perder o que é seu (ex.: do Claude Code para o Codex):
+
+```bash
+jarvis init --ide codex --from claude
+```
+
+- Instala a IDE do `--ide` como uma instalação nova e copia da pasta de origem o `ENV.md` (só `IDE` e `FLOWS_FOLDER` mudam; os outros valores ficam), o `overlays/`, o `taxonomy.md`, o `members.md` e as skills que são suas (as que o framework não traz).
+- A origem não muda e continua funcionando. No destino, nada que já existe é sobrescrito: com o `ENV.md` já lá, a migração para e manda usar o `--upgrade`, e o `--force` não é aceito junto do `--from`.
+- Não copia, e o resumo lista para você copiar à mão: o que não tem equivalente na outra IDE (ex.: `settings.local.json`), os agents, workflows e rules que você criou (os arquivos que o framework não traz, em qualquer formato, menos os ocultos, como `.DS_Store`) e os servidores de MCP que não são do Jarvis (só os nomes; os valores nunca são lidos nem impressos).
+- Com dois `ENV.md` no workspace, use `--ide {ide}` nos comandos `jarvis` do terminal; mudar uma variável numa IDE não muda na outra. Depois, rode `/jarvis-init upgrade` na IDE nova (no Codex, `$jarvis-init upgrade`) para ajustar o `AGENTS.md` às duas.
+- No Codex, as skills ficam em `.codex/skills/` e o Codex as acha pelo link `.agents/skills` (sem link possível, uma cópia marcada com `.jarvis-copy`, refeita a cada sync: ponha suas skills em `.codex/skills/`; o que você criar na cópia fica, o sync avisa e a migração lista no resumo); os workflows viram skills com hífen (`/eng.start` → `$eng-start`) e os agents ganham um `.toml` em `.codex/agents/`. Um `agents/openai.yaml` ou um `.toml` que você escreveu não é regravado (o do Jarvis tem um comentário de gerado na 1ª linha). Codex e Gemini no mesmo workspace não são suportados: os dois usam `.agents/`. O `init` do Gemini para quando acha o link (ou a cópia) do Codex, e o do Codex para quando o Gemini está instalado (com `ENV.md` ou só pelo `jarvis init`), antes de escrever. Para migrar entre os dois, passe por uma IDE que ainda não está instalada no workspace (a mensagem da recusa traz os comandos; com o Gemini instalado só pelo `jarvis init`, sem `.agents/ENV.md`, não há o que migrar: basta tirar `.agents/`):
+
+  ```bash
+  jarvis init --ide cursor --from gemini   # 1. migra para uma IDE intermediária
+  # 2. tire a pasta .agents/ (guarde antes o que é seu)
+  jarvis init --ide codex --from cursor    # 3. migra para o destino
+  ```
 
 ## Estilo dos artefatos
 

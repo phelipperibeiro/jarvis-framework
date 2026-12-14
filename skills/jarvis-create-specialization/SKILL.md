@@ -204,7 +204,7 @@ awk 'BEGIN{fm=0} /^---[[:space:]]*$/{fm++; next} fm==1 && /^name:/{n=$2} fm==1 &
 
 ## Limitações
 
-A pasta de skills considerada é `$IDE/skills/`. Claude Code e Cursor são os suportados; em outras IDEs (por exemplo, Kiro e Codex) a estrutura é outra e o criador pode não funcionar. Só gera especializações de backend e frontend.
+A pasta de skills considerada é `$IDE/skills/`. Claude Code, Cursor e Codex são os suportados; em outras IDEs (por exemplo, Kiro) a estrutura é outra e o criador pode não funcionar. Só gera especializações de backend e frontend.
 
 ---
 

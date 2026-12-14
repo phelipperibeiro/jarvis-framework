@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, realpathSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,7 @@ import {
   ensureLocalExclude,
   gitExcludePath,
   ideFolderEntry,
+  ideIgnoreEntries,
   isIdeFolderTracked,
   trackedFiles,
   untrackFromIndex,
@@ -275,6 +276,28 @@ test("ideFolderEntry: pasta de cada IDE", () => {
   assert.equal(ideFolderEntry("claude"), ".claude/");
   assert.equal(ideFolderEntry("windsurf"), ".windsurf/");
   assert.equal(ideFolderEntry("gemini"), ".agents/");
+});
+
+test("ideIgnoreEntries: o Codex ignora também o link .agents/skills; as outras IDEs, só a pasta (#279)", () => {
+  assert.deepEqual(ideIgnoreEntries("codex"), [".codex/", ".agents/skills"]);
+  assert.deepEqual(ideIgnoreEntries("claude"), [".claude/"]);
+  assert.deepEqual(ideIgnoreEntries("gemini"), [".agents/"]);
+});
+
+test("applyProjectGitSetup: no Codex o .gitignore ganha .codex/ e .agents/skills, e o git ignora o link (#279)", () => {
+  withRepo((dir) => {
+    const r = applyProjectGitSetup({ dir, ide: "codex" });
+    assert.equal(r.ideIgnoreAdded, true);
+    assert.ok(r.ignoreAdded.includes(".agents/skills"));
+    const gitignore = readFileSync(join(dir, ".gitignore"), "utf-8");
+    assert.match(gitignore, /^\.codex\/$/m);
+    assert.match(gitignore, /^\.agents\/skills$/m);
+    mkdirSync(join(dir, ".codex", "skills"), { recursive: true });
+    mkdirSync(join(dir, ".agents"));
+    symlinkSync(join("..", ".codex", "skills"), join(dir, ".agents", "skills"));
+    assert.equal(git(dir, "status", "--porcelain", "--", ".agents").trim(), "");
+    assert.deepEqual(applyProjectGitSetup({ dir, ide: "codex" }).ignoreAdded, []);
+  });
 });
 
 test("isIdeFolderTracked: detecta a pasta da IDE versionada", () => {

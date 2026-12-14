@@ -71,6 +71,13 @@ Se você é um agente de IA trabalhando neste projeto:
 . Templates: Use os templates em `{IDE_FOLDER}/templates/` para documentos
 . Idioma: Toda documentação deve ser em português do Brasil (pt-BR)
 
+<!-- jarvis:codex:start -->
+No Codex:
+
+- No início de cada tarefa, leia todos os `.md` de `.codex/rules/` (o Codex não os carrega sozinho).
+- Os comandos do Jarvis são skills: `/eng.plan` no texto dos workflows é a skill `$eng-plan` (hífen no lugar do ponto).
+<!-- jarvis:codex:end -->
+
  Additional Resources
 
 - README.md - Visão geral do projeto para humanos

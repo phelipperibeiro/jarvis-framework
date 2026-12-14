@@ -273,6 +273,74 @@ test("init --upgrade --remove-stale: remove só o obsoleto; especialização reg
   );
 });
 
+// #279: no Codex o sync gera uma skill por workflow (eng-start, warm-up…); o upgrade não as trata
+// como obsoletas, e uma skill que saiu do framework continua saindo.
+test("init --upgrade --ide codex --remove-stale: as skills dos workflows ficam; a obsoleta sai (#279)", () => {
+  withWorkspace(
+    {
+      ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
+      ".codex/skills/skill-antigo/SKILL.md": SKILL,
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(!existsSync(join(ws, ".codex/skills/skill-antigo")));
+      for (const name of ["eng-start", "eng-plan", "warm-up", "prod-spec-prd"]) {
+        assert.ok(existsSync(join(ws, `.codex/skills/${name}/SKILL.md`)), name);
+      }
+      assert.doesNotMatch(r.stdout, /saíram do framework:[\s\S]*eng-start/);
+      const again = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
+      assert.equal(again.status, 0, again.stderr);
+      assert.doesNotMatch(again.stdout, /saíram do framework/);
+    }
+  );
+});
+
+// #279 (pre-pr, rodada 3): a skill gerada de um workflow do usuário não é obsoleta, e um workflow
+// com nome inválido só é avisado (os outros continuam gerados).
+test("init --upgrade --ide codex --remove-stale: o workflow do usuário mantém a skill; nome inválido só avisa (#279)", () => {
+  withWorkspace(
+    {
+      ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
+      ".codex/workflows/meu-fluxo.md": "---\ndescription: Meu fluxo\n---\n# Meu fluxo\n",
+      ".codex/workflows/Meu Fluxo.md": "---\ndescription: x\n---\n",
+      // skill que o usuário escreveu com o nome de uma skill gerada, sem a marca de gerada
+      ".codex/skills/eng-start/SKILL.md": "---\nname: eng-start\n---\n# minha\n",
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "codex", "--remove-stale");
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.ok(existsSync(join(ws, ".codex/skills/meu-fluxo/SKILL.md")));
+      assert.ok(existsSync(join(ws, ".codex/skills/eng-start/SKILL.md")));
+      assert.doesNotMatch(r.stdout, /saíram do framework/);
+      assert.match(r.stdout, /workflows\/Meu Fluxo\.md: nome inválido para o Codex/);
+      assert.match(r.stdout, /⚠ \(codex\) skills\/eng-start\/ \(já existe e não foi gerada pelo Jarvis\)/);
+      assert.match(readFileSync(join(ws, ".codex/skills/eng-start/SKILL.md"), "utf-8"), /# minha/);
+    }
+  );
+});
+
+test("init --upgrade --ide codex com a cópia de .agents/skills: a skill do usuário fica e o aviso sai (#279)", () => {
+  withWorkspace(
+    {
+      ".codex/ENV.md": ENV_V520.replace("IDE=claude", "IDE=codex"),
+      // cópia de um sync anterior (o link falhou), com uma skill que o usuário criou nela
+      ".agents/skills/.jarvis-copy": "# Cópia de .codex/skills feita pelo jarvis init (sem link)\n",
+      ".agents/skills/minha-codex/SKILL.md": "minha",
+    },
+    (ws) => {
+      const r = run(ws, "--upgrade", "--ide", "codex");
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.match(
+        r.stdout,
+        /⚠ \(codex\) \.agents\/skills\/minha-codex: não veio de \.codex\/skills e ficou como está/
+      );
+      assert.equal(readFileSync(join(ws, ".agents/skills/minha-codex/SKILL.md"), "utf-8"), "minha");
+      assert.ok(existsSync(join(ws, ".agents/skills/eng-start/SKILL.md")), "a cópia foi refeita");
+    }
+  );
+});
+
 // #219: o eng-backend-nestjs e o eng-backend-microservices-trace saíram do core sem entrar no
 // OBSOLETE_PATHS: o fluxo de obsoletos os lista; o registrado em BACKEND_SPECIALIZATIONS fica.
 test("init --upgrade: nestjs e microservices-trace saíram do core; listados e removidos com --remove-stale, o registrado fica (#219)", () => {

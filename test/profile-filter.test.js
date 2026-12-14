@@ -66,7 +66,9 @@ test("listRules: recursivo em subpastas, sem as exceções desligadas e do maior
 // #269: +141 B pela saída 9 na tabela de saídas da eng.integrations-rules.md (era 44619).
 // #219: +185 B na eng.specializations-rules.md: "o framework traz só as bases" e a exceção do
 // upgrade que tira o item sem skill com confirmação (era 44760).
-const RULES = { arquivos: 7, bytes: 44945 };
+// #279: +38 B: o Codex entra entre as IDEs suportadas na eng.skills-rules.md e a eng-rules.md
+// diz que um `.agents/` só com `skills/` é o link do Codex, não o Gemini (era 44945).
+const RULES = { arquivos: 7, bytes: 44983 };
 
 test(`rules reais: rules/ entrega ${RULES.arquivos} arquivos e ${RULES.bytes} B`, () => {
   const rules = listRules(join(root, "rules"));

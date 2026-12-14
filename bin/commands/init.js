@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { join, dirname, basename, resolve, sep, isAbsolute, posix } from "node:path";
 import { createInterface } from "node:readline";
 import {
@@ -13,6 +20,7 @@ import {
   getIDEConfig,
   getIDEFolder,
   getIDEValues,
+  getMCPTargets,
   getWorkflowsFolder,
   isIDESupported,
 } from "../lib/config/ide-config.js";
@@ -53,6 +61,12 @@ import {
 import { rootIsRepo, detectWorkspaceMode, normalizeWorkspaceMode } from "../lib/core/workspace-mode.js";
 import { documentPendencies, reposOutsideMap, reposPendencyLine } from "../lib/core/repos-map.js";
 import { LOCAL_EXCLUDE_ENTRIES, applyProjectGitSetup } from "../lib/core/git-exclude.js";
+import {
+  isCodexSkillsPath,
+  isGeneratedWorkflowSkill,
+  workflowSkillNames,
+} from "../lib/core/codex-assets.js";
+import { applyIdeMigration, planIdeMigration } from "../lib/core/ide-migrate.js";
 import { EnvPathError, checkEnvPaths, planSessionsSetup } from "../lib/core/env-paths.js";
 import { PLAYWRIGHT, ensureMcpServers } from "../lib/core/mcp-config.js";
 
@@ -384,12 +398,157 @@ function setupMcp(workspaceDir, ide) {
   logger.info("");
 }
 
+/** Mostra no máximo `limit` itens de uma lista, com "… e mais N". */
+function logList(items, color, limit = 15) {
+  for (const item of items.slice(0, limit)) logger.info(`${color}    ${item}${NC}`);
+  if (items.length > limit) logger.info(`${DIM}    … e mais ${items.length - limit}${NC}`);
+}
+
+/**
+ * Resumo da migração (#279): o que foi copiado, pulado e o que não tem equivalente, os arquivos
+ * próprios de agents, workflows e rules (em qualquer formato) que não foram copiados, os
+ * servidores de MCP a copiar à mão (só os nomes) e o que fazer com os dois ENV.md.
+ * @param {ReturnType<typeof planIdeMigration>} plan
+ * @param {ReturnType<typeof applyIdeMigration>} report
+ */
+export function logMigrationSummary(plan, report) {
+  const src = `.${getIDEFolder(plan.from)}`;
+  const dest = `.${getIDEFolder(plan.to)}`;
+  logger.info(`${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}`);
+  logger.info(`${CYAN}  🔀 MIGRAÇÃO ${src}/ → ${dest}/${NC}`);
+  logger.info(`${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}`);
+  logger.info(`${GREEN}  Copiado (${report.copied.length}):${NC}`);
+  logList(report.copied, GREEN);
+  if (report.skipped.length) {
+    logger.info(`${DIM}  Pulado, já existia no destino (${report.skipped.length}):${NC}`);
+    logList(report.skipped, DIM);
+  }
+  for (const error of report.errors) logger.error(`${RED}  ✗ ${error}${NC}`);
+  if (plan.notMigrated.length) {
+    logger.info(`${YELLOW}  Sem equivalente, ficou só em ${src}/: ${plan.notMigrated.join(", ")}${NC}`);
+  }
+  if (plan.userFiles.length) {
+    logger.info(
+      `${YELLOW}  Seus, fora do framework e não copiados (copie à mão o que quiser em ${dest}/) (${plan.userFiles.length}):${NC}`
+    );
+    logList(plan.userFiles, YELLOW);
+  }
+  const mcpDest = getMCPTargets(plan.to)[0]?.path;
+  for (const { file, servers } of plan.mcpManual) {
+    logger.info(
+      `${YELLOW}  MCP para copiar à mão de ${file}${mcpDest ? ` para ${mcpDest}` : ""}: ${servers.join(", ")}${NC}`
+    );
+  }
+  for (const file of plan.mcpUnreadable) {
+    logger.info(`${YELLOW}  ${file} não pôde ser lido: confira os servidores de MCP à mão.${NC}`);
+  }
+  logger.info("");
+  logger.info(`${YELLOW}  ⚠ Agora há dois ENV.md (${src}/ e ${dest}/), e ${src}/ continua funcionando.${NC}`);
+  logger.info(`${YELLOW}    Nos comandos jarvis do terminal, use --ide ${plan.to}; mudar uma variável numa IDE não muda na outra.${NC}`);
+  const initSkill = plan.to === "codex" ? "$jarvis-init" : "/jarvis-init";
+  logger.info(`${YELLOW}  ⚠ Falta ajustar o AGENTS.md para as duas IDEs: na ${getIDEConfig(plan.to)?.name}, rode ${initSkill} upgrade.${NC}`);
+  logger.info("");
+}
+
+/**
+ * Skills que o sync do Codex gera a partir dos workflows (#279): as dos workflows do framework e
+ * as instaladas com a marca de gerada (inclusive as de um workflow do usuário).
+ * @param {string} ideSkillsDir - `.codex/skills`
+ * @returns {Set<string>}
+ */
+function codexGeneratedSkills(ideSkillsDir) {
+  const names = workflowSkillNames(join(getFrameworkRoot(), "workflows"));
+  if (existsSync(ideSkillsDir)) {
+    for (const entry of readdirSync(ideSkillsDir, { withFileTypes: true })) {
+      if (entry.isDirectory() && isGeneratedWorkflowSkill(join(ideSkillsDir, entry.name))) {
+        names.add(entry.name);
+      }
+    }
+  }
+  return names;
+}
+
+/**
+ * Codex e Gemini no mesmo workspace dividem `.agents/` e não são suportados juntos:
+ * - Gemini com `.agents/skills` sendo o link (ou a cópia) das skills do Codex: a instalação
+ *   escreveria e apagaria através dele, mudando o `.codex/`;
+ * - Codex com o Gemini instalado (`.agents/ENV.md`, ou o `jarvis-lock.json` que o `jarvis init`
+ *   grava antes do `/jarvis-init`): o link `.agents/skills` não pode ser criado, e o Codex não
+ *   acharia as skills do Jarvis.
+ * Avisa o que fazer e devolve `true`; nada foi escrito ainda. Na migração entre as duas
+ * (`--from`), a saída é passar por uma IDE que ainda não está instalada no workspace; com o
+ * Gemini sem `.agents/ENV.md`, não há o que migrar, e a saída é só tirar `.agents/`.
+ * @param {string} workspaceDir
+ * @param {string} ide
+ * @param {string} [from] - IDE de origem da migração (`--from`)
+ * @param {boolean} [upgrade] - Chamada pelo `--upgrade` (a mensagem repete o `--upgrade`)
+ * @returns {boolean}
+ */
+function blockedByCodexLink(workspaceDir, ide, from, upgrade = false) {
+  const agentsDir = join(workspaceDir, ".agents");
+  let reason;
+  if (getIDEFolder(ide) === "agents" && isCodexSkillsPath(workspaceDir)) {
+    reason =
+      ".agents/skills é o link das skills do Codex, e o Gemini escreveria através dele em .codex/skills";
+  } else if (
+    ide === "codex" &&
+    (existsSync(join(agentsDir, "ENV.md")) || existsSync(join(agentsDir, LOCK_FILE)))
+  ) {
+    reason =
+      "o Gemini está instalado em .agents/, onde o Codex precisa do link .agents/skills para achar as skills";
+  } else {
+    return false;
+  }
+  logger.error(`${RED}❌ Codex e Gemini no mesmo workspace não são suportados: ${reason}.${NC}`);
+  const pair = new Set([ide, from]);
+  const keep = "guarde antes o que é seu: o resumo da migração lista o que não foi copiado";
+  if (ide === "codex" && !existsSync(join(agentsDir, "ENV.md"))) {
+    // Gemini só instalado pelo `jarvis init`, sem o `/jarvis-init`: não há ENV.md para migrar, e
+    // a ponte pararia no primeiro passo.
+    const again = upgrade ? " --upgrade" : from && from !== "gemini" ? ` --from ${from}` : "";
+    logger.error(
+      `${YELLOW}   Nada foi alterado. O Gemini aqui não tem .agents/ENV.md, então não há configuração dele para migrar: tire a pasta .agents/ (guarde antes o que é seu) e rode jarvis init --ide codex${again}.${NC}\n`
+    );
+  } else if (pair.has("codex") && pair.has("gemini")) {
+    const bridge =
+      IDES.filter((i) => i.supported)
+        .map((i) => i.value)
+        .find(
+          (id) =>
+            !pair.has(id) && !existsSync(join(workspaceDir, `.${getIDEFolder(id)}`))
+        ) || "{outra}";
+    const fromDir = from === "codex" ? ".codex/ e o link .agents/skills" : "a pasta .agents/";
+    logger.error(
+      `${YELLOW}   Nada foi alterado. Para migrar entre Codex e Gemini, passe por uma IDE que ainda não está instalada aqui: jarvis init --ide ${bridge} --from ${from}; depois tire ${fromDir} (${keep}); e jarvis init --ide ${ide} --from ${bridge}.${NC}\n`
+    );
+  } else {
+    logger.error(
+      `${YELLOW}   Nada foi alterado. Para trocar de uma para a outra, migre por uma IDE que ainda não está instalada aqui (jarvis init --ide {outra} --from {atual}), tire a instalação da IDE que sai (no Codex, .codex/ e o link .agents/skills; no Gemini, a pasta .agents/; ${keep}) e rode jarvis init --ide {nova} --from {outra}.${NC}\n`
+    );
+  }
+  return true;
+}
+
 export async function init(flags) {
   configureFromFlags(flags);
 
   const cwd = process.cwd();
 
   showBanner();
+
+  if (flags.from && flags.upgrade) {
+    logger.error(`${RED}❌ A migração (--from) é uma instalação: rode sem --upgrade.${NC}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  // --force reinstala por cima e trocaria o taxonomy.md que a migração acabou de copiar.
+  if (flags.from && flags.force) {
+    logger.error(
+      `${RED}❌ A migração (--from) não sobrescreve nada no destino: rode sem --force.${NC}\n`
+    );
+    process.exitCode = 1;
+    return;
+  }
 
   if (flags.upgrade) {
     process.exitCode = await runUpgrade(cwd, flags);
@@ -470,6 +629,40 @@ export async function init(flags) {
   }
 
   const ideDir = join(cwd, `.${getIDEFolder(ide)}`);
+  if (blockedByCodexLink(cwd, ide, flags.from)) {
+    closeReader();
+    process.exitCode = 1;
+    return;
+  }
+
+  // Migração (#279): valida tudo antes de escrever. A origem nunca é escrita; no destino nada é
+  // sobrescrito, por isso uma instalação que já tem ENV.md não recebe migração (use --upgrade).
+  let migration = null;
+  if (flags.from) {
+    closeReader();
+    try {
+      migration = planIdeMigration({
+        workspaceDir: cwd,
+        from: flags.from,
+        to: ide,
+        frameworkRoot: getFrameworkRoot(),
+      });
+    } catch (error) {
+      logger.error(`${RED}❌ Migração --from ${flags.from}: ${error.message}${NC}\n`);
+      process.exitCode = 1;
+      return;
+    }
+    if (existsSync(migration.env.dest)) {
+      logger.error(
+        `${RED}❌ .${getIDEFolder(ide)}/ENV.md já existe: a migração não sobrescreve uma instalação. Para atualizá-la, use jarvis init --ide ${ide} --upgrade.${NC}\n`
+      );
+      process.exitCode = 1;
+      return;
+    }
+    logger.info(
+      `${GREEN}✓ Migração: .${getIDEFolder(flags.from)}/ → .${getIDEFolder(ide)}/ (a origem não muda)${NC}\n`
+    );
+  }
 
   // Avisos de versão antes do menu: quem escolhe reinstalar (ou usa --force) já sabe se vai
   // rebaixar os assets. O resultado vai para o runUpgrade, que não repete o aviso (Q8).
@@ -479,7 +672,8 @@ export async function init(flags) {
   // Reinstalação: --force ou a opção 2 do menu sobrescrevem os assets (cpSync force:true).
   let forceSync = !!flags.force;
 
-  if (existsSync(ideDir) && !forceSync) {
+  // Na migração não há menu: o destino ainda não tem ENV.md e nada nele é sobrescrito.
+  if (existsSync(ideDir) && !forceSync && !migration) {
     const choice = await askInstalledMenu({
       folder: getIDEFolder(ide),
       lockVersion,
@@ -504,13 +698,17 @@ export async function init(flags) {
   closeReader();
 
   const ideConfig = getIDEConfig(ide);
+  // A cópia vem antes do sync: o taxonomy.md do usuário chega primeiro e o sync não o troca.
+  const migrationReport = migration ? applyIdeMigration(migration) : null;
+  if (migrationReport?.errors.length) process.exitCode = 1;
+
   logger.info(`${BLUE}Configurando ambiente para ${ideConfig?.name}...${NC}`);
   logger.info("");
   const result = syncAssets(cwd, ide, {
     force: forceSync,
     workflowsFolder: getWorkflowsFolder(ide),
-    // Reinstalação não troca valor do ENV.md (RTK_ENABLED=false fica), como o upgrade (Q1).
-    keepEnvValues: forceSync,
+    // Reinstalação e migração não trocam valor do ENV.md (RTK_ENABLED=false fica), como o upgrade (Q1).
+    keepEnvValues: forceSync || !!migration,
   });
 
   for (const item of result.copied) {
@@ -525,7 +723,7 @@ export async function init(flags) {
   // Reinstalação com o ENV.md: o mesmo passo de rules do --upgrade (#83). Sem ENV.md (instalação
   // nova), o Passo 8 do /jarvis-init sincroniza depois.
   const envOnDisk = join(ideDir, "ENV.md");
-  if (forceSync && existsSync(envOnDisk)) {
+  if ((forceSync || migration) && existsSync(envOnDisk)) {
     const { rulesSync } = filterRulesByEnv(cwd, ide, envOnDisk);
     logRulesFilter(rulesSync);
     if (rulesSync.errors.length) process.exitCode = 1;
@@ -568,6 +766,7 @@ export async function init(flags) {
 
   logger.info("");
   setupMcp(cwd, ide);
+  if (migration) logMigrationSummary(migration, migrationReport);
 
   const pkg = getPackageInfo();
 
@@ -585,16 +784,18 @@ export async function init(flags) {
   logger.info("");
 
   if (ide === "codex") {
-    logger.info(`  No ${GREEN}Codex${NC}, skills não usam slash commands.`);
-    logger.info(`  Para invocar um skill, use linguagem natural:`);
-    logger.info(`  ${DIM}  "use o skill jarvis-init para configurar o projeto"${NC}`);
-    logger.info(`  ${DIM}  "execute o warm-up do Jarvis"${NC}`);
+    logger.info(`  No ${GREEN}Codex${NC}, abra o Codex na pasta do workspace e confie no projeto`);
+    logger.info(`  (sem isso, o ${YELLOW}.codex/config.toml${NC} e o ${YELLOW}.codex/rules/${NC} não valem).`);
     logger.info("");
-    logger.info(`  Skills disponíveis em ${YELLOW}.codex/skills/${NC}`);
-    logger.info(`  Cada pasta é um skill — veja o SKILL.md para a descrição.`);
+    logger.info(`  Para chamar uma skill, use ${GREEN}/skills${NC} ou digite ${GREEN}$${NC} e o nome:`);
+    logger.info(`  ${DIM}  $warm-up${NC}`);
+    logger.info(`  Os workflows também são skills, com hífen no lugar do ponto:`);
+    logger.info(`  ${DIM}  /eng.start vira $eng-start, /eng.plan vira $eng-plan${NC}`);
     logger.info("");
-    logger.info(`  Para configurar as variáveis do projeto, peça ao Codex:`);
-    logger.info(`  ${GREEN}"execute o skill jarvis-init"${NC}`);
+    logger.info(`  Skills em ${YELLOW}.codex/skills/${NC} (o Codex as lê por ${YELLOW}.agents/skills${NC})`);
+    logger.info("");
+    logger.info(`  Para configurar as variáveis do projeto:`);
+    logger.info(`  ${GREEN}$jarvis-init${NC}`);
   } else if (ide === "kiro") {
     logger.info(`  No ${GREEN}Kiro${NC}, skills e workflows são steering files.`);
     logger.info(`  Para invocar um skill, use ${GREEN}#skill-{nome}${NC} no chat:`);
@@ -614,8 +815,12 @@ export async function init(flags) {
   }
 
   logger.info("");
-  logger.info(`${DIM}  Isso irá criar o arquivo ENV.md com as configurações${NC}`);
-  logger.info(`${DIM}  necessárias para o funcionamento do JARVIS.${NC}`);
+  if (migration) {
+    logger.info(`${DIM}  O ENV.md já veio da migração; use o upgrade para conferir o AGENTS.md.${NC}`);
+  } else {
+    logger.info(`${DIM}  Isso irá criar o arquivo ENV.md com as configurações${NC}`);
+    logger.info(`${DIM}  necessárias para o funcionamento do JARVIS.${NC}`);
+  }
   logger.info("");
   logger.info(`${YELLOW}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}`);
   logger.info("");
@@ -750,6 +955,7 @@ async function runUpgrade(cwd, flags) {
   }
   const workspaceDir = resolved.root;
   const envPath = resolved.path;
+  if (blockedByCodexLink(workspaceDir, ide, undefined, true)) return 1;
   // 0. Caminhos do ENV.md com `$` sem valor: o upgrade para antes de mexer em qualquer coisa (#228).
   try {
     checkEnvPaths(parseEnvEntries(readFileSync(envPath, "utf-8")));
@@ -792,6 +998,10 @@ async function runUpgrade(cwd, flags) {
     workflowsFolder: getWorkflowsFolder(ide),
     keepEnvValues: true,
   });
+  // Os avisos do Codex (arquivo do usuário mantido, workflow com nome inválido, link) pedem ação.
+  for (const item of sync.skipped.filter((s) => s.startsWith("(codex)"))) {
+    logger.info(`${YELLOW}  ⚠ ${item}${NC}`);
+  }
   for (const item of sync.errors) logger.error(`${RED}  ✗ ${item}${NC}`);
   setupMcp(workspaceDir, ide);
 
@@ -883,6 +1093,9 @@ async function runUpgrade(cwd, flags) {
     frameworkSkillsDir: join(getFrameworkRoot(), "skills"),
     registered: registeredSpecializations(parseEnvEntries(envText)),
     companyProfiles: companyProfilesFor(activeProfile, join(ideRoot, "overlays")),
+    // No Codex o sync gera uma skill por workflow (#279), do framework ou do usuário: não são
+    // obsoletas.
+    generated: ide === "codex" ? codexGeneratedSkills(ideSkillsDir) : undefined,
   });
   let staleRemoved = [];
   let staleErrors = [];

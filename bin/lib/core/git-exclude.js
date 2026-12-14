@@ -175,6 +175,15 @@ export function ideFolderEntry(ide) {
   return `.${getIDEFolder(ide)}/`;
 }
 
+/**
+ * Linhas do `.gitignore` da instalação de uma IDE: a pasta dela e, no Codex, o link
+ * `.agents/skills` (sem `/` no fim: o padrão com `/` não pega um link simbólico) (#279).
+ */
+export function ideIgnoreEntries(ide) {
+  const entry = ideFolderEntry(ide);
+  return ide === "codex" ? [entry, ".agents/skills"] : [entry];
+}
+
 /** Há arquivo rastreado sob `pathspec`? Raiz sem `.git` ou erro do git: não. */
 function hasTrackedUnder(dir, pathspec) {
   if (!rootIsRepo(dir)) return false;
@@ -202,7 +211,7 @@ function addGitignoreLine(dir, line) {
 /**
  * Tudo o que o modo projeto precisa no git (instalação e Upgrade usam a mesma função): as entradas
  * locais no exclude (menos as já rastreadas: `AGENTS.md`/`CLAUDE.md` são decisão do Upgrade e o mapa só
- * recebe aviso), a pasta da IDE e as `gitignoreLines` no `.gitignore`. Raiz sem `.git` (modo workspace):
+ * recebe aviso), a pasta da IDE (`ideIgnoreEntries`) e as `gitignoreLines` no `.gitignore`. Raiz sem `.git` (modo workspace):
  * não altera nada. Nunca lança por falha do git ou de gravação: git que não responde vira `warnings` (ambiente;
  * o init segue com saída 0) e falha ao gravar vira `errors` (setup incompleto; saída 1).
  * @param {{ dir: string, ide: string, gitignoreLines?: readonly string[] }} input
@@ -247,7 +256,7 @@ export function applyProjectGitSetup({ dir, ide, gitignoreLines = [] }) {
   const errors = exclude.error && !exclude.gitUnavailable ? [exclude.error] : [];
 
   const ignoreAdded = [];
-  for (const line of [ideEntry, ...gitignoreLines]) {
+  for (const line of [...ideIgnoreEntries(ide), ...gitignoreLines]) {
     try {
       if (addGitignoreLine(dir, line)) ignoreAdded.push(line);
     } catch (error) {

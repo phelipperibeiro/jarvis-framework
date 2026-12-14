@@ -30,7 +30,7 @@
     - `.cursor/` → Cursor IDE
     - `.codex/` → Codex CLI (OpenAI)
     - `.opencode/` → OpenCode
-    - `.agents/` → Gemini CLI / Antigravity (Google)
+    - `.agents/` → Gemini CLI / Antigravity (Google); só com `skills/`, é o link do Codex
     - `.kiro/` → Kiro (AWS)
   - **Tabela única `IDE` (ENV.md) → pasta** (fonte: `bin/lib/config/ide-config.js`): `claude` → `.claude/` · `windsurf` → `.windsurf/` · `cursor` → `.cursor/` · `codex` → `.codex/` · `opencode` → `.opencode/` · `gemini` (inclui Antigravity) → `.agents/` · `kiro` → `.kiro/`. A pasta da IDE ativa é a derivada do `IDE` do `ENV.md`.
   - **Como usar**: Em qualquer referência a caminhos, use `$IDE/` como prefixo.
