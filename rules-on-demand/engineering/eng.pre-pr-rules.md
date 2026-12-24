@@ -28,7 +28,7 @@ Avaliar **apenas** as mudanças da branch atual em relação à branch base (`Br
 git diff {BRANCH_BASE}...HEAD
 ```
 
-Da rodada 2 em diante, cada gate roda só se o diff desde o `Commit:` da rodada anterior tocar o que ele lê (seção "Rodada incremental" do `eng.pre-pr.md`). O gate que roda continua revisando a branch inteira.
+Da rodada 2 em diante, cada gate roda só se o diff desde o `Commit:` da rodada anterior tocar o que ele lê (seção "Rodada incremental" do `eng.pre-pr.md`). Os agentes dos itens 1, 2, 3 e 9 revisam só esse diff e as lacunas pendentes do item deles; as exceções estão na mesma seção.
 
 ### Evidências Obrigatórias
 

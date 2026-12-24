@@ -855,3 +855,43 @@ test("teste no navegador: o teste-manual.md mais novo faz os itens 5 e 6 rodarem
     `${GUIA_PRE_PR} sem o gatilho com a medida. ${TESTE_NAVEGADOR}`
   );
 });
+
+// Escopo da revisão da rodada 2 em diante (#217): os agentes dos itens 1, 2, 3 e 9 revisam só o diff incremental.
+const ESCOPO = "Ver o escopo da revisão na rodada incremental (#217).";
+
+test("rodada incremental: o workflow restringe a revisão ao diff e diz o que passar aos agentes", () => {
+  const rodada = secao(read(PRE_PR), "### Rodada incremental").split("\n");
+  const linha = (inicio) => rodada.find((l) => l.startsWith(inicio)) ?? "";
+  const escopo = linha("- **Escopo da revisão (itens 1, 2, 3 e 9):**");
+  for (const trecho of [
+    /revisa só o diff incremental/,
+    /sem revisar a branch de novo/,
+    /pode ler qualquer arquivo/,
+    /`Commit:` da rodada anterior/,
+    /lacunas pendentes do item/,
+  ]) {
+    assert.match(escopo, trecho, `${PRE_PR}: escopo da revisão sem ${trecho}. ${ESCOPO}`);
+  }
+  const inteira = linha("- **Branch inteira (itens 1, 2, 3 e 9):**");
+  for (const trecho of [
+    /todos os gates rodam/,
+    /merge-base --is-ancestor/,
+    /nunca rodou na sessão/,
+    /a pessoa pede/,
+    /lacunas pendentes continuam indo junto/,
+  ]) {
+    assert.match(inteira, trecho, `${PRE_PR}: exceção da branch inteira sem ${trecho}. ${ESCOPO}`);
+  }
+  assert.match(
+    linha("- **Sem resposta do agente:**"),
+    /não foi reavaliada/,
+    `${PRE_PR}: lacuna sem resposta do agente precisa seguir pendente. ${ESCOPO}`
+  );
+  assert.match(read(PRE_PR), /respondeu `corrigida`/, `${PRE_PR}: "Corrigida" sem a resposta do agente. ${ESCOPO}`);
+});
+
+test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisarem a branch inteira", () => {
+  assert.doesNotMatch(read(PRE_PR), /continua revisando a branch inteira/, `${PRE_PR}. ${ESCOPO}`);
+  assert.match(read(PRE_PR_RULES), /revisam só esse diff e as lacunas pendentes/, `${PRE_PR_RULES}. ${ESCOPO}`);
+  assert.match(read(GUIA_PRE_PR), /olham só o que mudou/, `${GUIA_PRE_PR}. ${ESCOPO}`);
+});
