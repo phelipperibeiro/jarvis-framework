@@ -7,6 +7,8 @@ recommended_model: opus
 
 # Iniciar uma especificação
 
+> 🗂️ **Variáveis, comandos e nomes de arquivos:** antes de começar, leia `$IDE/rules-on-demand/product/prod.docs-rules.md` e siga-a.
+>
 > 🎓 **Modo de condução**: leia `PROD_MODE` no `$IDE/ENV.md`. Se for `developer-guided`, **antes de começar leia `$IDE/rules-on-demand/product/prod.guided-rules.md` e siga-o** em toda a conversa. Vazio ou `product-led`: siga este fluxo como está.
 
 Estas instruções ajudam a orientar o usuário que deseja começar a construir uma especificação. Esta especificação pode variar desde um PRD, história de usuário até tarefas. Devemos orientá-lo nessa construção de forma que a especificação, seja ela macro ou micro seja criada de acordo com as instruções e padrões do projeto.

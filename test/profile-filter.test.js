@@ -1,7 +1,15 @@
 // Testes do filtro de rules por perfil. Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from "node:fs";
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
+  readFileSync,
+  readdirSync,
+  existsSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,7 +81,9 @@ test("listRules: recursivo em subpastas, sem as exceções desligadas e do maior
 // quem lê cada uma (era 44983).
 // #218: as tabelas de CDD foram para a rule sob demanda eng.cdd-rules.md e o Correlation ID para
 // a referência 12 da eng-backend: fora de comando não precisam estar no contexto (era 43170).
-const RULES = { arquivos: 7, bytes: 39887 };
+// #218: variáveis, comandos e padrão de nomes dos documentos de produto saíram da prod-rules.md
+// para a rule sob demanda prod.docs-rules.md, lida pelos prod.spec* (era 39887).
+const RULES = { arquivos: 7, bytes: 33898 };
 
 test(`rules reais: rules/ entrega ${RULES.arquivos} arquivos e ${RULES.bytes} B`, () => {
   const rules = listRules(join(root, "rules"));
@@ -217,4 +227,28 @@ test("rules reais: CDD e Correlation ID ficam fora de rules/, e quem os usa mand
     assert.ok(ler(arquivo).includes(`$IDE/${referencia}`), `${arquivo} não cita ${referencia}`);
   }
   assert.ok(ler("skills/eng-backend/SKILL.md").includes("references/12-erros-logging.md"));
+});
+
+test("rules reais: variáveis, comandos e nomes de produto ficam sob demanda, e os prod.spec* mandam lê-los (#218)", () => {
+  const ler = (arquivo) => readFileSync(join(root, arquivo), "utf8");
+  const sobDemanda = "rules-on-demand/product/prod.docs-rules.md";
+  const secoes = [
+    "Variáveis de ambiente",
+    "Arquivos de instruções e comandos",
+    "Padrão de nomes e pastas",
+  ];
+  for (const titulo of secoes) {
+    assert.ok(ler(sobDemanda).includes(`\n## ${titulo}\n`), `${sobDemanda}: ${titulo}`);
+    assert.ok(!ler("rules/product/prod-rules.md").includes(`## ${titulo}`), titulo);
+  }
+  const comandos = readdirSync(join(root, "workflows", "product")).filter((n) =>
+    /^prod\.spec.*\.md$/.test(n)
+  );
+  assert.ok(comandos.length >= 9);
+  for (const nome of comandos) {
+    assert.ok(
+      ler(`workflows/product/${nome}`).includes(`antes de começar, leia \`$IDE/${sobDemanda}\``),
+      `${nome} não manda ler ${sobDemanda}`
+    );
+  }
 });

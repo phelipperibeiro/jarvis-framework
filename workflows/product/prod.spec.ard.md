@@ -7,6 +7,8 @@ recommended_model: opus
 
 # ARD a partir do produto (Architecture Requirements Document)
 
+> 🗂️ **Variáveis, comandos e nomes de arquivos:** antes de começar, leia `$IDE/rules-on-demand/product/prod.docs-rules.md` e siga-a.
+>
 > 🎓 **Modo de condução**: leia `PROD_MODE` no `$IDE/ENV.md`. Se for `developer-guided`, **antes de começar leia `$IDE/rules-on-demand/product/prod.guided-rules.md` e siga-o** em toda a conversa. Vazio ou `product-led`: siga este fluxo como está.
 >
 > 📋 **Princípios de escrita**: antes de começar, leia `$IDE/rules-on-demand/product/prod.spec-rules.md` e siga-a.

@@ -88,7 +88,7 @@ Nos dois modos, o frontmatter de cada documento vem comentado (o que é cada cam
 
 ## Onde os arquivos nascem
 
-Padrão (ver `prod-rules.md`):
+Padrão (ver `rules-on-demand/product/prod.docs-rules.md`):
 
 - Documento de Requisitos de Produto → `$PROD_DOCS/prd-{id}-{nome}/prd-{id}-{nome}.md`
 - Documento de Requisitos Funcionais → dentro da pasta daquele produto → `frd-{id}-{nome}.md`
