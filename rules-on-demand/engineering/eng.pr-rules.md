@@ -144,6 +144,8 @@ O texto do MR segue o template escolhido na Fase 4.1 do `eng.pr` (o do projeto, 
 
 ## Regras de Segurança
 
+**Merge:** leia `$IDE/rules-on-demand/engineering/eng.security-rules.md`, seção "Fase: eng.pr (Merge)", e siga-a.
+
 ### ⛔ NUNCA FAÇA
 
 - ❌ `git add .` (adiciona arquivos indesejados)

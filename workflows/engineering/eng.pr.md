@@ -12,6 +12,7 @@ recommended_model: claude-sonnet-5
 Este comando **gera o `pull-request.md` na sessão e, com a escolha de publicar da Fase 0 (regra de ouro), faz o push e abre o Merge Request**. A branch e os commits vêm do `eng.start` e do `eng.work`.
 
 > 📋 **Rules**: `$IDE/rules-on-demand/engineering/eng.pr-rules.md` — **antes de começar, leia esse arquivo e siga-o**: ele não é carregado automaticamente no início da sessão.
+> 🔒 **Segurança:** antes de começar, leia `$IDE/rules-on-demand/engineering/eng.security-rules.md`, seção "Fase: eng.pr (Merge)", e siga-a.
 > 📤 **Template**: `$IDE/templates/engineering/PR-template.md`
 > 🔀 **Transições**: `$IDE/rules-on-demand/engineering/eng.transitions-rules.md` — perguntas de início e de fim deste comando (a opção padrão mantém o fluxo de sempre).
 >

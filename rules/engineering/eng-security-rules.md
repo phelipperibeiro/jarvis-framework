@@ -6,7 +6,7 @@ padrao embutido nas bases `eng-backend`/`eng-frontend`; seguranca de infraestrut
 de seguranca da informacao (risco, ameacas, identidade, resposta a incidente, GRC, privacidade)
 ficam no `eng-platform` (temas 9 e 13).
 
-> **Por etapa:** o que entra no `architecture.md` (`eng.start`, `eng.rpa.robot`, `eng.debug`) e o checklist de segurança do `gate-checklist.md` (`eng.pre-pr`) estão em `$IDE/rules-on-demand/engineering/eng.security-rules.md`, lido por esses comandos.
+> **Por etapa:** o que entra no `architecture.md` (`eng.start`, `eng.rpa.robot`, `eng.debug`), o checklist do `gate-checklist.md` e a calibração por risco (`eng.pre-pr`) e as regras de merge (`eng.pr`) estão em `$IDE/rules-on-demand/engineering/eng.security-rules.md`, lido por esses comandos. Antes de análise de ameaças, auditoria, dúvida de risco de segurança ou feature com fluxo financeiro, PII ou auth complexa, mesmo sem comando, leia esse arquivo.
 
 ---
 
@@ -72,53 +72,6 @@ O agente DEVE aplicar as seguintes regras em todo codigo gerado ou revisado:
 - Lockfile (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`) SEMPRE commitado
 - Ao adicionar dependencia nova: verificar manutencao ativa, downloads e issues conhecidas
 - `npm audit` (ou equivalente) nao deve ter vulnerabilidades HIGH ou CRITICAL antes de abrir PR
-
----
-
-## Fase: eng.pr (Merge)
-
-- PRs com label `security` devem ter review de seguranca aprovado manualmente antes do merge
-- Nunca aprovar PR com secret detectado no diff — sem excecoes
-- Se o PR adiciona endpoint publico, documentar justificativa no description do PR
-
----
-
-## Analise Read-Only de Seguranca
-
-Qualquer analise de ameacas, auditoria ou investigacao de seguranca feita pelo agente opera em
-**modo estatico apenas**:
-
-- Leem codigo-fonte, historico git e relatorios fornecidos pelo usuario
-- **Nunca** executam, buildam, fuzzam ou modificam o codigo-alvo
-- **Nunca** fazem requests de rede a infraestrutura do alvo
-- Se o usuario pedir para validar uma ameaca por execucao: declinar e orientar para pipeline de execucao dedicado
-
----
-
-## Calibracao CDD por Risco
-
-Usar `jarvis-context-detect` para calibrar a profundidade da analise de seguranca:
-
-| Nivel de risco | Criterio | Estrategia |
-|---|---|---|
-| **Baixo** — PR comum | Logica de negocio sem superficie sensivel | Single-pass, sem fan-out |
-| **Medio** — PR sensivel | Toca auth, sessions, RBAC, CORS, CSP, PII, fluxo financeiro, criptografia | Fan-out por area + single-vote |
-| **Alto** — Auditoria completa | Usuario pede uma auditoria dedicada do projeto | Fan-out + multi-voto (3 votos por achado) |
-
-O peso do token fica em subagentes isolados — janela da sessao principal nao lota.
-PR comum sem risco identificado = zero token extra (so as rules, que ja ficam carregadas).
-
----
-
-## Quando o risco excede estas regras
-
-O agente de engenharia (ATHENA) deve sinalizar explicitamente ao usuario e pedir revisao humana quando:
-
-- Vulnerabilidade conhecida (CVE) afeta uma dependencia do projeto
-- Auditoria de seguranca completa e solicitada (sem skill dedicado hoje — se for recorrente, considere criar uma especializacao em `PLATFORM_SPECIALIZATIONS`)
-- Incidente de seguranca em producao
-- Feature envolve fluxo financeiro, PII ou auth complexa (OAuth, MFA)
-- Duvida sobre impacto de seguranca que excede o escopo das regras acima
 
 ---
 

@@ -33,7 +33,7 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 │   ├── eng.tech-spec-rules.md
 │   ├── eng.transitions-rules.md
 │   ├── eng.bump-rules.md
-│   ├── eng.security-rules.md      # seções de etapa da eng-security-rules (architecture.md e gate-checklist.md)
+│   ├── eng.security-rules.md      # seções de etapa e de comando da eng-security-rules (eng.start, pre-pr, pr e análise)
 │   ├── eng.rpa-rules.md          # inclui a documentação de robôs
 │   └── frontend/
 │       └── eng.frontend-rules.md # padrões de frontend (lida pelos comandos e pelo agente de frontend)
