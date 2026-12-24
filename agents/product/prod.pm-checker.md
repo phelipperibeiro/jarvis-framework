@@ -55,6 +55,8 @@ Não faça nenhuma alteração no código ou nos requisitos, a menos que o usuá
 
 O `/eng.pre-pr` passa a branch base (a `Branch base:` do `architecture.md`) e, da rodada 2 em diante, o diff incremental desde a rodada anterior. Use essa base no lugar de `origin/main` nos comandos de diff e log. Só aponte: não edite nem grave arquivos. Compare as mudanças com os documentos do projeto (os "Master Docs") como descrito acima.
 
+**Se o pedido trouxer o `Commit:` da rodada anterior**, revise só o que mudou desde ele: `git diff {Commit da rodada anterior}` mais os arquivos não rastreados do `git status` (no modo workspace, em cada repositório), no lugar do diff contra a base, mesmo que as instruções acima falem na branch inteira. Você pode ler e buscar qualquer arquivo para conferir quem é afetado, sem revisar a branch de novo. Para cada lacuna recebida do item 1, responda `continua` ou `corrigida`, com a evidência. Sem o `Commit:` no pedido, revise a branch inteira, e responda do mesmo jeito sobre as lacunas que vierem.
+
 Devolva uma lista de lacunas, uma por item, com os campos da tabela de lacunas do `gate-checklist.md`:
 
 - **Lacuna**: o que falta ou está errado, terminando com "(item 1)", o número deste gate na lista do `/eng.pre-pr`.

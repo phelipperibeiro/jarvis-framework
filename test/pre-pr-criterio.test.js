@@ -869,6 +869,11 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     /pode ler qualquer arquivo/,
     /`Commit:` da rodada anterior/,
     /lacunas pendentes do item/,
+    /revisa só o diff incremental e as lacunas pendentes do item dele/,
+    /os arquivos do diff incremental/,
+    /com `🔧 Corrigir` ou sem decisão/,
+    /o de cada repositório/,
+    /sem o item, as da área/,
   ]) {
     assert.match(escopo, trecho, `${PRE_PR}: escopo da revisão sem ${trecho}. ${ESCOPO}`);
   }
@@ -879,19 +884,64 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     /nunca rodou na sessão/,
     /a pessoa pede/,
     /lacunas pendentes continuam indo junto/,
+    /não passe o `Commit:` anterior/,
+    /HEAD` falha/,
   ]) {
     assert.match(inteira, trecho, `${PRE_PR}: exceção da branch inteira sem ${trecho}. ${ESCOPO}`);
   }
   assert.match(
     linha("- **Sem resposta do agente:**"),
-    /não foi reavaliada/,
+    /não foi reavaliada.*`continua` entra na tabela da área, com a decisão herdada/,
     `${PRE_PR}: lacuna sem resposta do agente precisa seguir pendente. ${ESCOPO}`
   );
-  assert.match(read(PRE_PR), /respondeu `corrigida`/, `${PRE_PR}: "Corrigida" sem a resposta do agente. ${ESCOPO}`);
+  for (const trecho of [
+    /só quando o agente a recebeu e respondeu `corrigida`, ou revisou a branch inteira e não a apontou/,
+    /também \*\*o que\*\* ele revisa\. Os demais itens revisam como na rodada 1\./,
+    /o que a "Rodada incremental" manda passar/,
+  ]) {
+    assert.match(read(PRE_PR), trecho, `${PRE_PR}: sem ${trecho}. ${ESCOPO}`);
+  }
 });
 
 test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisarem a branch inteira", () => {
   assert.doesNotMatch(read(PRE_PR), /continua revisando a branch inteira/, `${PRE_PR}. ${ESCOPO}`);
-  assert.match(read(PRE_PR_RULES), /revisam só esse diff e as lacunas pendentes/, `${PRE_PR_RULES}. ${ESCOPO}`);
-  assert.match(read(GUIA_PRE_PR), /olham só o que mudou/, `${GUIA_PRE_PR}. ${ESCOPO}`);
+  assert.match(
+    read(PRE_PR_RULES),
+    /itens 1, 2, 3 e 9 revisam só esse diff e as lacunas pendentes do item deles; as exceções estão na mesma seção/,
+    `${PRE_PR_RULES}. ${ESCOPO}`
+  );
+  for (const trecho of [
+    /olham só o que mudou/,
+    /sem resposta, ela continua pendente/,
+    /voltam a revisar a branch inteira quando/,
+    /Os demais revisores revisam a branch inteira/,
+  ]) {
+    assert.match(read(GUIA_PRE_PR), trecho, `${GUIA_PRE_PR}: sem ${trecho}. ${ESCOPO}`);
+  }
+});
+
+test("rodada incremental: os 4 agentes revisam só o recorte e respondem sobre cada lacuna recebida", () => {
+  const agentes = {
+    "agents/product/prod.pm-checker.md": 1,
+    "agents/engineering/eng.dev-code-reviewer.md": 2,
+    "agents/engineering/qa/eng.qa.test-planner.md": 3,
+    "agents/engineering/eng.docs-writer.md": 9,
+  };
+  for (const [arquivo, item] of Object.entries(agentes)) {
+    const texto = secao(read(arquivo), "## Quando chamado pelo `/eng.pre-pr`", ESCOPO);
+    for (const trecho of [
+      /`git diff \{Commit da rodada anterior\}`/,
+      /não rastreados/,
+      /sem revisar a branch de novo/,
+      /no lugar do diff contra a base/,
+      /Você pode ler e buscar qualquer arquivo/,
+      /no modo workspace, em cada repositório/,
+      /com a evidência/,
+      /responda do mesmo jeito sobre as lacunas que vierem/,
+      new RegExp(`lacuna recebida do item ${item}, responda \`continua\` ou \`corrigida\``),
+      /Sem o `Commit:` no pedido, revise a branch inteira/,
+    ]) {
+      assert.match(texto, trecho, `${arquivo}: sem ${trecho}. ${ESCOPO}`);
+    }
+  }
 });

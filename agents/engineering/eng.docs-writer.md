@@ -21,6 +21,8 @@ Fonte de verdade do processo e do formato de entrega da documentação:
 
 O `/eng.pre-pr` passa a branch base (a `Branch base:` do `architecture.md`) e, da rodada 2 em diante, o diff incremental desde a rodada anterior. Use essa base no lugar de `origin/main` nos comandos de diff e log. Só aponte: não edite nem grave arquivos. Não proponha aplicar as atualizações nem pergunte se deve aplicá-las: cada documentação desatualizada vira uma lacuna.
 
+**Se o pedido trouxer o `Commit:` da rodada anterior**, revise só o que mudou desde ele: `git diff {Commit da rodada anterior}` mais os arquivos não rastreados do `git status` (no modo workspace, em cada repositório), no lugar do diff contra a base, mesmo que as instruções acima falem na branch inteira. Você pode ler e buscar qualquer arquivo para conferir quem é afetado, sem revisar a branch de novo. Para cada lacuna recebida do item 9, responda `continua` ou `corrigida`, com a evidência. Sem o `Commit:` no pedido, revise a branch inteira, e responda do mesmo jeito sobre as lacunas que vierem.
+
 O `docs/` do projeto (ou pasta equivalente de guia de uso) descreve **só o que existe hoje**. Duas lacunas próprias desse papel, além das da seção "Identificar Lacunas" abaixo:
 - **Funcionalidade removida ou renomeada na branch ainda aparece no `docs/`** como se existisse.
 - **Texto de histórico no `docs/`** ("antes", "passou a", "na versão X mudou para Y"): esse conteúdo pertence ao Central docs (`feature-*.md`/`delivery-*.md`, gerado pelo `/eng.spec-consolidate`), não ao guia de uso.
