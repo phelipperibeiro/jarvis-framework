@@ -907,7 +907,7 @@ test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisare
   assert.doesNotMatch(read(PRE_PR), /continua revisando a branch inteira/, `${PRE_PR}. ${ESCOPO}`);
   assert.match(
     read(PRE_PR_RULES),
-    /itens 1, 2, 3 e 9 revisam só esse diff e as lacunas pendentes do item deles; as exceções estão na mesma seção/,
+    /itens 1, 2, 3 e 9 revisam só esse diff e as lacunas pendentes do item deles; as exceções, e o agente único para diff pequeno, estão na mesma seção/,
     `${PRE_PR_RULES}. ${ESCOPO}`
   );
   for (const trecho of [
@@ -944,4 +944,30 @@ test("rodada incremental: os 4 agentes revisam só o recorte e respondem sobre c
       assert.match(texto, trecho, `${arquivo}: sem ${trecho}. ${ESCOPO}`);
     }
   }
+});
+
+test("rodada incremental: agente único só em diff pequeno, sem tirar gate nem item do relatório", () => {
+  const linha = secao(read(PRE_PR), "### Rodada incremental")
+    .split("\n")
+    .find((l) => l.startsWith("- **Agente único em diff pequeno:**"));
+  assert.ok(linha, `${PRE_PR}: sem a regra do agente único. ${ESCOPO}`);
+  for (const trecho of [
+    /sem cair na branch inteira/,
+    /até 10 arquivos e 300 linhas/,
+    /só de testes e texto \(`\.md`, `\.mdx`, `\.txt`\)/,
+    /dois ou mais dos itens 1, 2, 3 e 9 rodariam/,
+    /para ler e seguir cada um/,
+    /modelo do `eng\.dev-code-reviewer` se o item 2 estiver entre eles/,
+    /lacunas de cada item com o "\(item N\)"/,
+    /responde sobre as pendentes de todos/,
+    /cada um desses itens rodou/,
+    /invoque um agente por item/,
+  ]) {
+    assert.match(linha, trecho, `${PRE_PR}: agente único sem ${trecho}. ${ESCOPO}`);
+  }
+  assert.match(
+    read(GUIA_PRE_PR),
+    /até 10 arquivos e 300 linhas, só de testes e texto\), um único revisor/,
+    `${GUIA_PRE_PR}: sem o agente único. ${ESCOPO}`
+  );
 });
