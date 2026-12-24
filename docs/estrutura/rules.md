@@ -25,6 +25,7 @@ rules/
 rules-on-demand/                    # lidas pelo comando; não carregadas no início da sessão
 ├── engineering/
 │   ├── eng.start-rules.md
+│   ├── eng.cdd-rules.md          # rigor por contexto (eng.start, work, pre-pr, debug e revisor de código)
 │   ├── eng.gate0-rules.md        # Gate 0 de eng.plan, eng.work, eng.pre-pr e eng.pr
 │   ├── eng.plan-rules.md
 │   ├── eng.work-rules.md
@@ -38,6 +39,7 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 │   └── frontend/
 │       └── eng.frontend-rules.md # padrões de frontend (lida pelos comandos e pelo agente de frontend)
 ├── product/
+│   ├── prod.docs-rules.md          # variáveis, comandos e nomes de arquivos de produto (lida pelos prod.spec*)
 │   ├── prod.guided-rules.md        # modo Developer-Guided (só com PROD_MODE=developer-guided)
 │   ├── prod.spec-common-rules.md   # princípios e busca de contexto dos prod.spec.* (lida pelo comando)
 │   └── prod.spec-rules.md          # princípios de escrita de spec (lida pelos sete prod.spec.*)
@@ -51,6 +53,21 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 - `rules/`: o Claude Code carrega tudo no início da sessão. Fica só o que vale sempre.
 - `rules-on-demand/`: regras de **uma etapa** (um comando) ou **transversais** a vários comandos (como `doc-links-rules.md` e `warm-up-consume-rules.md`). O comando manda ler o arquivo no início (`rules_file` e a linha "Rules"). As duas exceções do Passo 8 valem nas duas pastas.
 - `jarvis tokens` mostra quanto o início da sessão carrega.
+
+### Critério: o que fica em `rules/`
+
+Uma pergunta decide: **se este texto não estiver no contexto quando o agente agir fora de qualquer comando, algo pode dar errado?** Se sim (dado perdido, segredo exposto, ação irreversível, arquivo no lugar errado, algo publicado sem o Sim), fica em `rules/`. Se só um comando, uma área ou um documento precisa dele, vai para `rules-on-demand/` (ou para a referência da skill base da área), e quem usa manda ler. Ficam também as convenções pequenas que atravessam tudo, como o idioma, a lista de status e o formato das perguntas.
+
+| Fica em `rules/` | Sai de `rules/` |
+|---|---|
+| Não inventar dados e pedir confirmação antes de ação destrutiva | Tabelas de rigor por contexto: `eng.cdd-rules.md` |
+| Pré-requisito do `ENV.md`, isolamento de IDE e limite de execução | Correlation ID: referência de erros e logging da `eng-backend` |
+| Regra de ouro e autonomia no card | Nomes de arquivos e variáveis de produto: `prod.docs-rules.md` |
+| Segurança ao escrever código | Seções de segurança de um comando: `eng.security-rules.md` |
+
+As regras de especializações e de skills (conferidas no início de qualquer comando `eng.*`, inclusive os que não passam pelo Gate 0), as de integrações (a regra de ouro) e as de estilo e RTK (valem em qualquer resposta ou comando) ficam em `rules/`.
+
+Ao mover um trecho, procure quem o **cita** e também quem **dependia dele sem citar**, mantenha o texto idêntico e cubra a ordem de leitura com um teste (`test/profile-filter.test.js`).
 
 ## Como uma rule chega à IDE
 
