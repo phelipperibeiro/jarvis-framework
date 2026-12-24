@@ -6,7 +6,7 @@ padrao embutido nas bases `eng-backend`/`eng-frontend`; seguranca de infraestrut
 de seguranca da informacao (risco, ameacas, identidade, resposta a incidente, GRC, privacidade)
 ficam no `eng-platform` (temas 9 e 13).
 
-> **Por etapa:** o que entra no `architecture.md` (`eng.start`, `eng.rpa.robot`, `eng.debug`), o checklist do `gate-checklist.md` e a calibração por risco (`eng.pre-pr`) e as regras de merge (`eng.pr`) estão em `$IDE/rules-on-demand/engineering/eng.security-rules.md`, lido por esses comandos. Antes de análise de ameaças, auditoria ou dúvida de risco de segurança, mesmo sem comando, leia esse arquivo.
+> **Por etapa:** o que entra no `architecture.md` (`eng.start`, `eng.rpa.robot`, `eng.debug`), o checklist do `gate-checklist.md` e a calibração por risco (`eng.pre-pr`) e as regras de merge (`eng.pr`) estão em `$IDE/rules-on-demand/engineering/eng.security-rules.md`, lido por esses comandos. Antes de análise de ameaças, auditoria, dúvida de risco de segurança ou feature com fluxo financeiro, PII ou auth complexa, mesmo sem comando, leia esse arquivo.
 
 ---
 

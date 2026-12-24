@@ -68,10 +68,10 @@ test("listRules: recursivo em subpastas, sem as exceções desligadas e do maior
 // upgrade que tira o item sem skill com confirmação (era 44760).
 // #279: +38 B: o Codex entra entre as IDEs suportadas na eng.skills-rules.md e a eng-rules.md
 // diz que um `.agents/` só com `skills/` é o link do Codex, não o Gemini (era 44945).
-// #216: -1865 B na eng-security-rules.md: as seções de comando (eng.pr, análise read-only,
+// #216: -1813 B na eng-security-rules.md: as seções de comando (eng.pr, análise read-only,
 // calibração por risco e limites) passaram para a rule sob demanda, e a nota "Por etapa" cita
 // quem lê cada uma (era 44983).
-const RULES = { arquivos: 7, bytes: 43118 };
+const RULES = { arquivos: 7, bytes: 43170 };
 
 test(`rules reais: rules/ entrega ${RULES.arquivos} arquivos e ${RULES.bytes} B`, () => {
   const rules = listRules(join(root, "rules"));
@@ -146,4 +146,42 @@ test("rules reais: prod.spec-common-rules.md fica em rules-on-demand/ e os 5 wor
       /antes de começar, leia `\$IDE\/rules-on-demand\/product\/prod\.spec-common-rules\.md`/
     );
   }
+});
+
+test("rules reais: as seções de comando da eng-security-rules ficam sob demanda, e quem as usa manda lê-las (#216)", () => {
+  const ler = (arquivo) => readFileSync(join(root, arquivo), "utf8");
+  const sobDemanda = "rules-on-demand/engineering/eng.security-rules.md";
+  const merge = "Fase: eng.pr (Merge)";
+  const leitura = "Analise Read-Only de Seguranca";
+  const calibracao = "Calibracao CDD por Risco";
+  const limites = "Quando o risco excede estas regras";
+  const todas = { artifactStyle: "human-generated", rtkEnabled: true };
+  for (const titulo of [merge, leitura, calibracao, limites]) {
+    assert.ok(ler(sobDemanda).includes(`\n## ${titulo}\n`), `${sobDemanda}: ${titulo}`);
+    // Não voltam para rules/, que é carregada no início da sessão.
+    for (const r of listRules(join(root, "rules"), todas)) {
+      assert.ok(!ler(`rules/${r.path}`).includes(`## ${titulo}`), `rules/${r.path}: ${titulo}`);
+    }
+  }
+  // Cada ponto de leitura cita o arquivo e, na mesma linha, as seções que usa.
+  for (const [arquivo, secoes] of [
+    ["workflows/engineering/eng.pr.md", [merge]],
+    ["rules-on-demand/engineering/eng.pr-rules.md", [merge]],
+    ["workflows/engineering/eng.pre-pr.md", [calibracao, limites]],
+    ["workflows/engineering/eng.debug.md", [leitura, limites]],
+    ["agents/engineering/eng.dev-code-reviewer.md", [calibracao, limites]],
+  ]) {
+    const linhas = ler(arquivo).split("\n");
+    assert.ok(
+      linhas.some(
+        (l) =>
+          /\bleia\b/i.test(l) &&
+          l.includes(`$IDE/${sobDemanda}`) &&
+          secoes.every((s) => l.includes(`"${s}"`))
+      ),
+      `${arquivo} deve mandar ler: ${secoes.join(", ")}`
+    );
+  }
+  // Fora de comando, quem avisa é a nota da rule carregada.
+  assert.match(ler("rules/engineering/eng-security-rules.md"), /mesmo sem comando, leia esse arquivo/);
 });

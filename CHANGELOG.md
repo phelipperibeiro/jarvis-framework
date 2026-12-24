@@ -9,7 +9,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 ## [Unreleased]
 
 ### Changed
-- **Seções de comando da `eng-security-rules` sob demanda (#216)**: "Fase: eng.pr", "Analise Read-Only de Seguranca", "Calibracao CDD por Risco" e "Quando o risco excede estas regras" saem de `rules/` e passam para `rules-on-demand/engineering/eng.security-rules.md`, com o texto idêntico. O `eng.pr` (e a `eng.pr-rules.md`), o `eng.pre-pr`, o `eng.debug` e o `eng.dev-code-reviewer` mandam lê-las, e a nota "Por etapa" manda ler o arquivo antes de uma análise de segurança fora de comando. A rule carregada vai de 6.340 para 4.475 B, e o contexto base cai cerca de 470 tokens (de 20.661 para 20.195).
+- **Seções de comando da `eng-security-rules` sob demanda (#216)**: "Fase: eng.pr", "Analise Read-Only de Seguranca", "Calibracao CDD por Risco" e "Quando o risco excede estas regras" saem de `rules/` e passam para `rules-on-demand/engineering/eng.security-rules.md`, com o texto idêntico. O `eng.pr` (e a `eng.pr-rules.md`), o `eng.pre-pr`, o `eng.debug` e o `eng.dev-code-reviewer` mandam lê-las, e a nota "Por etapa" manda ler o arquivo antes de uma análise de segurança ou de uma feature com fluxo financeiro, PII ou auth complexa, mesmo fora de comando. A rule carregada vai de 6.340 para 4.527 B, e o contexto base cai cerca de 450 tokens (de 20.661 para 20.208).
 
 ## [9.2.0] - 2026-12-14
 
