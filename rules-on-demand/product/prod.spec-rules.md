@@ -6,7 +6,7 @@ Definir os princípios que todo documento de especificação de produto (PRD, FR
 
 ## Escopo
 
-Aplica-se a todos os comandos `prod.spec.*` que escrevem ou alteram um documento. Complementa o `rules/product/prod-rules.md` (variáveis de ambiente, comandos, nomes de arquivos, status e perguntas ao usuário), que continua sendo a regra geral de produto.
+Aplica-se a todos os comandos `prod.spec.*` que escrevem ou alteram um documento. Complementa o `rules/product/prod-rules.md` (princípios, status e perguntas ao usuário), que continua sendo a regra geral de produto, e o `rules-on-demand/product/prod.docs-rules.md` (variáveis de ambiente, comandos e nomes de arquivos).
 
 ## Regras
 
@@ -179,7 +179,8 @@ Quando o usuário pedir explicitamente outro formato ou nível de detalhe para u
 
 ## Referências
 
-- `rules/product/prod-rules.md`: regras gerais de produto (ambiente, comandos, nomes de arquivos, status e perguntas ao usuário)
+- `rules/product/prod-rules.md`: regras gerais de produto (princípios, status e perguntas ao usuário)
+- `rules-on-demand/product/prod.docs-rules.md`: variáveis de ambiente, comandos e nomes de arquivos
 - `../../templates/product/`: templates dos documentos
 - `../../workflows/product/`: os comandos `prod.spec.*`
 - `../../rules-on-demand/product/prod.spec-common-rules.md`: princípios, busca de contexto e Central docs dos comandos `prod.spec.*` (lida pelo próprio comando)

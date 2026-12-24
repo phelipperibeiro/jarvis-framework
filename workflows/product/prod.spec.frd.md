@@ -7,6 +7,8 @@ recommended_model: opus
 
 # FRD - Functional Requirements Document
 
+> 🗂️ **Variáveis, comandos e nomes de arquivos:** antes de começar, leia `$IDE/rules-on-demand/product/prod.docs-rules.md` e siga-a.
+>
 > 🎓 **Modo de condução**: leia `PROD_MODE` no `$IDE/ENV.md`. Se for `developer-guided`, **antes de começar leia `$IDE/rules-on-demand/product/prod.guided-rules.md` e siga-o** em toda a conversa. Vazio ou `product-led`: siga este fluxo como está.
 >
 > 📋 **Princípios e busca de contexto**: antes de começar, leia `$IDE/rules-on-demand/product/prod.spec-common-rules.md` e `$IDE/rules-on-demand/product/prod.spec-rules.md` e siga-as.
@@ -165,6 +167,6 @@ O sistema deve validar os dados do formulário.
 - Quando confirmado e validado pelo usuário:
   - Se o usuário estiver modificando ou atualizando uma spec existente, salve o arquivo modificado
   - Se for uma spec nova:
-    - Salve na pasta `$PROD_DOCS` seguindo todos os padrões de nomenclatura e estrutura de pastas já estabelecidos em `$PROD_RULES/**/*`
+    - Salve na pasta `$PROD_DOCS` seguindo todos os padrões de nomenclatura e estrutura de pastas já estabelecidos em `$IDE/rules-on-demand/product/prod.docs-rules.md`
 
 **Central docs:** documento de trabalho, não é publicado no Central docs (ver `$IDE/rules-on-demand/product/prod.spec-common-rules.md`).

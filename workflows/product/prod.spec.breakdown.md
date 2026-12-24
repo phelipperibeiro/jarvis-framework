@@ -7,6 +7,8 @@ recommended_model: opus
 
 # Quebra de especificação (breakdown)
 
+> 🗂️ **Variáveis, comandos e nomes de arquivos:** antes de começar, leia `$IDE/rules-on-demand/product/prod.docs-rules.md` e siga-a.
+>
 > 🎓 **Modo de condução**: leia `PROD_MODE` no `$IDE/ENV.md`. Se for `developer-guided`, **antes de começar leia `$IDE/rules-on-demand/product/prod.guided-rules.md` e siga-o** em toda a conversa. Vazio ou `product-led`: siga este fluxo como está.
 >
 > 📋 **Princípios e busca de contexto**: antes de começar, leia `$IDE/rules-on-demand/product/prod.spec-common-rules.md` e `$IDE/rules-on-demand/product/prod.spec-rules.md` e siga-as.
@@ -73,7 +75,7 @@ O artefato de breakdown segue o template `$PROD_TEMPLATES/prod-breakdown-templat
 ## Resultado esperado
 
 1. Arquivo de **plano detalhado (breakdown)** em Markdown, no idioma da conversa.
-2. Convenção de nome sugerida (ajuste ao padrão de `prod-rules` se o projeto já tiver um):
+2. Convenção de nome sugerida (ajuste ao padrão de `prod.docs-rules` se o projeto já tiver um):
 
    `$PROD_DOCS/prd-{id}-{slug}/breakdown-{id}-{slug}.md`
 
