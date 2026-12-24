@@ -68,7 +68,10 @@ test("listRules: recursivo em subpastas, sem as exceções desligadas e do maior
 // upgrade que tira o item sem skill com confirmação (era 44760).
 // #279: +38 B: o Codex entra entre as IDEs suportadas na eng.skills-rules.md e a eng-rules.md
 // diz que um `.agents/` só com `skills/` é o link do Codex, não o Gemini (era 44945).
-const RULES = { arquivos: 7, bytes: 44983 };
+// #216: -1865 B na eng-security-rules.md: as seções de comando (eng.pr, análise read-only,
+// calibração por risco e limites) passaram para a rule sob demanda, e a nota "Por etapa" cita
+// quem lê cada uma (era 44983).
+const RULES = { arquivos: 7, bytes: 43118 };
 
 test(`rules reais: rules/ entrega ${RULES.arquivos} arquivos e ${RULES.bytes} B`, () => {
   const rules = listRules(join(root, "rules"));
