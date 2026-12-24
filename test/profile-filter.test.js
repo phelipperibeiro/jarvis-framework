@@ -183,5 +183,8 @@ test("rules reais: as seções de comando da eng-security-rules ficam sob demand
     );
   }
   // Fora de comando, quem avisa é a nota da rule carregada.
-  assert.match(ler("rules/engineering/eng-security-rules.md"), /mesmo sem comando, leia esse arquivo/);
+  assert.match(
+    ler("rules/engineering/eng-security-rules.md"),
+    /mesmo sem comando, leia esse arquivo/
+  );
 });
