@@ -10,6 +10,8 @@
 
 ## Documentação
 
+Antes de gravar documento de produto fora de um comando `prod.spec*`, leia `$IDE/rules-on-demand/product/prod.docs-rules.md` (pastas e nomes de arquivo) e siga-a.
+
 Sempre atualize a documentação existente do projeto com as mudanças que forem feitas no projeto, ou seja, em cada atualização de feature, criação de novas features, novas especificações de produto ou técnicas, atualize as documentações existentes — principalmente os **Documentos de Requisitos de Produto** e os **Documentos de Requisitos Funcionais** — de forma a manter o projeto atualizado.
 
 Siga sempre o formato markdown para fazer os arquivos finais.

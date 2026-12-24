@@ -116,7 +116,7 @@ As seguintes mudanças foram aplicadas para tornar o framework aware:
 
 ### 2. Rules Graduais por Contexto
 
-Em `eng-rules.md`, nova seção "Regras Graduais por Contexto (CDD)" com tabelas para:
+Em `rules-on-demand/engineering/eng.cdd-rules.md`, seção "Regras Graduais por Contexto (CDD)" com tabelas para:
 - Documentação obrigatória/opcional/desnecessária por tipo de tarefa
 - Rigor de testes por contexto do projeto (cobertura existente)
 - Code review por tamanho de PR

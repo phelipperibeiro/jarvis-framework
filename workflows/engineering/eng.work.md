@@ -176,6 +176,8 @@ Se o usuário tiver sugestões, ajuste o plano.
 | Automation (RPA & Web) | RPA, web scraping, Puppeteer, extração de dados, ETL, parsing | regra [eng.specializations-rules.md]($IDE/rules/engineering/eng.specializations-rules.md) (área automation: `eng-automation` + `AUTOMATION_SPECIALIZATIONS`) |
 | Platform (infra) | IaC, contêineres/orquestração, pipeline de CI/CD, observabilidade, SRE, custo de nuvem | regra [eng.specializations-rules.md]($IDE/rules/engineering/eng.specializations-rules.md) (área platform: `eng-platform` + `PLATFORM_SPECIALIZATIONS`) |
 
+**Chamada entre serviços (condicional)**: se a tarefa faz HTTP de saída ou publica mensagem para outro serviço, em qualquer área, leia a seção "Correlation ID" de `$IDE/skills/eng-backend/references/12-erros-logging.md` e siga-a.
+
 Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2):
 
 1. **Analisar contexto**

@@ -34,6 +34,8 @@ Tratar falhas de forma previsível e registrar o suficiente para diagnosticar pr
 Em sistemas com múltiplos microsserviços, **todo fluxo cross-service deve propagar um Correlation ID**.
 Sem ele, bugs intermitentes em produção são rastreáveis apenas manualmente — multiplicando o tempo de investigação.
 
+> Os nomes e os comandos abaixo são de Node/TypeScript; em outra linguagem, adapte a busca ao projeto.
+
 **Regras obrigatórias ao criar ou revisar código que faz chamadas entre serviços:**
 
 | Protocolo | Obrigatório |

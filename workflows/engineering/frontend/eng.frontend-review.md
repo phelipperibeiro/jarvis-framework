@@ -29,6 +29,8 @@ especialização registrada em `FRONTEND_SPECIALIZATIONS` e o código existente 
 
 ---
 
+> 📐 **Rigor por contexto:** antes de revisar, leia `$IDE/rules-on-demand/engineering/eng.cdd-rules.md` e siga-a.
+
 ## Como usar
 
 Execute para um PR específico ou para um conjunto de arquivos:

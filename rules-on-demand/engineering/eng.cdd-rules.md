@@ -1,6 +1,6 @@
 # Regras de Rigor por Contexto (CDD)
 
-Rigor de documentação, testes, code review e urgência conforme o contexto da tarefa. Lido pelo `eng.start`, `eng.work`, `eng.pre-pr`, `eng.debug` e pelo revisor de código; fora de comando, não é carregado. O "Escape Hatch" (o usuário pode sobrescrever qualquer regra contextual) fica em `rules/engineering/eng-rules.md`.
+Rigor de documentação, testes, code review e urgência conforme o contexto da tarefa. Lido pelo `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr`, `eng.debug`, `eng.frontend-review`, pelo revisor de código e pelo planejador de testes; fora de comando, não é carregado. O "Escape Hatch" (o usuário pode sobrescrever qualquer regra contextual) fica em `rules/engineering/eng-rules.md`.
 
 ---
 

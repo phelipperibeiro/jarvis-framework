@@ -67,6 +67,8 @@ Para detecção automatizada do contexto (calibração contextual do agente):
 
 ## Calibração Contextual (CDD)
 
+Antes de julgar a cobertura, leia a seção "Testes por Contexto do Projeto" de `$IDE/rules-on-demand/engineering/eng.cdd-rules.md` e siga-a: ela vale mesmo com `ENABLE_CDD=false` e prevalece sobre a cobertura padrão abaixo.
+
 Com `ENABLE_CDD=true` no `ENV.md`: se existir `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/context.md` (gerado por `/jarvis-context-detect`; campos descritos no skill), aplique as tabelas abaixo ao `CONTEXT_PROFILE` dele; se não existir, execute `/jarvis-context-detect {TASK_MANAGER_KEY}` ou faça a detecção manual. Com `ENABLE_CDD=false` ou não definido: use a cobertura PADRÃO (80% para features) e ignore o `context.md`.
 
 ### Calibração por Tipo de Tarefa

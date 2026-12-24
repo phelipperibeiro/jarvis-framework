@@ -82,8 +82,9 @@ test("listRules: recursivo em subpastas, sem as exceções desligadas e do maior
 // #218: as tabelas de CDD foram para a rule sob demanda eng.cdd-rules.md e o Correlation ID para
 // a referência 12 da eng-backend: fora de comando não precisam estar no contexto (era 43170).
 // #218: variáveis, comandos e padrão de nomes dos documentos de produto saíram da prod-rules.md
-// para a rule sob demanda prod.docs-rules.md, lida pelos prod.spec* (era 39887).
-const RULES = { arquivos: 7, bytes: 33898 };
+// para a rule sob demanda prod.docs-rules.md, lida pelos prod.spec*, e a prod-rules.md ganhou
+// uma linha que a aponta para documentos gravados fora de comando (era 39887).
+const RULES = { arquivos: 7, bytes: 34062 };
 
 test(`rules reais: rules/ entrega ${RULES.arquivos} arquivos e ${RULES.bytes} B`, () => {
   const rules = listRules(join(root, "rules"));
@@ -205,28 +206,59 @@ test("rules reais: CDD e Correlation ID ficam fora de rules/, e quem os usa mand
   const ler = (arquivo) => readFileSync(join(root, arquivo), "utf8");
   const cdd = "rules-on-demand/engineering/eng.cdd-rules.md";
   const referencia = "skills/eng-backend/references/12-erros-logging.md";
-  assert.ok(ler(cdd).includes("### Code Review por Tamanho de PR"));
+  // Um marcador por bloco movido: o conteúdo não some do destino em silêncio.
+  for (const [arquivo, marcadores] of [
+    [
+      cdd,
+      [
+        "### Documentação por Tipo de Tarefa",
+        "### Testes por Contexto do Projeto",
+        "### Code Review por Tamanho de PR",
+        "### Rigor por Urgência",
+      ],
+    ],
+    [referencia, ["x-correlation-id", "correlationId", "HttpService", "DÉBITO-TÉCNICO P2"]],
+  ]) {
+    for (const m of marcadores) assert.ok(ler(arquivo).includes(m), `${arquivo}: ${m}`);
+  }
   assert.match(ler(referencia), /^## 🔗 CORRELATION ID/m);
   const todas = { artifactStyle: "human-generated", rtkEnabled: true };
   for (const r of listRules(join(root, "rules"), todas)) {
     assert.doesNotMatch(ler(`rules/${r.path}`), /Regras Graduais por Contexto|CORRELATION ID/);
   }
+  // Não basta citar o caminho: a mesma linha manda ler.
+  const mandaLer = (arquivo, caminho) =>
+    ler(arquivo)
+      .split("\n")
+      .some((l) => /\bleia\b/.test(l) && l.includes(`$IDE/${caminho}`));
   for (const arquivo of [
     "workflows/engineering/eng.start.md",
+    "workflows/engineering/eng.plan.md",
     "workflows/engineering/eng.work.md",
     "workflows/engineering/eng.pre-pr.md",
     "workflows/engineering/eng.debug.md",
+    "workflows/engineering/frontend/eng.frontend-review.md",
     "agents/engineering/eng.dev-code-reviewer.md",
+    "agents/engineering/qa/eng.qa.test-planner.md",
   ]) {
-    assert.ok(ler(arquivo).includes(`$IDE/${cdd}`), `${arquivo} não manda ler ${cdd}`);
+    assert.ok(mandaLer(arquivo, cdd), `${arquivo} não manda ler ${cdd}`);
   }
   for (const arquivo of [
+    "workflows/engineering/eng.work.md",
     "workflows/engineering/eng.debug.md",
     "agents/engineering/eng.dev-code-reviewer.md",
   ]) {
-    assert.ok(ler(arquivo).includes(`$IDE/${referencia}`), `${arquivo} não cita ${referencia}`);
+    assert.ok(mandaLer(arquivo, referencia), `${arquivo} não manda ler ${referencia}`);
   }
-  assert.ok(ler("skills/eng-backend/SKILL.md").includes("references/12-erros-logging.md"));
+  assert.match(
+    ler("skills/eng-backend/SKILL.md"),
+    /leia a seção "Correlation ID" de \[`references\/12-erros-logging\.md`\]/
+  );
+  assert.ok(
+    ler("skills/eng-global-investigation/references/caso-investigar.md").includes(
+      `$IDE/${referencia}`
+    )
+  );
 });
 
 test("rules reais: variáveis, comandos e nomes de produto ficam sob demanda, e os prod.spec* mandam lê-los (#218)", () => {
@@ -244,6 +276,17 @@ test("rules reais: variáveis, comandos e nomes de produto ficam sob demanda, e 
   const comandos = readdirSync(join(root, "workflows", "product")).filter((n) =>
     /^prod\.spec.*\.md$/.test(n)
   );
+  for (const m of [
+    "PROD_DOCS`.",
+    "prd-{id}-{nome}",
+    "frd-{id}-{nome}",
+    "epic-{id}-{nome}",
+    "{story|task}-{id}-{nome}",
+    "discovery-{id}-{nome}",
+  ]) {
+    assert.ok(ler(sobDemanda).includes(m), `${sobDemanda}: ${m}`);
+  }
+  assert.ok(ler("rules/product/prod-rules.md").includes(`$IDE/${sobDemanda}`));
   assert.ok(comandos.length >= 9);
   for (const nome of comandos) {
     assert.ok(

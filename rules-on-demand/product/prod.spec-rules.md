@@ -179,7 +179,8 @@ Quando o usuário pedir explicitamente outro formato ou nível de detalhe para u
 
 ## Referências
 
-- `rules/product/prod-rules.md`: regras gerais de produto (ambiente, comandos, nomes de arquivos, status e perguntas ao usuário)
+- `rules/product/prod-rules.md`: regras gerais de produto (princípios, status e perguntas ao usuário)
+- `rules-on-demand/product/prod.docs-rules.md`: variáveis de ambiente, comandos e nomes de arquivos
 - `../../templates/product/`: templates dos documentos
 - `../../workflows/product/`: os comandos `prod.spec.*`
 - `../../rules-on-demand/product/prod.spec-common-rules.md`: princípios, busca de contexto e Central docs dos comandos `prod.spec.*` (lida pelo próprio comando)

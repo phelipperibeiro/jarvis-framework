@@ -167,6 +167,6 @@ O sistema deve validar os dados do formulário.
 - Quando confirmado e validado pelo usuário:
   - Se o usuário estiver modificando ou atualizando uma spec existente, salve o arquivo modificado
   - Se for uma spec nova:
-    - Salve na pasta `$PROD_DOCS` seguindo todos os padrões de nomenclatura e estrutura de pastas já estabelecidos em `$PROD_RULES/**/*`
+    - Salve na pasta `$PROD_DOCS` seguindo todos os padrões de nomenclatura e estrutura de pastas já estabelecidos em `$IDE/rules-on-demand/product/prod.docs-rules.md`
 
 **Central docs:** documento de trabalho, não é publicado no Central docs (ver `$IDE/rules-on-demand/product/prod.spec-common-rules.md`).

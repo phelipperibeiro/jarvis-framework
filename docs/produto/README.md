@@ -55,7 +55,7 @@ O `discovery` vem **antes** do topo: é um rascunho para decidir se vale especif
 ## Como o Jarvis te ajuda na prática
 
 1. **`ENV.md`** — define pastas (`PROD_DOCS`, `PROD_FLOWS`, `PROD_RULES`, …). Sem isso, rode `/jarvis-init`.
-2. **Rules** — `rules/product/prod-rules.md` são as regras invioláveis (idioma, status, nomes de arquivo).
+2. **Rules** — `rules/product/prod-rules.md` são as regras invioláveis (idioma, status, formato das perguntas); as pastas e os nomes de arquivo estão em `rules-on-demand/product/prod.docs-rules.md`.
 3. **Workflows** — os arquivos em `workflows/product/` são o “roteiro” que a IA segue ao você digitar o comando.
 4. **Skills** — o ponto de entrada é o comando `/prod.spec`; quando `CENTRAL_DOCS_STORAGE` está configurado, a consulta ao Central docs é feita pelo skill `jarvis-docs-central`. Os templates ficam em `templates/product/`.
 5. **Sessões** — rascunhos em `$SESSIONS_DIR/prod/{TASK_MANAGER_KEY}/`; a versão canônica fica em `$PROD_DOCS`.

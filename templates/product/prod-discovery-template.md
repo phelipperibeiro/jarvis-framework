@@ -9,7 +9,7 @@ id: {discovery-001}
 # Nome curto do documento. Vai no título e, em kebab-case, no nome do arquivo.
 name: {nome dessa ideia}
 
-# Situação do rascunho. O discovery tem ciclo próprio (rules/product/prod-rules.md).
+# Situação do rascunho. O discovery tem ciclo próprio (rules-on-demand/product/prod.docs-rules.md).
 # Opções: in_review (rascunho em andamento ou concluído) | cancelled (o veredito foi do_not_proceed)
 status: {in_review | cancelled}
 

@@ -25,7 +25,7 @@ rules/
 rules-on-demand/                    # lidas pelo comando; não carregadas no início da sessão
 ├── engineering/
 │   ├── eng.start-rules.md
-│   ├── eng.cdd-rules.md          # rigor por contexto (eng.start, work, pre-pr, debug e revisor de código)
+│   ├── eng.cdd-rules.md          # rigor por contexto (eng.start, plan, work, pre-pr, debug, frontend-review, revisor e planejador de testes)
 │   ├── eng.gate0-rules.md        # Gate 0 de eng.plan, eng.work, eng.pre-pr e eng.pr
 │   ├── eng.plan-rules.md
 │   ├── eng.work-rules.md
