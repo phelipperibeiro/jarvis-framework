@@ -202,6 +202,12 @@ test("rules reais: as seções de comando da eng-security-rules ficam sob demand
   );
 });
 
+// Não basta citar o caminho: a mesma linha manda ler.
+const mandaLer = (arquivo, caminho) =>
+  readFileSync(join(root, arquivo), "utf8")
+    .split("\n")
+    .some((l) => /\bleia\b/.test(l) && l.includes(`$IDE/${caminho}`));
+
 test("rules reais: CDD e Correlation ID ficam fora de rules/, e quem os usa manda lê-los (#218)", () => {
   const ler = (arquivo) => readFileSync(join(root, arquivo), "utf8");
   const cdd = "rules-on-demand/engineering/eng.cdd-rules.md";
@@ -212,12 +218,25 @@ test("rules reais: CDD e Correlation ID ficam fora de rules/, e quem os usa mand
       cdd,
       [
         "### Documentação por Tipo de Tarefa",
+        "**Bug fix isolado**",
         "### Testes por Contexto do Projeto",
+        "**Projeto sem testes existentes**",
         "### Code Review por Tamanho de PR",
+        "**> 500 linhas**",
         "### Rigor por Urgência",
+        "Branch `hotfix/*`",
       ],
     ],
-    [referencia, ["x-correlation-id", "correlationId", "HttpService", "DÉBITO-TÉCNICO P2"]],
+    [
+      referencia,
+      [
+        "| HTTP de saída |",
+        "| RabbitMQ/AMQP |",
+        'grep -rn "HttpService',
+        'grep -rn "\\.emit(',
+        "DÉBITO-TÉCNICO P2",
+      ],
+    ],
   ]) {
     for (const m of marcadores) assert.ok(ler(arquivo).includes(m), `${arquivo}: ${m}`);
   }
@@ -226,11 +245,6 @@ test("rules reais: CDD e Correlation ID ficam fora de rules/, e quem os usa mand
   for (const r of listRules(join(root, "rules"), todas)) {
     assert.doesNotMatch(ler(`rules/${r.path}`), /Regras Graduais por Contexto|CORRELATION ID/);
   }
-  // Não basta citar o caminho: a mesma linha manda ler.
-  const mandaLer = (arquivo, caminho) =>
-    ler(arquivo)
-      .split("\n")
-      .some((l) => /\bleia\b/.test(l) && l.includes(`$IDE/${caminho}`));
   for (const arquivo of [
     "workflows/engineering/eng.start.md",
     "workflows/engineering/eng.plan.md",
@@ -286,7 +300,7 @@ test("rules reais: variáveis, comandos e nomes de produto ficam sob demanda, e 
   ]) {
     assert.ok(ler(sobDemanda).includes(m), `${sobDemanda}: ${m}`);
   }
-  assert.ok(ler("rules/product/prod-rules.md").includes(`$IDE/${sobDemanda}`));
+  assert.ok(mandaLer("rules/product/prod-rules.md", sobDemanda));
   assert.ok(comandos.length >= 9);
   for (const nome of comandos) {
     assert.ok(

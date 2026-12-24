@@ -1,6 +1,6 @@
 # Regras de Documentos de Produto
 
-Variáveis de ambiente, comandos e padrão de nomes e pastas dos documentos de produto. Lido por todos os comandos `prod.spec.*` antes de começar; fora de comando, não é carregado. Os princípios, os status e o formato das perguntas ficam em `rules/product/prod-rules.md`.
+Variáveis de ambiente, comandos e padrão de nomes e pastas dos documentos de produto. Lido por todos os comandos `prod.spec.*` antes de começar. Não é carregado sozinho: a `rules/product/prod-rules.md` manda lê-lo antes de gravar documento de produto fora de comando. Os princípios, os status e o formato das perguntas ficam em `rules/product/prod-rules.md`.
 
 ---
 

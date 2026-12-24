@@ -39,7 +39,7 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 │   └── frontend/
 │       └── eng.frontend-rules.md # padrões de frontend (lida pelos comandos e pelo agente de frontend)
 ├── product/
-│   ├── prod.docs-rules.md          # variáveis, comandos e nomes de arquivos de produto (lida pelos prod.spec*)
+│   ├── prod.docs-rules.md          # variáveis, comandos e nomes de arquivos de produto (prod.spec* e gravação fora de comando)
 │   ├── prod.guided-rules.md        # modo Developer-Guided (só com PROD_MODE=developer-guided)
 │   ├── prod.spec-common-rules.md   # princípios e busca de contexto dos prod.spec.* (lida pelo comando)
 │   └── prod.spec-rules.md          # princípios de escrita de spec (lida pelos sete prod.spec.*)
