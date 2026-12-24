@@ -29,6 +29,31 @@ Tratar falhas de forma previsível e registrar o suficiente para diagnosticar pr
 - Observabilidade: logs, métricas e traces
 - Rastreamento entre serviços com identificador de correlação
 
+## 🔗 CORRELATION ID — PADRÃO OBRIGATÓRIO EM MICROSSERVIÇOS
+
+Em sistemas com múltiplos microsserviços, **todo fluxo cross-service deve propagar um Correlation ID**.
+Sem ele, bugs intermitentes em produção são rastreáveis apenas manualmente — multiplicando o tempo de investigação.
+
+**Regras obrigatórias ao criar ou revisar código que faz chamadas entre serviços:**
+
+| Protocolo | Obrigatório |
+|-----------|-------------|
+| HTTP de saída | Repassar header `x-correlation-id` (ou `x-request-id`) em toda chamada `HttpService` |
+| RabbitMQ/AMQP | Incluir `correlationId` no `properties` de toda mensagem publicada |
+| Logs | Todo `logger.log/warn/error` em handlers cross-service deve incluir o correlation ID |
+
+**Como detectar ausência** (verificar em code review ou `eng.debug`):
+```bash
+# Chamadas HTTP sem propagação de correlation ID
+grep -rn "HttpService\|axios\." src/ --include="*.ts" | grep -v "x-correlation-id\|correlationId"
+
+# Publicações AMQP sem correlationId
+grep -rn "\.emit(\|\.publish(\|\.send(" src/ --include="*.ts" | grep -v "correlationId"
+```
+
+> Se ao revisar código em `eng.debug` ou `eng.work` você identificar ausência de Correlation ID
+> em chamadas cross-service, **sinalizar como `DÉBITO-TÉCNICO P2`** e recomendar correção.
+
 ## O que NÃO Inclui
 - Ferramentas específicas de logging e monitoramento
 - Configuração de uma biblioteca de logs

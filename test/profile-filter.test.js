@@ -71,7 +71,9 @@ test("listRules: recursivo em subpastas, sem as exceções desligadas e do maior
 // #216: -1813 B na eng-security-rules.md: as seções de comando (eng.pr, análise read-only,
 // calibração por risco e limites) passaram para a rule sob demanda, e a nota "Por etapa" cita
 // quem lê cada uma (era 44983).
-const RULES = { arquivos: 7, bytes: 43170 };
+// #218: as tabelas de CDD foram para a rule sob demanda eng.cdd-rules.md e o Correlation ID para
+// a referência 12 da eng-backend: fora de comando não precisam estar no contexto (era 43170).
+const RULES = { arquivos: 7, bytes: 39887 };
 
 test(`rules reais: rules/ entrega ${RULES.arquivos} arquivos e ${RULES.bytes} B`, () => {
   const rules = listRules(join(root, "rules"));
@@ -187,4 +189,32 @@ test("rules reais: as seções de comando da eng-security-rules ficam sob demand
     ler("rules/engineering/eng-security-rules.md"),
     /mesmo sem comando, leia esse arquivo/
   );
+});
+
+test("rules reais: CDD e Correlation ID ficam fora de rules/, e quem os usa manda lê-los (#218)", () => {
+  const ler = (arquivo) => readFileSync(join(root, arquivo), "utf8");
+  const cdd = "rules-on-demand/engineering/eng.cdd-rules.md";
+  const referencia = "skills/eng-backend/references/12-erros-logging.md";
+  assert.ok(ler(cdd).includes("### Code Review por Tamanho de PR"));
+  assert.match(ler(referencia), /^## 🔗 CORRELATION ID/m);
+  const todas = { artifactStyle: "human-generated", rtkEnabled: true };
+  for (const r of listRules(join(root, "rules"), todas)) {
+    assert.doesNotMatch(ler(`rules/${r.path}`), /Regras Graduais por Contexto|CORRELATION ID/);
+  }
+  for (const arquivo of [
+    "workflows/engineering/eng.start.md",
+    "workflows/engineering/eng.work.md",
+    "workflows/engineering/eng.pre-pr.md",
+    "workflows/engineering/eng.debug.md",
+    "agents/engineering/eng.dev-code-reviewer.md",
+  ]) {
+    assert.ok(ler(arquivo).includes(`$IDE/${cdd}`), `${arquivo} não manda ler ${cdd}`);
+  }
+  for (const arquivo of [
+    "workflows/engineering/eng.debug.md",
+    "agents/engineering/eng.dev-code-reviewer.md",
+  ]) {
+    assert.ok(ler(arquivo).includes(`$IDE/${referencia}`), `${arquivo} não cita ${referencia}`);
+  }
+  assert.ok(ler("skills/eng-backend/SKILL.md").includes("references/12-erros-logging.md"));
 });

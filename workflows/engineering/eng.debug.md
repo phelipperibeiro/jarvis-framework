@@ -24,7 +24,9 @@ Nos dois, ele só lê (política de acesso por ambiente; o card é lido pela CLI
 
 - **Agente:** `$IDE/agents/engineering/eng.bug-hunter.md` — persona durante todo o workflow
 - **Skill:** `$IDE/skills/eng-global-investigation/SKILL.md` — método, política de acesso, nada no card, e o detalhe de cada caso em `references/`
-- **Rules:** `$IDE/rules/engineering/eng-rules.md` (Correlation ID, rigor por contexto) e `$IDE/rules/engineering/eng.specializations-rules.md` (skill base da área do bug)
+- **Rules:** `$IDE/rules/engineering/eng.specializations-rules.md` (skill base da área do bug)
+- **Rigor por contexto:** `$IDE/rules-on-demand/engineering/eng.cdd-rules.md`; leia e siga
+- **Correlation ID:** bug que cruza serviços: `$IDE/skills/eng-backend/references/12-erros-logging.md`, seção "Correlation ID"; leia e siga
 - **Segurança:** `$IDE/rules-on-demand/engineering/eng.security-rules.md`, seções "Analise Read-Only de Seguranca" e "Quando o risco excede estas regras"; leia e siga
 
 ### Skills invocados durante o workflow

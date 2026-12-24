@@ -20,6 +20,8 @@ Primeiro, entenda exatamente o que foi alterado (`{BRANCH_BASE}` é a branch bas
  - Execute git diff {BRANCH_BASE}...HEAD para ver todas as mudanças comparadas com a branch base
 
 2. Análise das Mudanças de Código
+Antes de avaliar, leia `$IDE/rules-on-demand/engineering/eng.cdd-rules.md` (rigor por tamanho de PR, testes e urgência) e, se as mudanças têm chamada entre serviços (HTTP de saída ou mensageria), a seção "Correlation ID" de `$IDE/skills/eng-backend/references/12-erros-logging.md`, e siga-as.
+
 Para cada arquivo alterado, avalie:
  - Qualidade de Código & Boas Práticas
  - Consistência com o estilo de código do projeto

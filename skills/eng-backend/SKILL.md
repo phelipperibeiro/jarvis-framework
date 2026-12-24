@@ -113,7 +113,7 @@ Mutações críticas (pagamentos, envios, criação de recursos) devem poder ser
 
 ### Padrão 5: Rastreabilidade entre serviços
 
-Em fluxos que cruzam serviços, propague um **identificador de correlação** nas chamadas de saída e nas mensagens publicadas, e inclua-o nos logs. Sem ele, um defeito intermitente só é rastreável à mão.
+Em fluxos que cruzam serviços, propague um **identificador de correlação** nas chamadas de saída e nas mensagens publicadas, e inclua-o nos logs. Sem ele, um defeito intermitente só é rastreável à mão. Ao criar ou revisar chamada entre serviços, leia a seção "Correlation ID" de [`references/12-erros-logging.md`](references/12-erros-logging.md) e siga-a.
 
 ---
 
