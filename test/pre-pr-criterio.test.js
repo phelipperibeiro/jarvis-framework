@@ -888,6 +888,7 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     /lacunas pendentes continuam indo junto/,
     /não passe o `Commit:` anterior/,
     /HEAD` falha/,
+    /falhou ou não respondeu na rodada anterior roda nesta mesmo sem arquivo no escopo dele/,
   ]) {
     assert.match(inteira, trecho, `${PRE_PR}: exceção da branch inteira sem ${trecho}. ${ESCOPO}`);
   }
@@ -896,15 +897,19 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     /não foi reavaliada.*`continua` entra na tabela da área, com a decisão herdada/,
     `${PRE_PR}: lacuna sem resposta do agente precisa seguir pendente. ${ESCOPO}`
   );
-  assert.match(linha("- **Sem nenhum arquivo no diff incremental:**"), /e o item 1 quando um documento de referência mudou/, `${PRE_PR}: diff vazio sem o item 1. ${ESCOPO}`);
-  assert.match(linha("- **Documento de referência alterado (item 1):**"), /mais novo \(data de modificação\).*item 1 revisa a branch inteira.*fora do agente único/, `${PRE_PR}: documento alterado. ${ESCOPO}`);
+  assert.match(linha("- **Sem nenhum arquivo no diff incremental:**"), /e o item 1 quando um documento de referência mudou.*O gate que falhou ou não respondeu na rodada anterior também roda/, `${PRE_PR}: diff vazio sem o item 1. ${ESCOPO}`);
+  assert.match(linha("- **Documento de referência alterado (item 1):**"), /mais novo \(data de modificação\).*item 1 roda.*confere só o documento alterado contra a branch.*no agente único, vai junto.*borda aceita/, `${PRE_PR}: documento alterado. ${ESCOPO}`);
   assert.match(escopo, /vai sem `Commit:` e é revisado contra a branch base/, `${PRE_PR}: repositório novo. ${ESCOPO}`);
   for (const trecho of [
     /não respondeu sobre ela; então sumir não prova correção/,
     /copie a linha anterior, atualize o Onde/,
-    /Uma linha por item de gate que rodaria/,
+    /Uma linha por item de gate que rodaria: rodou na branch inteira \| no recorte \| no agente único \| pulado \| falhou ou não respondeu/,
+    /respondeu sobre ela: "Sem resposta do agente"/,
+    /ela não passa pelo passe crítico/,
+    /qualquer arquivo, ou se um documento de referência mudou/,
+    /\| qualquer arquivo, ou um documento de referência alterado \|/,
     /em diff pequeno, um só subagente faz os itens 1, 2, 3 e 9/,
-    /só quando o agente a recebeu e respondeu `corrigida`, ou revisou a branch inteira e não a apontou/,
+    /só quando o agente a recebeu e respondeu `corrigida`\)/,
     /também \*\*o que\*\* ele revisa\. Os demais itens revisam como na rodada 1\./,
     /o que a "Rodada incremental" manda passar/,
   ]) {
@@ -923,11 +928,22 @@ test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisare
     /olham só o que mudou/,
     /sem resposta, ela continua pendente/,
     /saiu do histórico \(rebase, por exemplo\), quando houve um merge desde ele, quando o revisor ainda não rodou ou falhou na rodada anterior, ou quando você pede/,
-    /documento de referência mudou depois do último relatório/,
+    /documento de referência mudou depois do último relatório, o de alinhamento roda e confere também esse documento/,
+    /Eles voltam a revisar a branch inteira quando todos os revisores rodam de novo/,
+    /falhou na rodada anterior roda mesmo que nada do que ele lê tenha mudado/,
     /Os demais revisores revisam a branch inteira/,
   ]) {
     assert.match(read(GUIA_PRE_PR), trecho, `${GUIA_PRE_PR}: sem ${trecho}. ${ESCOPO}`);
   }
+});
+
+test("rodada incremental: rule copia a pendente sem resposta e o pm-checker confere o documento alterado", () => {
+  assert.match(read(PRE_PR_RULES), /ou rodou e não respondeu sobre ela/, `${PRE_PR_RULES}. ${ESCOPO}`);
+  assert.match(
+    read("agents/product/prod.pm-checker.md"),
+    /documento de referência alterado, confira também esse documento contra a branch/,
+    `agents/product/prod.pm-checker.md. ${ESCOPO}`
+  );
 });
 
 test("rodada incremental: os 4 agentes revisam só o recorte e respondem sobre cada lacuna recebida", () => {
@@ -970,6 +986,7 @@ test("rodada incremental: agente único só em diff pequeno, sem tirar gate nem 
     /mais as dos arquivos não rastreados/,
     /invoque \*\*um só\*\* subagente no lugar deles/,
     /Passe a ele os caminhos dos arquivos de agente/,
+    /e o mesmo que cada um receberia/,
     /senão o do `prod\.pm-checker`/,
     /não respondeu não conta como rodado/,
     /dois ou mais dos itens 1, 2, 3 e 9 rodariam/,
