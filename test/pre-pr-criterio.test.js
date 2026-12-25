@@ -881,8 +881,10 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
   for (const trecho of [
     /todos os gates rodam/,
     /merge-base --is-ancestor/,
-    /nunca rodou na sessão/,
-    /a pessoa pede/,
+    /e o agente revisa a branch toda, quando: todos os gates rodam/,
+    /git log --merges/,
+    /nunca rodou na sessão, ou falhou ou não respondeu na rodada anterior/,
+    /; ou a pessoa pede/,
     /lacunas pendentes continuam indo junto/,
     /não passe o `Commit:` anterior/,
     /HEAD` falha/,
@@ -894,7 +896,14 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     /não foi reavaliada.*`continua` entra na tabela da área, com a decisão herdada/,
     `${PRE_PR}: lacuna sem resposta do agente precisa seguir pendente. ${ESCOPO}`
   );
+  assert.match(linha("- **Sem nenhum arquivo no diff incremental:**"), /e o item 1 quando um documento de referência mudou/, `${PRE_PR}: diff vazio sem o item 1. ${ESCOPO}`);
+  assert.match(linha("- **Documento de referência alterado (item 1):**"), /mais novo \(data de modificação\).*item 1 revisa a branch inteira.*fora do agente único/, `${PRE_PR}: documento alterado. ${ESCOPO}`);
+  assert.match(escopo, /vai sem `Commit:` e é revisado contra a branch base/, `${PRE_PR}: repositório novo. ${ESCOPO}`);
   for (const trecho of [
+    /não respondeu sobre ela; então sumir não prova correção/,
+    /copie a linha anterior, atualize o Onde/,
+    /Uma linha por item de gate que rodaria/,
+    /em diff pequeno, um só subagente faz os itens 1, 2, 3 e 9/,
     /só quando o agente a recebeu e respondeu `corrigida`, ou revisou a branch inteira e não a apontou/,
     /também \*\*o que\*\* ele revisa\. Os demais itens revisam como na rodada 1\./,
     /o que a "Rodada incremental" manda passar/,
@@ -913,7 +922,8 @@ test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisare
   for (const trecho of [
     /olham só o que mudou/,
     /sem resposta, ela continua pendente/,
-    /voltam a revisar a branch inteira quando/,
+    /saiu do histórico \(rebase, por exemplo\), quando houve um merge desde ele, quando o revisor ainda não rodou ou falhou na rodada anterior, ou quando você pede/,
+    /documento de referência mudou depois do último relatório/,
     /Os demais revisores revisam a branch inteira/,
   ]) {
     assert.match(read(GUIA_PRE_PR), trecho, `${GUIA_PRE_PR}: sem ${trecho}. ${ESCOPO}`);
@@ -933,12 +943,14 @@ test("rodada incremental: os 4 agentes revisam só o recorte e respondem sobre c
       /`git diff \{Commit da rodada anterior\}`/,
       /não rastreados/,
       /sem revisar a branch de novo/,
+      /revise só o que mudou desde ele/,
+      /no que veio sem `Commit:`, use `git diff \{BRANCH_BASE\}\.\.\.HEAD`/,
       /no lugar do diff contra a base/,
       /Você pode ler e buscar qualquer arquivo/,
       /no modo workspace, em cada repositório/,
       /com a evidência/,
       /responda do mesmo jeito sobre as lacunas que vierem/,
-      new RegExp(`lacuna recebida do item ${item}, responda \`continua\` ou \`corrigida\``),
+      new RegExp(`lacuna recebida \\(do item ${item}, ou sem item, em relatório antigo\\), responda \`continua\` ou \`corrigida\``),
       /Sem o `Commit:` no pedido, revise a branch inteira/,
     ]) {
       assert.match(texto, trecho, `${arquivo}: sem ${trecho}. ${ESCOPO}`);
@@ -954,20 +966,25 @@ test("rodada incremental: agente único só em diff pequeno, sem tirar gate nem 
   for (const trecho of [
     /sem cair na branch inteira/,
     /até 10 arquivos e 300 linhas/,
-    /só de testes e texto \(`\.md`, `\.mdx`, `\.txt`\)/,
+    /só de testes \(inclusive fixtures e snapshots\) e texto \(`\.md`, `\.mdx`, `\.txt`\), contando juntos todos os repositórios/,
+    /mais as dos arquivos não rastreados/,
+    /invoque \*\*um só\*\* subagente no lugar deles/,
+    /Passe a ele os caminhos dos arquivos de agente/,
+    /senão o do `prod\.pm-checker`/,
+    /não respondeu não conta como rodado/,
     /dois ou mais dos itens 1, 2, 3 e 9 rodariam/,
     /para ler e seguir cada um/,
     /modelo do `eng\.dev-code-reviewer` se o item 2 estiver entre eles/,
     /lacunas de cada item com o "\(item N\)"/,
     /responde sobre as pendentes de todos/,
     /cada um desses itens rodou/,
-    /invoque um agente por item/,
+    /Sem como escolher o modelo ou abrir esse subagente, ou na dúvida sobre o limite, invoque um agente por item/,
   ]) {
     assert.match(linha, trecho, `${PRE_PR}: agente único sem ${trecho}. ${ESCOPO}`);
   }
   assert.match(
     read(GUIA_PRE_PR),
-    /até 10 arquivos e 300 linhas, só de testes e texto\), um único revisor/,
+    /até 10 arquivos e 300 linhas, só de testes e texto\), um único revisor faz o papel dos que rodariam entre esses quatro, se forem dois ou mais/,
     `${GUIA_PRE_PR}: sem o agente único. ${ESCOPO}`
   );
 });
