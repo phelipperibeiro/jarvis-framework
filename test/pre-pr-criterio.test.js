@@ -898,7 +898,7 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     `${PRE_PR}: lacuna sem resposta do agente precisa seguir pendente. ${ESCOPO}`
   );
   assert.match(linha("- **Sem nenhum arquivo no diff incremental:**"), /e o item 1 quando um documento de referência mudou.*O gate que falhou ou não respondeu na rodada anterior também roda/, `${PRE_PR}: diff vazio sem o item 1. ${ESCOPO}`);
-  assert.match(linha("- **Documento de referência alterado (item 1):**"), /mais novo \(data de modificação\).*item 1 roda.*confere só o documento alterado contra a branch.*no agente único, vai junto.*borda aceita/, `${PRE_PR}: documento alterado. ${ESCOPO}`);
+  assert.match(linha("- **Documento de referência alterado (item 1):**"), /mais novo \(data de modificação\).*item 1 roda.*e além do recorte confere só o documento alterado contra a branch \(passe o caminho dele\).*no agente único, vai junto.*borda aceita/, `${PRE_PR}: documento alterado. ${ESCOPO}`);
   assert.match(escopo, /vai sem `Commit:` e é revisado contra a branch base/, `${PRE_PR}: repositório novo. ${ESCOPO}`);
   for (const trecho of [
     /não respondeu sobre ela; então sumir não prova correção/,
@@ -906,6 +906,8 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
     /Uma linha por item de gate que rodaria: rodou na branch inteira \| no recorte \| no agente único \| pulado \| falhou ou não respondeu/,
     /respondeu sobre ela: "Sem resposta do agente"/,
     /ela não passa pelo passe crítico/,
+    /O gate que falhou ou não respondeu na rodada anterior roda mesmo sem arquivo no escopo dele/,
+    /o motivo é "\(o gate falhou ou não respondeu\)"/,
     /qualquer arquivo, ou se um documento de referência mudou/,
     /\| qualquer arquivo, ou um documento de referência alterado \|/,
     /em diff pequeno, um só subagente faz os itens 1, 2, 3 e 9/,
