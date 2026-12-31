@@ -186,6 +186,17 @@ Mudança em teste sem motivo registrado: não commite e diga quais testes são. 
 
 ---
 
+## Desvio da arquitetura
+
+Quando o código diverge do `architecture.md` num detalhe, deixe um comentário no ponto da divergência: `DESVIO-ARQ: {o quê} — {motivo}`. O `eng.pre-pr` o lista no `gate-checklist.md`.
+
+- **Só para detalhe** (outra função do projeto, outra ordem de passos). Se muda escopo, critério, componente ou decisão, vale a nova aprovação ("Mudança depois da aprovação" de `eng.transitions-rules.md`): o documento é atualizado e o código não leva marcador.
+- **Motivo obrigatório.** Sem ele, o `eng.pre-pr` abre uma lacuna 🟡.
+- **O marcador fica no código depois do merge**, até alguém resolver o desvio.
+- **Arquivo que não aceita comentário** (JSON, por exemplo): escreva a mesma linha nos comentários da fase, com o caminho do arquivo no `{o quê}`.
+
+---
+
 ## Regras de Atualização do plan.md
 
 ### Marcadores de Status

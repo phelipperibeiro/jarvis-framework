@@ -1,10 +1,12 @@
 // Guarda a regra "Integridade dos testes" (#292): o teste não muda só para passar. A regra mora na eng.work-rules.md;
-// o eng.work, o testing-engineer e o revisor de código apontam para ela.
-// Guarda só o texto (a prosa não tem teste de comportamento).
+// o eng.work, o testing-engineer e o revisor de código apontam para ela. Guarda também o marcador DESVIO-ARQ, do eng.work ao eng.pre-pr.
+// Guarda o texto (a prosa não tem teste de comportamento); só a busca do marcador é executada de verdade.
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +19,9 @@ const DE_PROPOSITO =
 const REGRA = "rules-on-demand/engineering/eng.work-rules.md";
 const WORK = "workflows/engineering/eng.work.md";
 const ENGENHEIRO = "agents/engineering/qa/eng.qa.testing-engineer.md";
+const REVISOR = "agents/engineering/eng.dev-code-reviewer.md";
+const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const REGRA_PRE_PR = "rules-on-demand/engineering/eng.pre-pr-rules.md";
 const TITULO = "Integridade dos testes";
 
 // Trecho de um título até o próximo título do mesmo nível ou acima. Dentro de um bloco de código, "# …" é comentário.
@@ -113,9 +118,96 @@ test("integridade: o testing-engineer aponta para a regra sem repetir a lista", 
 test("integridade: todo apontamento usa o título que existe na regra", () => {
   const titulos = read(REGRA).split("\n").filter((l) => /^#+ /.test(l) && l.includes(TITULO));
   assert.deepEqual(titulos, [`## ${TITULO}`], `${REGRA}: o título mudou ou se repetiu. ${DE_PROPOSITO}`);
-  for (const arquivo of [WORK, ENGENHEIRO]) {
+  for (const arquivo of [WORK, ENGENHEIRO, REVISOR, PRE_PR]) {
     const citacoes = read(arquivo).match(/"integridade d[^"]*"/gi) ?? [];
     assert.ok(citacoes.length, `${arquivo} não cita a regra. ${DE_PROPOSITO}`);
     for (const c of citacoes) assert.equal(c, `"${TITULO}"`, `${arquivo} cita outro título. ${DE_PROPOSITO}`);
+  }
+});
+
+test("integridade: teste enfraquecido sem motivo é lacuna bloqueadora na área Testes", () => {
+  exige(REVISOR, secao(REVISOR, "Quando chamado pelo `/eng.pre-pr`"), [
+    /removido, pulado ou enfraquecido sem motivo registrado é 🔴.*"\(item 2\)".*área Testes/,
+  ]);
+  exige(REVISOR, read(REVISOR), [/"Integridade dos testes" de `\$IDE\/rules-on-demand\/engineering\/eng\.work-rules\.md`/]);
+  exige(`${PRE_PR} (Gates)`, secao(PRE_PR, "Gates (revisão)"), [/enfraquecido sem motivo registrado é lacuna 🔴 "\(item 2\)", gravada na área Testes/]);
+});
+
+test("integridade: o revisor procura o motivo no plan.md e no commit", () => {
+  exige(REVISOR, secao(REVISOR, "Quando chamado pelo `/eng.pre-pr`"), [
+    /"Teste alterado" nos comentários de fase do `plan\.md`/,
+    /corpo dos commits da branch.*`git log --format='%h %B' \{BRANCH_BASE\}\.\.HEAD`/,
+    /Com o motivo em um dos dois, não abra a lacuna/,
+    /Refutação diz os dois lugares/,
+  ]);
+  exige(`${PRE_PR} (Gates)`, secao(PRE_PR, "Gates (revisão)"), [/Passe a ele o caminho do `plan\.md` da sessão, se existir/]);
+});
+
+const desvios = () => secao(PRE_PR, "Desvios da arquitetura");
+
+test("desvio: o eng.work escreve o marcador", () => {
+  exige(REGRA, secao(REGRA, "Desvio da arquitetura"), [
+    /fica no código depois do merge/,
+    /não aceita comentário.*comentários da fase/,
+  ]);
+  exige(`${WORK} (3.1)`, secao(WORK, "3.1 Implementar Código"), [/"Desvio da arquitetura" da mesma regra/]);
+});
+
+test("desvio: o marcador não dispensa a nova aprovação", () => {
+  exige(REGRA, secao(REGRA, "Desvio da arquitetura"), [
+    /escopo, critério, componente ou decisão.*nova aprovação.*`eng\.transitions-rules\.md`.*não leva marcador/,
+  ]);
+});
+
+test("desvio: o eng.pre-pr busca o marcador e lista arquivo, linha, o quê e motivo", () => {
+  exige(PRE_PR, desvios(), [
+    /em toda rodada, sem agente/,
+    /linhas novas da branch inteira/,
+    /comentários de fase do `plan\.md`/,
+    /não pedem decisão/,
+  ]);
+  exige(`${PRE_PR} (Modelo)`, read(PRE_PR), [/## Desvios da arquitetura\n\{Um por linha: \[`\{arquivo\}:\{linha\}`\].*\{o quê\} — \{motivo\}.*"Nenhum\."\}\n\n## Lacunas\n/]);
+  exige(REGRA_PRE_PR, read(REGRA_PRE_PR), [/desvios da arquitetura \(`DESVIO-ARQ`\)/]);
+});
+
+test("desvio: marcador sem motivo é lacuna importante", () => {
+  exige(PRE_PR, desvios(), [
+    /Marcador sem motivo.*lacuna 🟡 na área Código.*"\(busca DESVIO-ARQ\)"/,
+    /reavaliada em toda rodada/,
+  ]);
+});
+
+test("desvio: o formato do marcador é o mesmo em todos os arquivos", () => {
+  for (const arquivo of [REGRA, WORK, PRE_PR])
+    assert.ok(read(arquivo).includes("`DESVIO-ARQ: {o quê} — {motivo}`"), `${arquivo} sem o formato. ${DE_PROPOSITO}`);
+});
+
+test("desvio: a busca do eng.pre-pr acha só os marcadores novos, com arquivo e linha", { skip: process.platform === "win32" }, () => {
+  const comando = desvios().match(/```bash\n([\s\S]*?)```/)?.[1];
+  assert.ok(comando, `${PRE_PR} sem o comando da busca. ${DE_PROPOSITO}`);
+  const marca = "DESVIO-ARQ" + ": "; // separado para a busca não achar este arquivo
+  const dir = mkdtempSync(join(tmpdir(), "desvio-"));
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd: dir, encoding: "utf8" });
+  const grava = (nome, linhas) => writeFileSync(join(dir, nome), linhas.join("\n") + "\n");
+  try {
+    git("init", "-q", "-b", "base");
+    grava("a.js", ["um", `// ${marca}antigo — já estava na base`, "tres"]);
+    git("add", "a.js");
+    git("commit", "-q", "-m", "base");
+    git("checkout", "-q", "-b", "tarefa");
+    grava("a.js", ["um", `// ${marca}antigo — já estava na base`, "tres", "quatro", `// ${marca}fila em memória — sem Redis no ambiente`]);
+    grava("regra.md", [`Formato: ${marca}{o quê} — {motivo}`]);
+    git("add", "a.js", "regra.md");
+    git("commit", "-q", "-m", "tarefa");
+    grava("a.js", ["um", `// ${marca}antigo — já estava na base`, "tres", "quatro", `// ${marca}fila em memória — sem Redis no ambiente`, `// ${marca}sem commit`]);
+    grava("novo arquivo.js", ["x", `// ${marca}não rastreado — motivo`]);
+    const saida = execFileSync("bash", ["-c", comando.replaceAll("{BRANCH_BASE}", "base")], { cwd: dir, encoding: "utf8" });
+    assert.deepEqual(saida.trim().split("\n"), [
+      `a.js:5:// ${marca}fila em memória — sem Redis no ambiente`,
+      `a.js:6:// ${marca}sem commit`,
+      `novo arquivo.js:2:// ${marca}não rastreado — motivo`,
+    ]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

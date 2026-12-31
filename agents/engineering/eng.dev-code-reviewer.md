@@ -68,6 +68,7 @@ Avalie os testes:
 - Testes existentes continuam passando?
 - A cobertura de testes foi mantida ou melhorada?
 - Os testes são significativos ou apenas “para cobertura”?
+- Algum teste foi removido, pulado ou enfraquecido? Leia a seção "Integridade dos testes" de `$IDE/rules-on-demand/engineering/eng.work-rules.md`: sem motivo registrado, é problema crítico (🔴)
 
 ## Skills Disponíveis
 
@@ -87,6 +88,13 @@ Devolva uma lista de lacunas, uma por item, com os campos da tabela de lacunas d
 - **Refutação**: o que derrubaria esta lacuna, com o lugar a conferir.
 - **Sugestão**: como resolver.
 - **Severidade**: 🔴 Bloqueador, 🟡 Importante ou ⚪ Menor (redação é ⚪).
+
+**Testes alterados na branch.** Procure no diff os testes que já existiam e mudaram, pela seção "Integridade dos testes" (passo 4). Teste removido, pulado ou enfraquecido sem motivo registrado é 🔴, com "(item 2)", para a área Testes. O motivo está em um destes lugares:
+
+- a linha "Teste alterado" nos comentários de fase do `plan.md`, se o `/eng.pre-pr` passou o caminho dele;
+- o corpo dos commits da branch (`git log --format='%h %B' {BRANCH_BASE}..HEAD`).
+
+Com o motivo em um dos dois, não abra a lacuna. Motivo que não explica a mudança ("ajuste", "corrigir teste") conta como sem motivo. A Refutação diz os dois lugares onde o motivo estaria.
 
 Lista vazia é uma resposta válida. Fora do `/eng.pre-pr`, vale o formato de resposta deste arquivo.
 

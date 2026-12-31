@@ -202,6 +202,7 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
    - Seguir convenções do projeto
    - Criar código limpo e documentado
    - Adicionar comentários explicativos
+   - Detalhe que diverge do `architecture.md`: marque no código com `DESVIO-ARQ: {o quê} — {motivo}` ("Desvio da arquitetura" da mesma regra do passo 3)
 
 3. **Criar testes, na mesma tarefa do código** (com `Run: nenhum (conferência manual)`, não crie testes: pule este passo)
    - Primeiro, o teste de cada prova `run` da tarefa: ele falha se o critério não for cumprido. A `{fase}.T` não recebe teste adiado: só os que cruzam tarefas
