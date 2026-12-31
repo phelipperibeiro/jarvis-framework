@@ -20,6 +20,10 @@
 > **Execução:** {fase a fase | tarefa a tarefa | todas de uma vez} · **Commits:** {um por fase | um por tarefa | um só ao final} · **Depois do work:** {rodar /eng.pre-pr | rodar /eng.pr | fluxo normal} _(preenchido pelo `eng.work`, Fase 1.3)_
 >
 > **Ajustes antes da aprovação:** {0} _(o `eng.plan` soma 1 a cada "Ajustar o plano"; o `eng.pre-pr` copia o número para o PR Brief)_
+>
+> **Aprovado em:** — (aguardando aprovação)
+>
+> _(A linha acima fica como está até a pessoa aprovar: `rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada". Apague esta nota ao preencher.)_
 
 ---
 

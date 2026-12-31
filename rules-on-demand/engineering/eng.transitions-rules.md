@@ -14,7 +14,7 @@ Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr
 
 1. **A opção padrão mantém o fluxo atual.** É a primeira (ou a marcada como padrão) e diz o que acontece, com "(como hoje)" ou o nome do fluxo. **Nunca** se chama "Ignorar": quem a escolhe não pula nada, segue o fluxo de sempre e interage com o documento como sempre fez. Exceção: na oferta de documentação do `eng.work`, o padrão é o "Sim, gerar ou atualizar agora", porque ele só grava com aprovação (mostra a proposta antes); o "Não" mantém o "(como hoje)" no rótulo.
 2. **Formato:** `AskUserQuestion`, uma pergunta por decisão, no máximo 4 opções. **Não liste "Outros"**: o `AskUserQuestion` já o acrescenta sozinho para o texto livre, e listá-lo gasta uma das 4 vagas. Sem `AskUserQuestion`, use a tabela de opções de `prod-rules.md`.
-3. **A resposta é a aprovação.** "Aprovar e seguir" ou "Aprovar e parar aqui" valem como a aprovação explícita que as rules de cada comando exigem. Sem uma dessas respostas, nada avança.
+3. **A resposta é a aprovação, e é gravada na hora.** "Aprovar e seguir" ou "Aprovar e parar aqui" valem como a aprovação explícita que as rules de cada comando exigem. Sem uma dessas respostas, nada avança. No mesmo turno, e antes de chamar o próximo comando, grave a resposta no documento aprovado (seção "Aprovação gravada", abaixo).
 4. **Seguir para o próximo comando:** se a IDE permite chamar outro comando (no Claude Code, pelo Skill tool), chame-o com o mesmo `{TASK_MANAGER_KEY}`; senão, mostre o comando pronto para colar.
 5. **Consolidado de links, acumulado a cada etapa.** Ao terminar e antes de **cada pergunta de transição** (todas as da tabela "Transições", inclusive as do início, como "O que fazer com o PR?", e mesmo quando a pergunta é repetida), cada comando mostra o bloco "📄 Arquivos da sessão" com **todos** os arquivos que já existem na sessão, e não só os da etapa, para que a lista fique sempre visível até o `eng.spec-consolidate`:
    - Ordem do ciclo: `context.md`, `architecture.md`, `plan.md`, `teste-manual.md` (do teste no navegador do fim do `eng.work`), as rodadas anteriores `gate-checklist-rodada-{N}.md` (uma por rodada, em ordem crescente do número do nome, se houver), `gate-checklist.md`, `pull-request.md`, `daily.md`, as versões `{nome}.public.md` (se houver) e os arquivos de `consolidation/` (do `eng.spec-consolidate`). Só entra o que existe.
@@ -58,6 +58,43 @@ Nas perguntas "Depois do work", "O que fazer com o plano?", no teto de rodadas, 
 
 - Mostre, na própria opção, o que muda na prática (ex.: "Todas de uma vez (6 de 6 tarefas)", "Um por tarefa (até 6 commits)").
 - No `eng.work`, grave as escolhas no cabeçalho do `plan.md`; numa retomada, pergunte uma vez se mantém.
+
+## Aprovação gravada
+
+Fonte única da linha `Aprovado em:`; os outros arquivos apontam para cá. A conversa pode ser resumida, e a aprovação dada nela se perde; a linha fica no documento, e a Regra 0.4 do Gate 0 (`eng.gate0-rules.md`) a exige na etapa seguinte.
+
+**Formas da linha**, no cabeçalho do documento (no `debug-report.md`, na seção "Próximo passo"):
+
+| Situação | Linha |
+|---|---|
+| Ainda sem aprovação | `> **Aprovado em:** — (aguardando aprovação)` |
+| A pessoa aprovou | `> **Aprovado em:** {AAAA-MM-DD} por {nome}: "{resposta}"` |
+| Advisor com autonomia `alta`, sem pergunta à pessoa | `> **Aprovado em:** sem aprovação explícita (autonomia alta, Advisor)` |
+
+- **`{nome}`:** o `USER` do `ENV.md` até o `@` (sem `@`, inteiro). Nunca o e-mail: o documento pode ir ao Central docs.
+- **`{resposta}`:** a opção escolhida ou o texto livre, tal como foi dado, em uma linha. E-mail, senha ou token no texto livre vira `[removido]`.
+- **`{AAAA-MM-DD}`:** a data local (`date +%F`).
+- **Só nasce de uma resposta da pessoa.** Nunca grave a segunda forma por dedução, por silêncio ou porque o `Status:` diz `✅ Aprovado`. "Ajustar…" e "Parar aqui para revisar" não gravam.
+- **`Status:`** (só no `architecture.md`) muda junto: `✅ Aprovado` com a linha preenchida, `🔄 Em Revisão` com ela em "—".
+- **Vale só para o documento.** Não é o Sim da regra de ouro: push, PR, comentário e publicação continuam perguntando na hora (`eng.integrations-rules.md`).
+
+**Mudança depois da aprovação.** Conta como mudança o que a pessoa aprovou:
+
+| Documento | Conta | Não conta |
+|---|---|---|
+| `architecture.md` | Escopo, critérios de aceite, componentes, decisões e questões em aberto | Histórico, correção de link ou de português |
+| `plan.md` | Criar, tirar ou reordenar fase ou tarefa; mudar o que, onde ou como fazer, os critérios, o tipo da prova ou o que ela confere | Status, comentários de fase, escolhas do início (`Execução:`, `Commits:`, `Depois do work:`), nome real do teste na prova, variante detalhada do `Run`, `(a conferir)`, histórico, correção de link ou de português |
+| `debug-report.md` | A correção proposta | O resto |
+
+Quando algo que conta precisa mudar num documento já aprovado:
+
+1. Pare, mesmo com "Todas de uma vez", e mostre o que muda em cada documento.
+2. Faça **uma pergunta só**: **"Aprovar a mudança em {documentos}?"** → **Aprovar a mudança** / **Manter como está** / **Ajustar a mudança**. Se o comando já pede o ok da pessoa para essa mudança (critério, desvio do plano), é a mesma pergunta, e não outra.
+3. Com a aprovação, mude o texto e troque a linha antiga pela nova, com a data e a resposta de agora, em todos os documentos que mudaram. Sem ela, nada muda e a linha antiga fica.
+
+**Questão nova decidida pelo Advisor** (no `eng.plan` ou no `eng.work`): com autonomia `alta`, a linha antiga dá lugar à terceira forma, sem pergunta; com `média` ou `baixa`, valem os três passos acima.
+
+**Limite:** quem edita o documento à mão não passa por aqui, e a linha antiga fica. Se você notar a edição, avise e peça a aprovação.
 
 ## Exceções
 

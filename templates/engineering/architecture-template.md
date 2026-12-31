@@ -9,13 +9,14 @@
 > **Branch base:** {main | dev | outra — perguntada no eng.start; destino do PR no eng.pr}  
 > **Commit base:** `{sha}` (no modo workspace, `{repo}@{sha}` por repositório: as linhas citadas nos links são deste commit)  
 > **Status:** 🔄 Em Revisão | ✅ Aprovado | ❌ Rejeitado  
+> **Aprovado em:** — (aguardando aprovação)  
 > **Advisor:** {modelo escolhido no início do eng.start} | não utilizado  
 > **Questões em aberto:** tratar no architecture.md (como hoje) | uma a uma, assim que surgirem (só sem Advisor)  
 > **Ajustes antes da aprovação:** {0} (o `eng.start` soma 1 a cada "Ajustar o documento"; o `eng.pre-pr` copia o número para o PR Brief)
 
 > ⚠️ **Atenção:** {o que exige atenção e por quê}
 
-> **Como usar o alerta:** use o formato acima só para o que o leitor não pode deixar passar: risco, bloqueio, divergência, dado sensível ou ação irreversível. Texto comum continua sem ícone, para o alerta não perder a força. Os alertas-modelo das seções 5, 6.1, 6.5.2 e 6.5.3 mostram o uso. Ao preencher, use o alerta acima só se houver algo a alertar no documento inteiro (senão, apague-o) e apague os alertas-modelo que não se aplicam e esta nota.
+> **Como usar o alerta:** use o formato acima só para o que o leitor não pode deixar passar: risco, bloqueio, divergência, dado sensível ou ação irreversível. Texto comum continua sem ícone, para o alerta não perder a força. Os alertas-modelo das seções 5, 6.1, 6.5.2 e 6.5.3 mostram o uso. Ao preencher, use o alerta acima só se houver algo a alertar no documento inteiro (senão, apague-o) e apague os alertas-modelo que não se aplicam e esta nota. A linha "Aprovado em:" fica como está até a pessoa aprovar: `rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada".
 
 ---
 
