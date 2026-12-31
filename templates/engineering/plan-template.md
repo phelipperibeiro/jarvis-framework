@@ -8,6 +8,8 @@
 >
 > **Critérios:** cada tarefa cita os `CA-NN` da seção 1.4 do `architecture.md` que ela atende, ou diz que é preparação. `architecture.md` sem `CA-NN`: tire o campo de todas as tarefas.
 >
+> **Prova:** uma linha por prova, com o critério na frente: `run {nome} | {nome do teste}`, um comando sozinho (vale o código de saída) ou `manual: {o que a pessoa confere}`. Regra completa: `rules-on-demand/engineering/eng.plan-rules.md`, "Prova da tarefa".
+>
 > **Comandos de `{repo}`** (rodar em `{pasta}`):
 > - Run {nome}: `{comando}` (`{arquivo de origem}`)
 > - Run {outro nome}: `{comando}` (`{arquivo de origem}`)
@@ -68,8 +70,9 @@
 2. {Passo 2}
 3. {Passo 3}
 
-**Como verificar:**
-- {Critério de conclusão / teste}
+**Prova:**
+- {CA-01}: `run {nome} | {nome do teste}`
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 1.2 {Nome da Tarefa} [Não Iniciada ⏳]
 
@@ -85,33 +88,31 @@
 1. {Passo 1}
 2. {Passo 2}
 
-**Como verificar:**
-- {Critério de conclusão / teste}
+**Prova:**
+- {CA-01}: `run {nome} | {nome do teste}`
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 1.T Testes da Fase 1 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (confere a fase)
 
-> 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
+> 🧪 **Obrigatório**: Toda fase termina com as provas das tarefas dela verdes. O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas.
 
 **O que testar:**
-- {Funcionalidade implementada em 1.1}
-- {Funcionalidade implementada em 1.2}
+- {Comportamento que só aparece com 1.1 e as outras tarefas da fase juntas} | nenhum teste entre tarefas
 
 **Tipos de teste:**
-- [ ] Unitário: {funções/métodos a testar}
 - [ ] Integração: {endpoints/serviços a testar} (se aplicável)
 - [ ] E2E: {fluxo a testar} (se aplicável)
 
 **Onde criar:**
 - `{caminho/dos/testes}`
 
-**O que cobrir:** {linhas da tabela "Camadas e testes" que esta fase toca; hotfix: o teste que reproduz o bug}
+**O que cobrir:** {linhas da tabela "Camadas e testes" que cruzam as tarefas desta fase; hotfix: o teste que reproduz o bug, se não ficou numa tarefa}
 
-**Como verificar:**
-- Executar `Run {nome}` do cabeçalho: todos os testes passando
-- Cada linha citada em "O que cobrir" tem ao menos um teste
-- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
+**Prova:**
+- {CA-NN}: `run {nome} | {nome do teste}`
+- `{comando do Run {nome} do cabeçalho}` _(Sem teste entre tarefas, só esta linha, uma por `Run` que a fase usa. Com `Run: nenhum`, troque as duas por `manual:` com o roteiro de conferência manual e o resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 1:
 
@@ -141,8 +142,9 @@
 1. {Passo 1}
 2. {Passo 2}
 
-**Como verificar:**
-- {Critério de conclusão / teste}
+**Prova:**
+- {CA-01}: `run {nome} | {nome do teste}`
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 2.2 {Nome da Tarefa} [Não Iniciada ⏳]
 
@@ -158,33 +160,31 @@
 1. {Passo 1}
 2. {Passo 2}
 
-**Como verificar:**
-- {Critério de conclusão / teste}
+**Prova:**
+- {CA-01}: `run {nome} | {nome do teste}`
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 2.T Testes da Fase 2 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (confere a fase)
 
-> 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
+> 🧪 **Obrigatório**: Toda fase termina com as provas das tarefas dela verdes. O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas.
 
 **O que testar:**
-- {Funcionalidade implementada em 2.1}
-- {Funcionalidade implementada em 2.2}
+- {Comportamento que só aparece com 2.1 e as outras tarefas da fase juntas} | nenhum teste entre tarefas
 
 **Tipos de teste:**
-- [ ] Unitário: {funções/métodos a testar}
 - [ ] Integração: {endpoints/serviços a testar} (se aplicável)
 - [ ] E2E: {fluxo a testar} (se aplicável)
 
 **Onde criar:**
 - `{caminho/dos/testes}`
 
-**O que cobrir:** {linhas da tabela "Camadas e testes" que esta fase toca; hotfix: o teste que reproduz o bug}
+**O que cobrir:** {linhas da tabela "Camadas e testes" que cruzam as tarefas desta fase; hotfix: o teste que reproduz o bug, se não ficou numa tarefa}
 
-**Como verificar:**
-- Executar `Run {nome}` do cabeçalho: todos os testes passando
-- Cada linha citada em "O que cobrir" tem ao menos um teste
-- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
+**Prova:**
+- {CA-NN}: `run {nome} | {nome do teste}`
+- `{comando do Run {nome} do cabeçalho}` _(Sem teste entre tarefas, só esta linha, uma por `Run` que a fase usa. Com `Run: nenhum`, troque as duas por `manual:` com o roteiro de conferência manual e o resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 2:
 
@@ -214,32 +214,31 @@
 1. {Passo 1}
 2. {Passo 2}
 
-**Como verificar:**
-- {Critério de conclusão / teste}
+**Prova:**
+- {CA-01}: `run {nome} | {nome do teste}`
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 3.T Testes da Fase 3 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (confere a fase)
 
-> 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
+> 🧪 **Obrigatório**: Toda fase termina com as provas das tarefas dela verdes. O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas.
 
 **O que testar:**
-- {Funcionalidade implementada em 3.1}
+- {Comportamento que só aparece com 3.1 e as outras tarefas da fase juntas} | nenhum teste entre tarefas
 
 **Tipos de teste:**
-- [ ] Unitário: {funções/métodos a testar}
 - [ ] Integração: {endpoints/serviços a testar} (se aplicável)
 - [ ] E2E: {fluxo a testar} (se aplicável)
 
 **Onde criar:**
 - `{caminho/dos/testes}`
 
-**O que cobrir:** {linhas da tabela "Camadas e testes" que esta fase toca; hotfix: o teste que reproduz o bug}
+**O que cobrir:** {linhas da tabela "Camadas e testes" que cruzam as tarefas desta fase; hotfix: o teste que reproduz o bug, se não ficou numa tarefa}
 
-**Como verificar:**
-- Executar `Run {nome}` do cabeçalho: todos os testes passando
-- Cada linha citada em "O que cobrir" tem ao menos um teste
-- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
+**Prova:**
+- {CA-NN}: `run {nome} | {nome do teste}`
+- `{comando do Run {nome} do cabeçalho}` _(Sem teste entre tarefas, só esta linha, uma por `Run` que a fase usa. Com `Run: nenhum`, troque as duas por `manual:` com o roteiro de conferência manual e o resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 3:
 
@@ -298,7 +297,7 @@ FASE 1
 ## Checklist Final
 
 - [ ] Todas as fases completadas ✅
-- [ ] Todos os testes passando
+- [ ] Todas as provas verdes, e as manuais conferidas
 - [ ] Código revisado
 - [ ] Documentação atualizada
 - [ ] Pronto para PR

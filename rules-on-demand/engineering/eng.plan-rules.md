@@ -71,7 +71,7 @@ O plano deve ser dividido em **fases incrementais**, onde cada fase:
 Cada fase contém tarefas que:
 
 - São específicas e acionáveis
-- Possuem critério de conclusão claro
+- Têm uma prova de que estão prontas ("Prova da tarefa", abaixo)
 - Indicam dependências (sequencial ou paralelo)
 - Incluem detalhes de implementação
 
@@ -92,7 +92,7 @@ Cada fase contém tarefas que:
 
 1. **Apenas UMA fase** pode estar `Em Progresso ⏰` por vez
 2. **Apenas UMA tarefa** pode estar `Em Progresso ⏰` dentro de uma fase
-3. Marcar como `Completada ✅` somente após verificação
+3. Marcar como `Completada ✅` somente com a prova verde (a `manual:`, como no `eng.work`)
 4. Usar `Bloqueada 🚫` quando houver dependência externa
 
 ---
@@ -160,8 +160,35 @@ Para cada tarefa, incluir:
 - **O que fazer**: Descrição clara da ação
 - **Onde fazer**: Arquivo(s) envolvido(s)
 - **Como fazer**: Abordagem técnica
-- **Como testar**: Verificação de conclusão
-- **Critérios**: ao menos um `CA-NN` da seção 1.4 do `architecture.md`, ou `nenhum (preparação: {o que prepara})`; na `X.T`, os que os testes dela cobrem. `architecture.md` sem `CA-NN`: sem o campo, com o aviso da Fase 1 do workflow
+- **Prova**: o que mostra que a tarefa está pronta, critério por critério ("Prova da tarefa", abaixo)
+- **Critérios**: ao menos um `CA-NN` da seção 1.4 do `architecture.md`, ou `nenhum (preparação: {o que prepara})`; na `X.T`, os que os testes dela cobrem, ou `nenhum (confere a fase)` quando não há teste entre tarefas. `architecture.md` sem `CA-NN`: sem o campo, com o aviso da Fase 1 do workflow
+
+### Prova da tarefa
+
+Fonte única do campo `Prova:` do `plan.md`; os outros arquivos apontam para cá. Toda tarefa tem ao menos uma prova, inclusive a `X.T`.
+
+**Formato.** Uma prova por linha, com o critério que ela prova na frente:
+
+```markdown
+**Prova:**
+- CA-01: `run unit | cobrança > falha suspende a conta`
+- CA-02, CA-03: `npm run build`
+- CA-04: manual: abrir a fatura e conferir o total
+```
+
+| Formato | Quando usar | Passa quando |
+| ------- | ----------- | ------------ |
+| `run {nome} \| {teste}` | Há um teste automatizado; `{nome}` é um `Run` do cabeçalho (com mais de um repositório, `{repo}: {nome}`) | O `Run` termina com código 0 e o nome do teste está na saída, sem marca de pulado |
+| `{comando}` | Documentação, configuração, build: um comando confere | O comando termina com código 0; se ele roda testes, ao menos um rodou |
+| `manual: {o que a pessoa confere}` | Não há teste nem comando que sirva | A pessoa confere |
+
+- **`{teste}` é só o nome do teste**, como a ferramenta o imprime, sem símbolo (`✓`, `ok 12 -`), sem duração e sem cor: essas partes mudam a cada execução. O nome é único no projeto. No plano ele é previsto; o `eng.work` o troca pelo nome copiado da saída.
+- **Todo critério tem prova.** Cada `CA-NN` não riscado da seção 1.4 aparece em ao menos uma prova do plano, e cada critério citado numa tarefa tem ao menos uma prova nela. Critério que passa por várias tarefas: cada uma prova a parte dela, com o mesmo prefixo.
+- **Sem prefixo:** tarefa de preparação e `X.T` sem teste entre tarefas (`Critérios: nenhum`), e plano de `architecture.md` sem `CA-NN`.
+- **Projeto com `Run: nenhum`:** a prova é `manual:` ou um comando que não é teste (build, `grep`).
+- **`manual:` não é atalho.** Se um teste do projeto consegue conferir, a prova é o teste.
+- **Teste que depende de uma tarefa seguinte:** junte as duas tarefas, em vez de adiar o teste. Se a fase passar de 1 hora, divida a fase.
+- **`X.T`:** existe em toda fase e guarda só os testes que cruzam tarefas. Sem nenhum, a prova dela é o comando de cada `Run` que a fase usa (com `Run: nenhum`, `manual:`).
 
 ### Fase 5: Validação
 
@@ -240,7 +267,7 @@ Cada fase pode ter uma seção `### Comentários:` para:
 
 4. **Sem critério de conclusão**
    - ❌ "Melhorar código"
-   - ✅ "Refatorar `UserService` para usar injeção de dependência - verificar com teste unitário"
+   - ✅ "Refatorar `UserService` para usar injeção de dependência", com a prova `run unit | UserService > recebe o repositório pelo construtor`
 
 ---
 
@@ -253,7 +280,11 @@ Antes de considerar o plano completo:
 - [ ] Plano dividido em fases de ~1 hora
 - [ ] Cada fase tem tarefas específicas
 - [ ] Tarefas indicam o que, onde e como
-- [ ] Toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`)
+- [ ] Toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação ou, na `X.T`, que confere a fase (não vale para `architecture.md` sem `CA-NN`)
+- [ ] Toda tarefa, inclusive a `X.T`, tem `Prova:` em um dos três formatos, e `manual:` só onde não há teste nem comando que sirva
+- [ ] Todo `CA-NN` não riscado aparece em ao menos uma prova (não vale para `architecture.md` sem `CA-NN`)
+- [ ] Todo `run {nome}` das provas tem o `Run {nome}` no cabeçalho, e o comando dele alcança o arquivo onde o teste vai ficar (pasta e padrão de nome)
+- [ ] Nenhum teste espera uma tarefa seguinte (se esperava, as duas viraram uma)
 - [ ] Todo comando do cabeçalho (`Run`, `Build`) tem origem, e o arquivo citado o contém; um bloco por repositório tocado
 - [ ] Tabela "Camadas e testes" preenchida, sem percentual de cobertura (não vale para hotfix)
 - [ ] Dependências estão claras (sequencial/paralelo)

@@ -14,8 +14,8 @@ Cada fase:
 
 - leva no máximo cerca de 1 hora
 - entrega algo testável sozinho e não quebra o sistema
-- tem tarefas específicas, com **o que**, **onde**, **como** e **como verificar**, e os **critérios** de aceite que cada uma atende
-- inclui uma tarefa de testes (`X.T`), baseada na estratégia do `architecture.md`
+- tem tarefas específicas, com **o que**, **onde**, **como**, os **critérios** de aceite que cada uma atende e a **prova** de que ela está pronta
+- termina com uma tarefa `X.T`, que confirma as provas da fase e guarda só os testes que cruzam tarefas
 
 ## Quando usar
 
@@ -34,8 +34,8 @@ Cada fase:
 3. Levanta os comandos do projeto e o padrão de testes de cada repositório que o plano toca (veja "Comandos e testes no plano")
 4. Calibra o plano pelo contexto (veja abaixo)
 5. Divide o trabalho em fases incrementais, ordenadas por dependência
-6. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo
-7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem testes, toda tarefa tem o que, onde, como e como verificar, e cita um critério ou diz que é preparação, todo comando tem origem) e corrige antes de mostrar
+6. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo. Cada tarefa leva a sua prova (veja "Prova de cada tarefa"), e um teste que dependeria da tarefa seguinte junta as duas
+7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem a tarefa `X.T`, toda tarefa tem o que, onde, como e prova, e cita um critério ou diz que é preparação, todo critério tem ao menos uma prova, todo comando tem origem) e corrige antes de mostrar
 8. Apresenta o plano, discute ajustes e confirma com você antes de seguir
 
 Todos os status começam como não iniciados (⏳). Ao longo do `eng.work` eles passam a em progresso (⏰), completada (✅) ou bloqueada (🚫), sempre com **uma só fase em progresso por vez**.
@@ -64,6 +64,25 @@ Depois do resumo vem a tabela do que cada camada precisa provar, sem percentual 
 
 O tipo, a pasta e o estilo vêm de 5 a 10 testes que já existem; o que cobrir vem dos critérios de aceite. Em `hotfix`, o plano leva só os comandos, sem a tabela.
 
+### Prova de cada tarefa
+
+O campo `Prova:` diz o que mostra que a tarefa está pronta, critério por critério:
+
+```markdown
+**Prova:**
+- CA-01: `run unit | desconto > aplica 10% no total`
+- CA-03: `run e2e | cupom inválido responde 422`
+- CA-04: manual: abrir o carrinho e conferir o selo de desconto
+```
+
+| Formato | O que prova |
+|---|---|
+| `run {nome} \| {teste}` | O comando `Run {nome}` do cabeçalho termina sem erro e o nome do teste aparece na saída |
+| `{comando}` | O comando termina sem erro (bom para documentação, configuração e build) |
+| `manual: {o que conferir}` | Uma pessoa confere; só quando não há teste nem comando que sirva |
+
+No plano, o nome do teste é previsto. O [`eng.work`](./eng.work.md) escreve o teste junto do código, troca o nome pelo real e só completa a tarefa com a prova verde.
+
 ### Calibração do plano
 
 | Tipo de trabalho | Ajuste |
@@ -80,6 +99,7 @@ Por `MAX_AI_EXECUTION_PERCENTAGE`: de 80% para cima, plano completo validado no 
 
 - **Comando que não está em nenhum arquivo:** qual é o comando, com o comum da linguagem já sugerido (por exemplo, `go test ./...`).
 - **Projeto sem nenhum teste:** quais tipos de teste e comandos usar, ou **Seguir sem testes automatizados (conferência manual)**.
+- **Ferramenta de teste que não mostra o nome dos testes que passam** (como `pytest` sem `-v`): se o plano pode usar a variante que mostra. Ela entra só no plano; o projeto não muda.
 - **No fim:** "O que fazer com o plano?" → **Aprovar e implementar agora**, **Aprovar e seguir manualmente (como hoje)** ou **Ajustar o plano**. As duas aprovações já valem como a sua aprovação do plano.
 
 ## Regras que importam
