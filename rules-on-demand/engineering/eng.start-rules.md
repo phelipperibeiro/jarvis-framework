@@ -134,6 +134,7 @@ O documento DEVE conter:
 - [ ] **Contexto** - Por que isso está sendo feito
 - [ ] **Objetivo** - O que será alcançado
 - [ ] **Escopo** - O que está incluído/excluído
+- [ ] **Critérios de aceite** - Numerados (`CA-NN`), com resultado conferível
 - [ ] **Estado Atual** - Como funciona hoje
 - [ ] **Estado Proposto** - Como funcionará
 - [ ] **Componentes Impactados** - Lista de arquivos
@@ -152,6 +153,35 @@ O documento DEVE conter:
 | **Rastreabilidade**         | Toda citação com lugar exato (requisito, documento, código, card, PR) é um link, no formato de `rules-on-demand/doc-links-rules.md`; vale para cada citação, não só na seção 9 |
 | **Decisões Justificadas**   | Cada decisão tem "por quê"                     |
 | **Riscos Mapeados**         | Riscos têm mitigações definidas                |
+
+### Critérios de aceite
+
+Fonte única da regra dos critérios da seção 1.4 do `architecture.md`; os outros comandos apontam para cá.
+
+**Formato.** Um critério por linha, com número `CA-01`, `CA-02`… e um destes quatro formatos:
+
+| Quando usar | Formato |
+| ----------- | ------- |
+| Algo acontece | `QUANDO {gatilho}, ENTÃO o sistema DEVE {resultado}` |
+| Algo dá errado | `SE {problema}, ENTÃO o sistema DEVE {resultado}` |
+| Vale durante um estado | `ENQUANTO {estado}, o sistema DEVE {resultado}` |
+| Vale sempre | `O sistema DEVE {regra que vale sempre}` |
+
+"O sistema" pode ser trocado pelo nome da parte que responde (ex.: "a API DEVE"). Só a seção 1.4 recebe `CA-NN`.
+
+**Valor concreto obrigatório.** O resultado traz o que se confere: código, mensagem, limite, campo ou estado. Palavra vaga é proibida ("rapidamente", "corretamente", "adequadamente" e outras do tipo): se duas pessoas podem discordar de que o critério passou, ele está vago.
+
+**Casos especiais:**
+
+- **Refatoração sem mudança de comportamento:** o critério é a regra que não pode mudar ("O sistema DEVE continuar respondendo…").
+- **Valor que ninguém informou:** vira questão em aberto na seção 8. Nunca invente o número.
+- **Requisito do FRD por trás do critério:** a linha termina com o link do `RQT-n` (`doc-links-rules.md`, regra 3).
+
+**Mudança de critério.** Antes da aprovação, edite à vontade. Depois da aprovação, em qualquer comando (`eng.start`, `eng.plan` ou `eng.work`) e só com o ok do usuário:
+
+1. O critério novo recebe o próximo número livre; número nunca é reaproveitado.
+2. O antigo fica no lugar, riscado: `- ~~**CA-02** — {texto antigo}~~ → substituído por CA-09 em {data}: {motivo}`.
+3. No `plan.md`, se já existir, as tarefas que citavam o antigo passam a citar o novo.
 
 ---
 
@@ -239,6 +269,7 @@ Antes de considerar o `start` completo:
 - [ ] Arquivo `architecture.md` criado e completo
 - [ ] Template seguido corretamente
 - [ ] Todas as seções obrigatórias preenchidas
+- [ ] Critérios de aceite numerados (`CA-NN`), em um dos quatro formatos, com valor concreto e sem palavra vaga
 - [ ] Decisões têm justificativas
 - [ ] Riscos têm mitigações
 - [ ] Componentes impactados listados com caminhos reais

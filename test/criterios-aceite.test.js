@@ -1,0 +1,89 @@
+// Guarda os critérios de aceite numerados (CA-NN) do architecture.md até o commit (#294): formato e valor
+// concreto no eng.start, campo "Critérios:" no plan.md e linha "Critérios:" no commit do eng.work.
+// Rode com: npm run test:filtro
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+
+const DE_PROPOSITO =
+  "Os critérios numerados são guardados de propósito (#294): ao mudar o texto, atualize template, regra, workflow, guia e este teste juntos.";
+
+const REGRA = "rules-on-demand/engineering/eng.start-rules.md";
+const ARCHITECTURE = "templates/engineering/architecture-template.md";
+const START = "workflows/engineering/eng.start.md";
+const GUIA_START = "docs/engenharia/eng.start.md";
+
+// Trecho de um título até o próximo título do mesmo nível ou acima. Dentro de um bloco de código, "# …" é comentário.
+function secao(arquivo, titulo) {
+  const linhas = read(arquivo).split("\n");
+  let codigo = false;
+  const niveis = linhas.map((l) => {
+    if (/^\s*```/.test(l)) codigo = !codigo;
+    return codigo ? 0 : (l.match(/^(#+) /)?.[1].length ?? 0);
+  });
+  const inicio = linhas.findIndex((l, i) => niveis[i] && l.replace(/^#+ /, "").startsWith(titulo));
+  assert.notEqual(inicio, -1, `${arquivo} sem a seção "${titulo}". ${DE_PROPOSITO}`);
+  const fim = niveis.findIndex((n, i) => i > inicio && n && n <= niveis[inicio]);
+  return linhas.slice(inicio, fim === -1 ? undefined : fim).join("\n");
+}
+
+function exige(onde, texto, frases) {
+  for (const frase of frases) assert.match(texto, frase, `${onde} sem ${frase}. ${DE_PROPOSITO}`);
+}
+
+const FORMATOS = [
+  /QUANDO \{gatilho\}, ENTÃO o sistema DEVE \{resultado/,
+  /SE \{problema\}, ENTÃO o sistema DEVE \{resultado/,
+  /ENQUANTO \{estado\}, o sistema DEVE \{resultado/,
+  /O sistema DEVE \{regra que vale sempre\}/,
+];
+
+test("architecture-template: a 1.4 traz os quatro formatos, numerados em sequência", () => {
+  const texto = secao(ARCHITECTURE, "1.4 Critérios de aceite");
+  exige(ARCHITECTURE, texto, [...FORMATOS, /RQT-n/, /eng\.start-rules\.md/]);
+  const numeros = [...texto.matchAll(/^- \[ \] \*\*CA-(\d{2})\*\* — /gm)].map((m) => m[1]);
+  assert.deepEqual(numeros, ["01", "02", "03", "04"], `${ARCHITECTURE}: numeração da 1.4. ${DE_PROPOSITO}`);
+  assert.doesNotMatch(read(ARCHITECTURE), /Critérios de Sucesso/);
+});
+
+test("eng.start-rules: formatos, valor concreto, palavras vagas e casos especiais", () => {
+  exige(REGRA, secao(REGRA, "Critérios de aceite"), [
+    ...FORMATOS,
+    /Valor concreto obrigatório.*código, mensagem, limite, campo/,
+    /"rapidamente", "corretamente", "adequadamente"/,
+    /O sistema DEVE continuar respondendo/,
+    /questão em aberto na seção 8\. Nunca invente o número/,
+    /link do `RQT-n`/,
+  ]);
+  exige(REGRA, secao(REGRA, "Checklist de Conclusão"), [/Critérios de aceite numerados \(`CA-NN`\)/]);
+});
+
+test("eng.start-rules: critério mudado depois da aprovação ganha número novo e o antigo fica riscado", () => {
+  exige(REGRA, secao(REGRA, "Critérios de aceite"), [
+    /só com o ok do usuário/,
+    /próximo número livre; número nunca é reaproveitado/,
+    /~~\*\*CA-02\*\* — \{texto antigo\}~~ → substituído por CA-09 em \{data\}: \{motivo\}/,
+    /as tarefas que citavam o antigo passam a citar o novo/,
+  ]);
+});
+
+test("eng.start: a 4.2 cita o RQT-n e o passe crítico (4.4) confere os critérios", () => {
+  exige(`${START} (4.2)`, secao(START, "4.2 Preenchimento"), [/Critérios de aceite \(seção 1\.4\)/, /`CA-NN`/, /link do `RQT-n`/]);
+  exige(`${START} (4.4)`, secao(START, "4.4 Passe Crítico"), [
+    /Confira cada critério da seção 1\.4/,
+    /palavra vaga/,
+    /não invente: abra uma questão na seção 8/,
+  ]);
+});
+
+test("guia do eng.start: exemplos vagos ao lado dos que dão para conferir", () => {
+  const texto = secao(GUIA_START, "Critérios de aceite");
+  exige(GUIA_START, texto, [/❌ Vago \| ✅ Dá para conferir/]);
+  const exemplos = [...texto.matchAll(/^\| [^|]+ \| \*\*CA-\d{2}\*\* — [^|]+ \|$/gm)];
+  assert.ok(exemplos.length >= 4, `${GUIA_START}: um exemplo por formato. ${DE_PROPOSITO}`);
+});

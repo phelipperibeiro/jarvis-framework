@@ -41,11 +41,14 @@
 - {item explicitamente fora do escopo}
 - {item explicitamente fora do escopo}
 
-### 1.4 Critérios de Sucesso
+### 1.4 Critérios de aceite
 
-- [ ] {Critério mensurável 1}
-- [ ] {Critério mensurável 2}
-- [ ] {Critério mensurável 3}
+> Um por linha, numerado, em um dos quatro formatos abaixo (use só os que servirem), com valor concreto (código, mensagem, limite, campo) e sem palavra vaga. Regra completa: `rules-on-demand/engineering/eng.start-rules.md`, "Critérios de aceite". Só esta seção recebe `CA-NN` (a 6.5.5 não). O link do `RQT-n` entra só quando há FRD. Apague esta nota ao preencher.
+
+- [ ] **CA-01** — QUANDO {gatilho}, ENTÃO o sistema DEVE {resultado com valor concreto} ([{RQT-n}]({RAIZ}$PROD_DOCS/{prd}/{frd}.md#{âncora-do-título}))
+- [ ] **CA-02** — SE {problema}, ENTÃO o sistema DEVE {resultado com valor concreto}
+- [ ] **CA-03** — ENQUANTO {estado}, o sistema DEVE {resultado com valor concreto}
+- [ ] **CA-04** — O sistema DEVE {regra que vale sempre}
 
 ---
 
