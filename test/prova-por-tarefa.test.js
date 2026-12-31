@@ -84,3 +84,47 @@ test("o template usa o formato de prova da eng.plan-rules", () => {
     /\*\*Prova:\*\* .*`run \{nome\} \| \{nome do teste\}`.*comando sozinho \(vale o código de saída\).*`manual: \{o que a pessoa confere\}`.*eng\.plan-rules\.md`, "Prova da tarefa"/,
   ]);
 });
+
+const PLAN = "workflows/engineering/eng.plan.md";
+const GUIA_PLAN = "docs/engenharia/eng.plan.md";
+const detalhe = () => secao(PLAN, "Fase 3: Criação do Plano");
+const passeCritico = () => secao(PLAN, "Fase 4: Validação");
+const checklistDoPlano = () => secao(REGRA_PLAN, "Checklist de Conclusão");
+
+test("eng.plan: toda tarefa sai com Prova", () => {
+  exige(`${PLAN} (Fase 3)`, detalhe(), [/- \*\*Prova\*\*: ao menos uma por critério citado.*"Prova da tarefa" de `eng\.plan-rules\.md`.*nada é executado aqui/]);
+  exige(`${PLAN} (Fase 4)`, passeCritico(), [/toda tarefa tem o que, onde, como e prova;/]);
+  exige(REGRA_PLAN, checklistDoPlano(), [/Toda tarefa, inclusive a `X\.T`, tem `Prova:`.*`manual:` só onde não há teste nem comando que sirva/]);
+  for (const f of [PLAN, REGRA_PLAN]) assert.doesNotMatch(read(f), /[Cc]omo (verificar|testar)/, `${f} ainda pede o campo antigo. ${DE_PROPOSITO}`);
+});
+
+test("eng.plan: o passe crítico confere que o Run citado existe", () => {
+  exige(`${PLAN} (Fase 4)`, passeCritico(), [/todo `run \{nome\}` tem o `Run \{nome\}` no cabeçalho/]);
+  exige(REGRA_PLAN, checklistDoPlano(), [/Todo `run \{nome\}` das provas tem o `Run \{nome\}` no cabeçalho/]);
+});
+
+test("eng.plan: todo critério tem ao menos uma prova", () => {
+  exige(`${PLAN} (Fase 4)`, passeCritico(), [/todo `CA-NN` não riscado aparece em ao menos uma prova/]);
+  exige(REGRA_PLAN, checklistDoPlano(), [/Todo `CA-NN` não riscado aparece em ao menos uma prova \(não vale para `architecture\.md` sem `CA-NN`\)/]);
+});
+
+test("eng.plan: teste que depende da tarefa seguinte junta as duas", () => {
+  exige(`${PLAN} (Fase 3)`, detalhe(), [/Se ele depende da tarefa seguinte, junte as duas, em vez de adiar o teste/, /guarda só os testes que cruzam tarefas/]);
+  exige(`${REGRA_PLAN} (Prova da tarefa)`, provaDaTarefa(), [/junte as duas tarefas, em vez de adiar o teste/]);
+});
+
+test("eng.plan: ferramenta que não imprime nomes pergunta pela variante detalhada", () => {
+  exige(`${PLAN} (Fase 2)`, secao(PLAN, "Fase 2: Pesquisa no Codebase"), [
+    /Ferramenta que não imprime o nome dos testes que passam.*Pergunte uma vez.*Com o Sim, .*`informado pelo usuário`; nenhum arquivo do projeto muda\. Com o Não, a prova é um comando que roda só aquele teste/,
+  ]);
+});
+
+test("guia do eng.plan explica a prova", () => {
+  exige(GUIA_PLAN, secao(GUIA_PLAN, "Prova de cada tarefa"), [/\*\*Prova:\*\*\n- CA-01: `run unit \| /, /só completa a tarefa com a prova verde/]);
+  exige(GUIA_PLAN, secao(GUIA_PLAN, "Perguntas que ele faz"), [/não mostra o nome dos testes que passam/]);
+});
+
+test("eng.plan, regra e guia citam os mesmos formatos de prova", () => {
+  const formatos = [/`run \{nome\} \\?\| \{teste\}`/, /`manual:/, /comando/];
+  for (const [onde, texto] of [[PLAN, detalhe()], [REGRA_PLAN, provaDaTarefa()], [GUIA_PLAN, secao(GUIA_PLAN, "Prova de cada tarefa")]]) exige(onde, texto, formatos);
+});

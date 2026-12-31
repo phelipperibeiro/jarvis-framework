@@ -153,6 +153,7 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
    - **Comandos:** parta do bloco "Comandos do projeto" do `context.md` e confira cada comando no arquivo de origem. Sem o bloco (ou com `ENABLE_CDD=false`), ou para o que faltar nele, siga `$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto", sem rodar o resto do skill. O que não está em nenhum arquivo é perguntado, nunca inventado.
    - **Padrão:** leia de 5 a 10 testes existentes, de camadas diferentes, e anote o tipo de teste de cada camada, a pasta e o estilo. Eles são o piso de estilo, não o teto: o que cobrir vem dos critérios de aceite e da seção 6.5.1 do `architecture.md`, mesmo que os testes atuais sejam fracos.
    - **Projeto sem nenhum teste:** pergunte com `AskUserQuestion` quais tipos e comandos usar, com as ferramentas comuns da linguagem como opções e, por último, **Seguir sem testes automatizados (conferência manual)**. Com essa, grave `Run: nenhum (conferência manual)`; a tabela diz o que conferir à mão.
+   - **Ferramenta que não imprime o nome dos testes que passam** (ex.: `pytest` sem `-v`, `jest` com mais de um arquivo): a prova `run` precisa desse nome. Pergunte uma vez, com `AskUserQuestion`, se o plano pode usar a variante que o mostra, com o comando já escrito (ex.: `pytest -v`, `npx jest --verbose`). Com o Sim, ela é o `Run` do cabeçalho, com a origem `informado pelo usuário`; nenhum arquivo do projeto muda. Com o Não, a prova é um comando que roda só aquele teste. Sem saber como a ferramenta se comporta, siga: o `eng.work` pergunta na primeira execução.
    - **Hotfix** (`tipo: hotfix` no `context.md` ou branch `hotfix/`): só os comandos; não leia os testes de exemplo nem monte a tabela.
 
    Grave os comandos no cabeçalho do `plan.md` e o padrão na tabela "Camadas e testes". Nada é executado aqui: quem roda é o `eng.work`.
@@ -172,23 +173,25 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
    - **O que fazer**: Descrição clara
    - **Onde fazer**: Arquivo(s) envolvido(s)
    - **Como fazer**: Abordagem técnica
-   - **Como verificar**: Critério de conclusão
+   - **Prova**: ao menos uma por critério citado, em um dos três formatos da seção "Prova da tarefa" de `eng.plan-rules.md` (`run {nome} | {teste}`, um comando ou `manual:`). O nome do teste é previsto: nada é executado aqui
    - **Critérios**: os `CA-NN` do `architecture.md` que a tarefa atende, ou `nenhum (preparação: {o que prepara})`; na `X.T`, os que os testes dela cobrem
 
-3. **Incluir tarefa de testes em CADA fase** (obrigatório):
+3. **Juntar o teste ao código:** o teste que prova a tarefa é escrito nela. Se ele depende da tarefa seguinte, junte as duas, em vez de adiar o teste; se a fase passar de 1 hora, divida a fase.
+
+4. **Incluir tarefa de testes em CADA fase** (obrigatório):
    - Cada fase DEVE ter uma tarefa `X.T Testes da Fase X`
    - Basear nos requisitos definidos em `architecture.md` seção 6.5
-   - Especificar tipos de teste: unitário, integração, e2e
+   - Ela guarda só os testes que cruzam tarefas (integração, e2e); sem nenhum, a prova dela é o comando de cada `Run` que a fase usa
    - Apontar as linhas da tabela "Camadas e testes" que a fase cobre e o `Run` do cabeçalho que as executa (hotfix: só o `Run`)
-   - Listar o que será testado (funcionalidades da fase)
+   - Listar o que será testado (comportamentos que só aparecem com as tarefas juntas)
 
-4. **Usar** o template em `$IDE/templates/engineering/plan-template.md`
+5. **Usar** o template em `$IDE/templates/engineering/plan-template.md`
 
 **Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.plan`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário.
 
 ### Fase 4: Validação
 
-0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e como verificar; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`); todo comando do cabeçalho tem origem, e a origem o contém; a tabela "Camadas e testes" está preenchida, salvo em hotfix; dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
+0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e prova; todo `CA-NN` não riscado aparece em ao menos uma prova; todo `run {nome}` tem o `Run {nome}` no cabeçalho; nenhum teste espera uma tarefa seguinte; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`); todo comando do cabeçalho tem origem, e a origem o contém; a tabela "Camadas e testes" está preenchida, salvo em hotfix; dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
 1. **Apresentar** o plano ao humano, com o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`: `context.md`, `architecture.md` e o `plan.md` novo)
 2. **Discutir** ajustes necessários
 3. **Atualizar** `architecture.md` se houver mudanças arquiteturais; critério que muda segue "Mudança de critério" de `eng.start-rules.md` (número novo, o antigo riscado)
@@ -208,7 +211,7 @@ Com:
 
 - Comandos do projeto no cabeçalho e a tabela "Camadas e testes"
 - Fases numeradas e detalhadas
-- Tarefas específicas com critérios de conclusão
+- Tarefas específicas, cada uma com a sua prova
 - Dependências claras (sequencial/paralelo)
 - Status iniciais definidos (⏳)
 

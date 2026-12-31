@@ -71,7 +71,7 @@ O plano deve ser dividido em **fases incrementais**, onde cada fase:
 Cada fase contém tarefas que:
 
 - São específicas e acionáveis
-- Possuem critério de conclusão claro
+- Têm uma prova de que estão prontas ("Prova da tarefa", abaixo)
 - Indicam dependências (sequencial ou paralelo)
 - Incluem detalhes de implementação
 
@@ -92,7 +92,7 @@ Cada fase contém tarefas que:
 
 1. **Apenas UMA fase** pode estar `Em Progresso ⏰` por vez
 2. **Apenas UMA tarefa** pode estar `Em Progresso ⏰` dentro de uma fase
-3. Marcar como `Completada ✅` somente após verificação
+3. Marcar como `Completada ✅` somente com a prova verde (a `manual:`, como no `eng.work`)
 4. Usar `Bloqueada 🚫` quando houver dependência externa
 
 ---
@@ -267,7 +267,7 @@ Cada fase pode ter uma seção `### Comentários:` para:
 
 4. **Sem critério de conclusão**
    - ❌ "Melhorar código"
-   - ✅ "Refatorar `UserService` para usar injeção de dependência - verificar com teste unitário"
+   - ✅ "Refatorar `UserService` para usar injeção de dependência", com a prova `run unit | UserService > recebe o repositório pelo construtor`
 
 ---
 
@@ -281,6 +281,10 @@ Antes de considerar o plano completo:
 - [ ] Cada fase tem tarefas específicas
 - [ ] Tarefas indicam o que, onde e como
 - [ ] Toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`)
+- [ ] Toda tarefa, inclusive a `X.T`, tem `Prova:` em um dos três formatos, e `manual:` só onde não há teste nem comando que sirva
+- [ ] Todo `CA-NN` não riscado aparece em ao menos uma prova (não vale para `architecture.md` sem `CA-NN`)
+- [ ] Todo `run {nome}` das provas tem o `Run {nome}` no cabeçalho
+- [ ] Nenhum teste espera uma tarefa seguinte (se esperava, as duas viraram uma)
 - [ ] Todo comando do cabeçalho (`Run`, `Build`) tem origem, e o arquivo citado o contém; um bloco por repositório tocado
 - [ ] Tabela "Camadas e testes" preenchida, sem percentual de cobertura (não vale para hotfix)
 - [ ] Dependências estão claras (sequencial/paralelo)
