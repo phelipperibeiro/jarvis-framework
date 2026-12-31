@@ -176,6 +176,24 @@ Novo fluxo:
 
 ## 6. Considerações Técnicas
 
+### 6.0 Nove assuntos que costumam faltar
+
+> Cada linha recebe uma destas respostas: `CA-NN` (escrito na 1.4), `já coberto por {link do código}`, `não se aplica: {motivo}` ou o link da questão aberta na seção 8. Quantas linhas entram, e quando a tabela é dispensada: `rules-on-demand/engineering/eng.start-rules.md`, "Nove assuntos". O detalhe continua nas seções 6.1 a 6.5. Apague esta nota ao preencher.
+
+| Assunto | Pergunta | Resposta |
+| ------- | -------- | -------- |
+| Validação e limites | Que entrada é recusada, e qual é o limite de tamanho, faixa ou formato? | {resposta} |
+| Falha no meio | Se a operação parar no meio, o que fica gravado e como ela é retomada ou desfeita? | {resposta} |
+| Repetição do pedido | O que acontece se o mesmo pedido chegar duas vezes? | {resposta} |
+| Permissão e limite de uso | Quem pode fazer isto, e quantas vezes? | {resposta} |
+| Concorrência | O que acontece se dois pedidos mudarem o mesmo dado ao mesmo tempo? | {resposta} |
+| Ciclo de vida do dado | Quanto tempo o dado fica guardado, e quem o apaga? | {resposta} |
+| Registros e métricas | Como alguém descobre que isto falhou, sem ler o código? | {resposta} |
+| Queda de serviço externo | O que a pessoa vê se o serviço de fora não responder? | {resposta} |
+| Mudança de estado | Que passagens de um estado para outro são proibidas? | {resposta} |
+
+Fora desta tarefa: {assunto e assunto} ({motivo}); {assunto} ({motivo}). _(só quando a tabela não traz as nove linhas)_
+
 ### 6.1 Segurança
 
 - **Autenticação/Autorização:** {considerações}

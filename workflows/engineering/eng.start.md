@@ -328,6 +328,8 @@ Preencha **TODAS** as seções com as informações coletadas nas fases anterior
 
 **Critérios de aceite (seção 1.4):** escreva-os pela seção "Critérios de aceite" de `eng.start-rules.md`: número `CA-NN`, um dos quatro formatos e valor concreto. Quando o critério vem de um requisito do FRD, termine a linha com o link do `RQT-n`.
 
+**Nove assuntos (seção 6.0):** responda a tabela pela seção "Nove assuntos" de `eng.start-rules.md`, que diz quais linhas entram conforme o `rigor` do `context.md` e quando a tabela é dispensada (a exceção ao "TODAS" acima). A resposta que pede comportamento novo vira um `CA-NN` na 1.4; a que depende de decisão de produto vira questão na seção 8.
+
 **🔗 Links clicáveis:** antes de escrever, leia `$IDE/rules-on-demand/doc-links-rules.md` e siga-a. Toda citação com lugar exato (requisito, documento, código, card, PR) vira um link relativo ao `architecture.md`, que abre o ponto exato no VS Code. Vale para cada citação, e não só para a seção 9.
 
 ### 4.3 Questões em Aberto
@@ -351,7 +353,8 @@ Antes de apresentar o documento, faça um passe contra ele e registre-o na seç�
 3. Responda em uma frase: **que premissa derrubaria este documento?**
 4. Toda premissa presumida que mudaria o plano vira, agora, uma leitura (e passa a "lida") ou uma questão em aberto na seção 8. A questão que nasce aqui segue a Fase 4.3: com Advisor, vai em Prompt 2 para a mesma instância (e entra no comentário de auditoria, se ele ainda não saiu); sem Advisor, segue o modo escolhido no início. Com questão nova aberta aqui, o gate da Fase 5.2 aguarda a aprovação explícita da pessoa, mesmo com Advisor e autonomia `alta` (a sugestão do Advisor fica registrada, mas não substitui essa aprovação).
 5. Confira cada critério da seção 1.4 contra "Critérios de aceite" de `eng.start-rules.md`. O que tem palavra vaga, não tem valor concreto ou está fora dos quatro formatos é reescrito agora, com um valor que esteja no card, no código ou na resposta do usuário. Sem esse valor, não invente: abra uma questão na seção 8, que segue o item 4.
-6. Só então siga para a Fase 5. O passe vale com e sem Advisor.
+6. Confira a seção 6.0 contra "Nove assuntos" de `eng.start-rules.md`: a quantidade de linhas (ou a dispensa) segue o `rigor`, nenhuma está em branco, todo `CA-NN` citado existe na 1.4, todo "já coberto" tem o link do código e todo "não se aplica" ou "Fora desta tarefa" tem um motivo ligado à tarefa. O que falhar é corrigido agora: "já coberto" sem link pede a leitura do código e, se ele não resolve, vira `CA-NN`, "não se aplica" ou questão na seção 8, que segue o item 4.
+7. Só então siga para a Fase 5. O passe vale com e sem Advisor.
 
 ---
 
