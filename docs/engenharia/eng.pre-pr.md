@@ -46,7 +46,7 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 
 Sempre termina com o arquivo **`$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/gate-checklist.md`**:
 
-1. **Semáforo:** 🟢 pronto para PR, 🟡 pode abrir com notas, 🔴 há bloqueadores
+1. **Semáforo:** 🟢 pronto para PR, 🟡 pode abrir com notas, 🔴 há bloqueadores. Logo abaixo, a linha `Aprovado em:` guarda a data, o nome e a resposta quando você escolhe seguir para o PR; nas outras escolhas fica em "—". É só registro: o `/eng.pr` não a exige
 2. **Lacunas por área**, cada uma com: o que é (com o número do revisor que a achou, como "(item 3)"), onde (`arquivo:linha` com o trecho), por que importa, a **refutação** (o que derrubaria a lacuna), sugestão, severidade e a coluna **Decisão**, que você preenche (🔧 Corrigir ou 👍 Aceitar + motivo; ou "Só gerar o relatório" para analisar com calma, sem decidir agora). **Aceitar** quer dizer "vi o problema e decidi não corrigir agora": não bloqueia o PR e fica registrado com o motivo
 3. **Evidências** (comandos rodados e resultados) e o **PR Brief**, que o `eng.pr` aproveita: resumo, como testar, riscos e os **labels sugeridos** (ex.: `security`; a pessoa adiciona no host, o `jarvis vcs create-merge` não põe label)
 

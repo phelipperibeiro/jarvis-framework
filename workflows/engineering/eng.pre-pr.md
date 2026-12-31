@@ -140,6 +140,7 @@ Grave em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/gate-checklist.md`:
 
 > Branch: {branch} → {branch base} · Data: {AAAA-MM-DD} · Rodada: {N} · Commit: {sha curto do HEAD; no modo workspace, `{repo}@{sha}` por repositório com mudanças na branch}
 > **Semáforo:** 🟢 pronto para PR | 🟡 pode abrir com notas | 🔴 há bloqueadores
+> **Aprovado em:** —
 
 ## Rodadas anteriores
 {Um link por rodada anterior, em ordem crescente do número do nome (buracos aceitos): [`gate-checklist-rodada-{N}.md`](gate-checklist-rodada-{N}.md) ({data}, {semáforo}). Na primeira rodada: "Nenhuma (primeira rodada)."}
@@ -249,3 +250,10 @@ Com o teto atingido e lacuna pendente, a **pergunta do teto** (depois do passo 1
      - **Parar aqui para corrigir à mão (como hoje):** o comando termina.
      - **Abrir o PR assim mesmo:** chame o `/eng.pr {TASK_MANAGER_KEY}`; as {n} pendências seguem registradas no PR Brief.
    - **Sem lacunas a corrigir** — **"Relatório sem lacunas a corrigir (gate-checklist.md). Como seguir?"**: **Abrir o PR agora** (chame o `/eng.pr {TASK_MANAGER_KEY}`) / **Parar aqui (como hoje)**.
+
+**Linha `Aprovado em:` do relatório.** Assim que a pessoa escolher seguir para o PR, e antes de chamar o próximo comando, grave data, nome e resposta no cabeçalho do `gate-checklist.md` (forma da linha em `eng.transitions-rules.md`, "Aprovação gravada"):
+
+- **Gravam:** "Abrir o PR agora", "Abrir o PR assim mesmo" e, na variante B, as opções que terminam no `/eng.pr` ("Aceitar … e seguir para o PR" e "Corrigir … e seguir para o PR"). Em "decidir as 🟡 uma a uma", grave só depois da última resposta, e só se nenhuma 🟡 ficou `🔧 Corrigir`.
+- **Não gravam:** as demais. A linha fica em "—".
+- **Rodada nova começa em "—":** a aprovação da anterior fica no arquivo renomeado e não passa para esta.
+- É um registro, e não uma trava: o `eng.pr` não exige a linha, e ela não vale como o Sim do push e do PR.

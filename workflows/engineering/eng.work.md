@@ -76,6 +76,8 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 2. **`architecture.md`** - Entender decisões arquiteturais
 3. **`plan.md`** - Identificar fase atual e tarefas
 
+**Sem `plan.md`, ou com ele já concluído e uma correção nova por implementar** (Regra 0.4 do Gate 0): veja "Se faltar o plan.md" (Tratamento de Situações) antes de seguir. Nos dois casos em que o plano é dispensado, a 1.2, a 1.3 e os avisos sobre o `plan.md` não se aplicam.
+
 **`architecture.md` sem `CA-NN`** (anterior aos critérios numerados): mostre o aviso abaixo, uma vez, e siga sem a linha `Critérios:` nos commits (5.3).
 
 ```
@@ -347,7 +349,7 @@ Com **Tarefa a tarefa**, faça isso a cada tarefa validada: marque só ela `[Com
 - **Atenção**: {ponto importante para próximas fases}
 ```
 
-**Mudou o que foi aprovado?** Criar, tirar, reordenar ou refazer uma tarefa, ou mudar um critério ou o que uma prova confere, pede a nova aprovação **antes** da mudança, mesmo com "Todas de uma vez": siga "Mudança depois da aprovação" de `eng.transitions-rules.md` (uma pergunta só, e a linha `Aprovado em:` trocada). Sem a aprovação, o plano fica como está.
+**Mudou o que foi aprovado?** Criar, tirar, reordenar ou refazer uma tarefa, ou mudar um critério ou o que uma prova confere, pede a nova aprovação **antes** da mudança, mesmo com "Todas de uma vez": siga "Mudança depois da aprovação" de `eng.transitions-rules.md` (uma pergunta só, e a linha `Aprovado em:` trocada). Sem a aprovação, o plano fica como está. A exceção é a mudança que vem de uma questão nova decidida pelo Advisor com autonomia `alta` (3.1): ela grava a forma própria, sem pergunta.
 
 Se o comentário registrar uma **mudança de direção** (desvio do plano), monte também um comentário para o card, dizendo o que mudou e por quê, e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md`.
 
@@ -531,7 +533,7 @@ Depois da oferta de documentação (com Sim ou Não), ou sem ela quando a docume
 
 ### Se faltar o plan.md:
 
-→ Há dois casos em que o plano é dispensado, e o Gate 0.4 (`eng.gate0-rules.md`) confere a aprovação no documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) e o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`). Siga a correção ou a mudança descrita nele como uma tarefa só: sem `plan.md`, não há fase a marcar nem escolha a gravar
+→ Há dois casos em que o plano é dispensado, e o Gate 0.4 (`eng.gate0-rules.md`) confere a aprovação no documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) e o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`). Siga a correção ou a mudança descrita nele como uma tarefa só, num commit só: sem `plan.md`, não há fase a marcar nem escolha a perguntar ou gravar. A aprovação gravada vale como a da 2.2; a validação da 4.1, antes do commit, continua. Vale o mesmo com o `plan.md` já concluído e a correção por implementar: o plano antigo não muda
 → Fora deles, não prossiga sem o plano: indique o `/eng.plan {TASK_MANAGER_KEY}`
 
 ### Se houver bloqueio técnico:

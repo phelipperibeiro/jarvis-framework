@@ -24,7 +24,7 @@ Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules
 > - ❌ Fazer commits ou criar branches
 > - ❌ Iniciar implementação
 >
-> **O ÚNICO artefato permitido é o arquivo `plan.md`.**
+> **O ÚNICO artefato permitido é o arquivo `plan.md`.** No `architecture.md`, só a linha `Aprovado em:` (Regra 0.4 do Gate 0) e a mudança que a pessoa aprovar.
 
 Se o usuário pedir para começar a implementação, responda:
 

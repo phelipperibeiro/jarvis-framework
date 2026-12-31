@@ -61,13 +61,14 @@ O `eng.pre-pr` e o `eng.pr` não aplicam esta regra. Antes da Fase 0, leia a lin
 |---|---|
 | `eng.plan` | `architecture.md` |
 | `eng.work` | `plan.md` |
-| `eng.work` sem `plan.md` | O documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) ou o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`) |
+| `eng.work` sem `plan.md`, ou com ele já concluído | O documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) ou o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`) |
 
 - **Passa:** a linha com data, nome e resposta. Também passa `sem aprovação explícita (autonomia alta, Advisor)`, com um aviso: `ℹ️ {documento} seguiu sem aprovação explícita (autonomia alta, Advisor).`
 - **Não passa:** sem a linha, com "—" ou com texto entre chaves que sobrou do template, mesmo com `Status: ✅ Aprovado`. É o caso da sessão criada antes desta regra.
+- **Plano já concluído:** todas as fases do `plan.md` estão `[Completada ✅]` e a sessão tem um desses dois documentos com a mudança ainda por implementar (confira com `git log`): vale a linha dele, e não a do plano antigo. Sem mudança por implementar, vale a do `plan.md`.
 - **O documento não existe:** esta regra não se aplica; vale o pré-requisito do próprio comando.
 
-**Não passou:** mostre o aviso, o resumo do documento e o link dele:
+**Não passou:** mostre o aviso, o resumo do documento e o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`):
 
 ```
 ⚠️ {documento} sem aprovação gravada: preciso dela antes de seguir.

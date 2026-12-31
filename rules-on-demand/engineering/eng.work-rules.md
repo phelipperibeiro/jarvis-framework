@@ -8,7 +8,7 @@ O workflow `work` tem como **único objetivo** implementar código seguindo o pl
 
 ## ⛔ Gate 0: Pré-requisitos Obrigatórios
 
-Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules.md` e aplique as Regras 0.1 (chave da tarefa), 0.2 (branch protegida), 0.3 (a branch contém a chave, no padrão da skill `eng-global-branch`) e 0.4 (`plan.md` com a aprovação gravada). Se qualquer condição falhar, o workflow para imediatamente.
+Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules.md` e aplique as Regras 0.1 (chave da tarefa), 0.2 (branch protegida), 0.3 (a branch contém a chave, no padrão da skill `eng-global-branch`) e 0.4 (`plan.md` com a aprovação gravada; sem ele, ou com ele já concluído, o documento que autorizou a mudança). Se qualquer condição falhar, o workflow para imediatamente.
 
 ---
 
@@ -41,7 +41,8 @@ O `work` atua **exclusivamente** em:
 ```
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 ├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:"
-└── plan.md          → LEITURA + ESCRITA (progresso)
+├── plan.md          → LEITURA + ESCRITA (progresso)
+└── debug-report.md  → LEITURA, só na correção trivial sem plano; ESCRITA só da linha "Aprovado em:"
 ```
 
 E no **código do projeto** conforme definido no `plan.md`.

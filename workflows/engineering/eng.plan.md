@@ -35,7 +35,7 @@ Antes de executar este workflow:
 
 1. O arquivo `architecture.md` **DEVE existir** em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`
 2. Se não existir, peça ao usuário para executar o workflow `start` primeiro
-3. Ele **DEVE ter a aprovação gravada** (linha `Aprovado em:`). Sem ela, pare e peça-a pela Regra 0.4 do Gate 0 (`eng.gate0-rules.md`)
+3. Ele **DEVE ter a aprovação gravada** (linha `Aprovado em:`). A forma do Advisor (`sem aprovação explícita…`) também passa. Sem a linha, pare e peça a aprovação pela Regra 0.4 do Gate 0 (`eng.gate0-rules.md`)
 
 > 📁 **Padrão de pasta**: o nome da pasta usa o `{TASK_MANAGER_KEY}` (ID do card) em **lowercase** (ex: `TASK-123` → `task-123`); a branch não: o nome vem da skill `eng-global-branch`
 
@@ -188,7 +188,7 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 
 5. **Usar** o template em `$IDE/templates/engineering/plan-template.md`
 
-**Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.plan`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário.
+**Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.plan`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário. O `architecture.md` já está aprovado: a linha `Aprovado em:` segue "Aprovação gravada" de `eng.transitions-rules.md` (Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação).
 
 ### Fase 4: Validação
 

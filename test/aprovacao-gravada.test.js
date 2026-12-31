@@ -48,6 +48,7 @@ test("transições: a resposta é gravada no mesmo turno, com nome, data e respo
     /tal como foi dado.*vira `\[removido\]`/,
     /Só nasce de uma resposta da pessoa\.\*\* Nunca grave.*por dedução, por silêncio ou porque o `Status:`/,
     /"Ajustar…" e "Parar aqui para revisar" não gravam/,
+    /`✅ Aprovado` só quando a pessoa aprovou/,
     /Não é o Sim da regra de ouro: push, PR, comentário e publicação continuam perguntando/,
   ]);
 });
@@ -122,7 +123,7 @@ test("Gate 0.4: eng.plan exige o architecture.md aprovado", () => {
 test("Gate 0.4: eng.work exige o plan.md aprovado", () => {
   exige(`${GATE} (0.4)`, gate04(), [
     /\| `eng\.work` \| `plan\.md` \|/,
-    /mostre o aviso, o resumo do documento e o link dele/,
+    /mostre o aviso, o resumo do documento e o consolidado de links da sessão/,
     /\*\*Aprovar e continuar:\*\* grave a linha e siga/,
     /\*\*Parar aqui para revisar:\*\* nada é gravado e o comando termina/,
   ]);
@@ -136,6 +137,18 @@ test("Gate 0.4: sessão antiga avisa, pergunta uma vez e grava", () => {
   ]);
 });
 
+test("Gate 0.4: plano concluído com correção nova confere a correção", () => {
+  exige(`${GATE} (0.4)`, gate04(), [
+    /\*\*Plano já concluído:\*\* todas as fases do `plan\.md` estão `\[Completada ✅\]`.*vale a linha dele, e não a do plano antigo\. Sem mudança por implementar, vale a do `plan\.md`/,
+  ]);
+  exige(WORK, secao(WORK, "Se faltar o plan.md"), [/com o `plan\.md` já concluído e a correção por implementar: o plano antigo não muda/]);
+});
+
+test("eng.plan pode gravar a linha no architecture.md", () => {
+  const arquivo = "rules-on-demand/engineering/eng.plan-rules.md";
+  exige(arquivo, read(arquivo), [/No `architecture\.md`, só a linha `Aprovado em:` \(Regra 0\.4 do Gate 0\) e a mudança que a pessoa aprovar/]);
+});
+
 test("Gate 0.4: aceita a linha do Advisor e avisa", () => {
   exige(`${GATE} (0.4)`, gate04(), [
     /Também passa `sem aprovação explícita \(autonomia alta, Advisor\)`, com um aviso: `ℹ️ \{documento\} seguiu sem aprovação explícita/,
@@ -144,17 +157,17 @@ test("Gate 0.4: aceita a linha do Advisor e avisa", () => {
 
 test("Gate 0.4: sem plan.md, vale o documento que autorizou", () => {
   exige(`${GATE} (0.4)`, gate04(), [
-    /\| `eng\.work` sem `plan\.md` \|.*`debug-report\.md` com próximo passo `\/eng\.work`.*`architecture\.md` com a seção "Robô"/,
+    /\| `eng\.work` sem `plan\.md`, ou com ele já concluído \|.*`debug-report\.md` com próximo passo `\/eng\.work`.*`architecture\.md` com a seção "Robô"/,
     /O documento não existe:\*\* esta regra não se aplica; vale o pré-requisito/,
   ]);
 });
 
 test("eng.start e eng.plan gravam a aprovação antes do próximo comando", () => {
   exige(START, secao(START, "5.2 Iteração"), [
-    /grave primeiro a linha `Aprovado em:`.*"Aprovação gravada"\); só depois, com "seguir", chame o `\/eng\.plan/,
+    /Com uma das duas aprovações, grave primeiro a linha `Aprovado em:`.*"Aprovação gravada"\); só depois, com "seguir", chame o `\/eng\.plan/,
   ]);
   exige(PLAN, secao(PLAN, "Fase 4: Validação"), [
-    /grave a linha `Aprovado em:` no cabeçalho do `plan\.md`.*antes de chamar o `\/eng\.work` ou de terminar/,
+    /As duas aprovações valem como a aprovação explícita do plano: grave a linha `Aprovado em:` no cabeçalho do `plan\.md`.*antes de chamar o `\/eng\.work` ou de terminar/,
   ]);
   exige(REGRA_START, secao(REGRA_START, "Fase de Aprovação"), [/Gravar a linha `Aprovado em:`.*e só então informar/]);
 });
@@ -166,6 +179,7 @@ test("eng.start: Advisor com autonomia alta grava a forma própria", () => {
 });
 
 test("eng.plan e mudança de critério pedem a nova aprovação", () => {
+  exige(PLAN, secao(PLAN, "Fase 3: Criação do Plano"), [/O `architecture\.md` já está aprovado: a linha `Aprovado em:` segue "Aprovação gravada"/]);
   exige(PLAN, secao(PLAN, "Fase 4: Validação"), [/"Mudança depois da aprovação" de `eng\.transitions-rules\.md`, com uma pergunta só/]);
   exige(REGRA_START, secao(REGRA_START, "Critérios de aceite"), [
     /só com o ok do usuário, que é também a nova aprovação dos documentos que mudam e troca a linha `Aprovado em:`/,
@@ -182,6 +196,7 @@ test("só o eng.plan e o eng.work aplicam a Regra 0.4", () => {
 });
 
 const WORK = "workflows/engineering/eng.work.md";
+const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
 const DEBUG = "workflows/engineering/eng.debug.md";
 const ROBO = "workflows/engineering/eng.rpa.robot.md";
 const RELATORIO = "templates/engineering/debug-report-template.md";
@@ -191,6 +206,7 @@ test("eng.work: mudar o que foi aprovado pede nova aprovação", () => {
     /pede a nova aprovação \*\*antes\*\* da mudança, mesmo com "Todas de uma vez": siga "Mudança depois da aprovação"/,
     /Sem a aprovação, o plano fica como está/,
   ]);
+  exige(REGRA_WORK, read(REGRA_WORK), [/architecture\.md\s+→ LEITURA.*ESCRITA só para.*a linha "Aprovado em:"/, /debug-report\.md\s+→ LEITURA.*ESCRITA só da linha "Aprovado em:"/]);
   exige(WORK, read(WORK), [
     /trocar o tipo da prova ou o que ela confere é desvio do plano \(5\.2\) e pede o ok do usuário, que é a nova aprovação/,
     /Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação/,
@@ -206,14 +222,16 @@ test("eng.work: marcar tarefa e comentar mantém a linha", () => {
 test("eng.work: sem plan.md, segue com a correção aprovada", () => {
   exige(WORK, secao(WORK, "Se faltar o plan.md"), [
     /o Gate 0\.4.*confere a aprovação.*`debug-report\.md` com próximo passo `\/eng\.work`.*`architecture\.md` com a seção "Robô"/,
+    /como uma tarefa só, num commit só.*A aprovação gravada vale como a da 2\.2; a validação da 4\.1, antes do commit, continua/,
     /Fora deles, não prossiga sem o plano/,
   ]);
+  exige(WORK, secao(WORK, "1.1 Carregar Arquivos"), [/\*\*Sem `plan\.md`, ou com ele já concluído.*a 1\.2, a 1\.3 e os avisos sobre o `plan\.md` não se aplicam/]);
 });
 
 test("eng.debug: a correção trivial é aprovada e gravada no debug-report.md", () => {
   exige(DEBUG, secao(DEBUG, "Passo 4"), [
     /Correção trivial.*\*\*"Aprovar a correção\?"\*\* → \*\*Aprovar a correção e parar aqui \(como hoje\)\*\* \/ \*\*Aprovar e seguir para o `\/eng\.work`\*\* \/ \*\*Ajustar a correção\*\*/,
-    /grave a linha `Aprovado em:` na seção "Próximo passo" do `debug-report\.md`.*antes de chamar o `\/eng\.work/,
+    /Com uma das duas aprovações, grave a linha `Aprovado em:` na seção "Próximo passo" do `debug-report\.md`.*antes de chamar o `\/eng\.work/,
     /Correção com alternativas ou risco.*Aqui não há pergunta/,
   ]);
   assert.ok(secao(RELATORIO, "Próximo passo").includes(`\n${AGUARDANDO}\n`), `${RELATORIO}. ${DE_PROPOSITO}`);
@@ -221,14 +239,43 @@ test("eng.debug: a correção trivial é aprovada e gravada no debug-report.md",
 });
 
 test("eng.rpa.robot: grava a aprovação nos dois modos", () => {
-  const frases = read(ROBO).match(/grave a linha `Aprovado em:` no cabeçalho do `architecture\.md` antes de seguir/g) ?? [];
+  const frases = read(ROBO).match(/Com a aprovação, grave a linha `Aprovado em:` no cabeçalho do `architecture\.md` antes de seguir/g) ?? [];
   assert.equal(frases.length, 2, `${ROBO}: criar e manter gravam a linha. ${DE_PROPOSITO}`);
 });
 
 test("todo caminho sem plan.md grava a linha no documento que o gate lê", () => {
-  const linha = gate04().split("\n").find((l) => l.startsWith("| `eng.work` sem `plan.md` |"));
+  const linha = gate04().split("\n").find((l) => l.startsWith("| `eng.work` sem `plan.md`"));
   exige(`${GATE} (0.4)`, linha, [/`debug-report\.md`.*`eng\.debug`/, /`architecture\.md` com a seção "Robô".*`eng\.rpa\.robot`/]);
   exige(DEBUG, secao(DEBUG, "Passo 4"), [/grave a linha `Aprovado em:`.*do `debug-report\.md`/]);
   // A manutenção do robô é o modo que chama o eng.work direto, e o architecture.md dela tem a seção que o gate procura.
   exige(`${ROBO} (U2.5)`, secao(ROBO, "Fase U2.5"), [/\| \*\*Robô\*\* \|/, /o `\/eng\.work` a exige, porque aqui não há `plan\.md`/]);
+});
+
+const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const guia = (cmd) => `docs/engenharia/${cmd}.md`;
+
+test("eng.pre-pr: só a escolha que segue para o PR grava a linha", () => {
+  assert.ok(read(PRE_PR).includes("há bloqueadores\n> **Aprovado em:** —\n"), `${PRE_PR}: modelo sem a linha. ${DE_PROPOSITO}`);
+  exige(PRE_PR, read(PRE_PR), [
+    /\*\*Gravam:\*\* "Abrir o PR agora", "Abrir o PR assim mesmo" e, na variante B, as opções que terminam no `\/eng\.pr`/,
+    /só se nenhuma 🟡 ficou `🔧 Corrigir`/,
+    /\*\*Não gravam:\*\* as demais\. A linha fica em "—"/,
+    /\*\*Rodada nova começa em "—":\*\*/,
+    /o `eng\.pr` não exige a linha, e ela não vale como o Sim do push e do PR/,
+  ]);
+  assert.doesNotMatch(read("workflows/engineering/eng.pr.md"), /Aprovado em:/, `eng.pr não exige a linha. ${DE_PROPOSITO}`);
+});
+
+test("guias: explicam a aprovação gravada e o que acontece sem ela", () => {
+  exige(guia("eng.start"), secao(guia("eng.start"), "A aprovação fica gravada"), [
+    /> \*\*Aprovado em:\*\* \d{4}-\d{2}-\d{2} por [^@\s]+: "Aprovar e seguir para o `\/eng\.plan`"/,
+    /\*\*Sem a linha\*\*.*sessão criada antes desta regra.*pergunta uma vez/,
+    /`sem aprovação explícita \(autonomia alta, Advisor\)`/,
+    /Você editou o arquivo à mão\?.*pode não perceber/,
+  ]);
+  for (const cmd of ["eng.plan", "eng.work", "eng.debug", "eng.rpa.robot"]) {
+    exige(guia(cmd), read(guia(cmd)), [/\.\/eng\.start\.md#a-aprovação-fica-gravada/]);
+  }
+  exige(guia("eng.debug"), read(guia("eng.debug")), [/"Aprovar a correção\?"/]);
+  exige(guia("eng.pre-pr"), read(guia("eng.pre-pr")), [/linha `Aprovado em:`.*É só registro: o `\/eng\.pr` não a exige/]);
 });

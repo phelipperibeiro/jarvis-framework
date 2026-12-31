@@ -276,6 +276,6 @@ Antes de considerar o `start` completo:
 - [ ] Passe crítico feito: seção 2.5 preenchida, presumidas que mudam o plano lidas ou viradas questão
 - [ ] "Ajustes antes da aprovação" atualizado no cabeçalho
 - [ ] Usuário revisou o documento
-- [ ] Usuário aprovou explicitamente, e a linha `Aprovado em:` foi gravada
+- [ ] Usuário aprovou explicitamente, e a linha `Aprovado em:` foi gravada (com Advisor e autonomia `alta`: a linha diz que não houve aprovação explícita)
 - [ ] Nenhum código foi executado/criado
 - [ ] Próximos passos comunicados

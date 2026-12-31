@@ -17,7 +17,7 @@ Escreve o código e os testes, fase por fase, seguindo o `plan.md`, sempre pedin
 
 ## Quando **não** usar
 
-- Não existe `plan.md` → o comando não prossegue; rode [`eng.plan`](./eng.plan.md)
+- Não existe `plan.md` → o comando não prossegue; rode [`eng.plan`](./eng.plan.md). As exceções são a correção trivial do [`eng.debug`](./eng.debug.md) e a manutenção de robô, já aprovadas
 - Você está em `main`, `master`, `develop`, `staging` ou `homolog` → o comando bloqueia; use uma branch de feature (o [`eng.start`](./eng.start.md) cria)
 - Abrir MR ou dar push → [`eng.pr`](./eng.pr.md)
 
@@ -74,6 +74,8 @@ Em qualquer escolha, ele para no limite da IA, com um teste falhando ou diante d
 
 ## Regras que importam
 
+- **Só começa com o plano aprovado.** Ele lê a linha `Aprovado em:` do `plan.md`; sem ela, mostra o resumo e pergunta uma vez ([como funciona](./eng.start.md#a-aprovação-fica-gravada)). Na correção trivial do [`eng.debug`](./eng.debug.md) e na manutenção de robô não há plano: vale a aprovação gravada no `debug-report.md` ou no `architecture.md`
+- **Mudou o que você aprovou?** Criar, tirar ou refazer uma tarefa, ou mudar um critério, para e pede a nova aprovação, mesmo com "Todas de uma vez". Marcar tarefa e escrever comentário não contam
 - **Não faz push nem abre PR** (isso é do `eng.pr`)
 - **Nunca usa `git add .`** e nunca commita sem sua aprovação da fase (ou da tarefa, com "Tarefa a tarefa") nem com testes falhando
 - **Não move cards** no board
