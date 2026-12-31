@@ -207,6 +207,8 @@ Fonte única da regra da seção 6.0 do `architecture.md`, a tabela dos assuntos
 | `não se aplica: {motivo}` | O assunto não existe nesta tarefa. O motivo cita algo dela ("só lê dados", "não chama serviço de fora"); "não é relevante" não é motivo |
 | Link da questão na seção 8 | A resposta depende de decisão de produto que ninguém tomou. Não invente o critério |
 
+**Pergunta de duas partes:** junte as respostas na mesma linha, separadas por ponto e vírgula. Cada parte usa uma das quatro formas e diz a que se refere (ex.: `CA-02; quantas vezes: Q5`).
+
 **Questão respondida:** troque o link por uma das outras três respostas; se virou comportamento novo, o critério nasce na 1.4 com o próximo número livre.
 
 ---

@@ -31,7 +31,7 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 4. **Entende a tarefa:** coleta informações, busca documentação central se estiver configurada e faz de 3 a 5 perguntas de clarificação
 5. **Investiga o código** (somente leitura): padrões, documentação existente e estratégia de testes
 6. **Escreve o `architecture.md`** pelo template, com critérios de aceite numerados (veja abaixo), componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`✅ Decidida` ou `🔄 Aberta`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
-7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto
+7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto, e confere os nove assuntos da seção 6.0
 8. **Apresenta e itera** até você aprovar de forma explícita (com Advisor e autonomia alta no CDD, apresenta o resumo e segue para o `eng.plan`, salvo se o passe crítico abrir uma questão nova, que espera a sua aprovação)
 9. Lembra você de mover o card para "Em progresso" (quando há board)
 
@@ -50,6 +50,31 @@ A seção 1.4 do `architecture.md` lista o que a entrega precisa cumprir. Cada c
 - **O critério vem de um requisito do FRD?** A linha traz o link do `RQT-n`.
 - **O critério mudou depois da sua aprovação?** O novo ganha o próximo número, e o antigo fica riscado, com o motivo.
 - **Documento sem `CA-NN`:** o `eng.plan` e o `eng.work` avisam em uma linha e seguem sem citar critérios.
+
+## Nove assuntos que costumam faltar
+
+A seção 6.0 do `architecture.md` faz nove perguntas que quase nenhum card responde: validação e limites, falha no meio, repetição do pedido, permissão e limite de uso, concorrência, ciclo de vida do dado, registros e métricas, queda de serviço externo e mudança de estado. Cada linha recebe uma de quatro respostas:
+
+| Resposta | Exemplo |
+|---|---|
+| O número do critério, escrito na seção 1.4 | Repetição do pedido → `CA-04` |
+| Já coberto, com o link do código | Permissão → já coberto por `auth.guard.ts:22` |
+| Não se aplica, com o motivo | Mudança de estado → não se aplica: o pedido só é lido |
+| O link de uma questão em aberto | Ciclo de vida do dado → Q2, porque ninguém disse por quanto tempo guardar |
+
+Pergunta de duas partes pode juntar respostas na mesma linha, separadas por ponto e vírgula: `CA-02; quantas vezes: Q5`.
+
+Quantas linhas entram depende do `rigor` do `context.md`:
+
+| `rigor` | O que aparece |
+|---|---|
+| `alto` | As nove linhas |
+| `padrão`, ou sem `rigor` definido | As linhas que a tarefa toca e uma frase com o nome e o motivo das que ficaram de fora |
+| `mínimo` | Só `Dispensada: rigor mínimo.` |
+
+Tarefa só de documentação dispensa a tabela em qualquer `rigor`, com o motivo na linha.
+
+> **Toda feature sai como `padrão`**, mesmo a que mexe com pagamento ou dado pessoal: a detecção só dá `alto` a refatoração. Para ter as nove linhas, rode `/jarvis-context-detect {TASK_MANAGER_KEY} --override rigor=alto` ou peça o ajuste quando o `/eng.start` mostrar o perfil. No `padrão`, leia a frase "Fora desta tarefa" antes de aprovar: é ali que aparece o assunto descartado por engano.
 
 ## Perguntas que ele faz
 

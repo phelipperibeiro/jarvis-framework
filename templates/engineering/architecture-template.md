@@ -178,7 +178,7 @@ Novo fluxo:
 
 ### 6.0 Nove assuntos que costumam faltar
 
-> Cada linha recebe uma destas respostas: `CA-NN` (escrito na 1.4), `já coberto por {link do código}`, `não se aplica: {motivo}` ou o link da questão aberta na seção 8. Quantas linhas entram, e quando a tabela é dispensada: `rules-on-demand/engineering/eng.start-rules.md`, "Nove assuntos". O detalhe continua nas seções 6.1 a 6.5. Apague esta nota ao preencher.
+> Cada linha recebe uma destas respostas, ou mais de uma, separadas por ponto e vírgula: `CA-NN` (escrito na 1.4), `já coberto por {link do código}`, `não se aplica: {motivo}` ou o link da questão aberta na seção 8. Quantas linhas entram, e quando a tabela é dispensada: `rules-on-demand/engineering/eng.start-rules.md`, "Nove assuntos". O detalhe continua nas seções 6.1 a 6.5. Apague esta nota ao preencher.
 
 | Assunto | Pergunta | Resposta |
 | ------- | -------- | -------- |

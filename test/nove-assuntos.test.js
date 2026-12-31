@@ -16,6 +16,7 @@ const DE_PROPOSITO =
 const TEMPLATE = "templates/engineering/architecture-template.md";
 const REGRA = "rules-on-demand/engineering/eng.start-rules.md";
 const START = "workflows/engineering/eng.start.md";
+const GUIA = "docs/engenharia/eng.start.md";
 
 const ASSUNTOS = [
   "Validação e limites",
@@ -113,6 +114,12 @@ test("nove assuntos: só quatro respostas são aceitas, e o CA-NN é escrito na 
   ]);
 });
 
+test("nove assuntos: pergunta de duas partes aceita respostas separadas por ponto e vírgula", () => {
+  exige(REGRA, regra(), [/Pergunta de duas partes:\*\* junte as respostas na mesma linha, separadas por ponto e vírgula\. Cada parte usa uma das quatro formas e diz a que se refere/]);
+  exige(TEMPLATE, secao(TEMPLATE, "6.0"), [/uma destas respostas, ou mais de uma, separadas por ponto e vírgula/]);
+  exige(GUIA, secao(GUIA, "Nove assuntos que costumam faltar"), [/juntar respostas na mesma linha, separadas por ponto e vírgula/]);
+});
+
 test("nove assuntos: decisão de produto vira questão, sem critério inventado", () => {
   exige(REGRA, regra(), [
     /\| Link da questão na seção 8 \| A resposta depende de decisão de produto que ninguém tomou\. Não invente o critério \|/,
@@ -127,7 +134,7 @@ test("nove assuntos: a 4.2 aponta a regra e a 4.4 confere linha em branco e CA-N
     /conforme o `rigor` do `context\.md` e quando a tabela é dispensada \(a exceção ao "TODAS" acima\)/,
   ]);
   exige(`${START} (4.4)`, passeCritico(), [
-    /Confira a seção 6\.0 contra "Nove assuntos" de `eng\.start-rules\.md`: a quantidade de linhas \(ou a dispensa\) segue o `rigor`, nenhuma está em branco, todo `CA-NN` citado existe na 1\.4/,
+    /Confira a seção 6\.0 contra "Nove assuntos" de `eng\.start-rules\.md`: a quantidade de linhas \(ou a dispensa\) segue o `rigor`, nenhuma está em branco nem deixa parte da pergunta sem resposta, todo `CA-NN` citado existe na 1\.4/,
     /todo "não se aplica" ou "Fora desta tarefa" tem um motivo ligado à tarefa/,
   ]);
   exige(REGRA, secao(REGRA, "Checklist de Conclusão"), [/Nove assuntos \(seção 6\.0\) respondidos ou dispensados conforme o `rigor`, sem linha em branco/]);
@@ -142,4 +149,23 @@ test("nove assuntos: a 4.4 troca o já coberto sem link antes de apresentar", ()
     texto.indexOf("Confira a seção 6.0") < texto.indexOf("Só então siga para a Fase 5"),
     `${START} (4.4): a conferência vem antes de apresentar. ${DE_PROPOSITO}`,
   );
+});
+
+test("nove assuntos: o guia traz a mesma profundidade da regra", () => {
+  const texto = secao(GUIA, "Nove assuntos que costumam faltar");
+  const semMaiuscula = texto.toLowerCase();
+  for (const assunto of ASSUNTOS) assert.ok(semMaiuscula.includes(assunto.toLowerCase()), `${GUIA} sem "${assunto}". ${DE_PROPOSITO}`);
+  exige(GUIA, texto, [
+    /^\| `alto` \| As nove linhas \|$/m,
+    /^\| `padrão`, ou sem `rigor` definido \| As linhas que a tarefa toca e uma frase com o nome e o motivo das que ficaram de fora \|$/m,
+    /^\| `mínimo` \| Só `Dispensada: rigor mínimo\.` \|$/m,
+    /Tarefa só de documentação dispensa a tabela em qualquer `rigor`/,
+  ]);
+});
+
+test("nove assuntos: o guia ensina a pedir rigor alto", () => {
+  exige(GUIA, secao(GUIA, "Nove assuntos que costumam faltar"), [
+    /Toda feature sai como `padrão`/,
+    /`\/jarvis-context-detect \{TASK_MANAGER_KEY\} --override rigor=alto`/,
+  ]);
 });
