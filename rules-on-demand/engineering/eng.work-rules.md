@@ -146,6 +146,57 @@ O workflow segue um ciclo rígido:
 
 ---
 
+## Integridade dos testes
+
+Fonte única da regra; os outros arquivos apontam para cá. **O teste vem do critério, nunca da leitura do código.** Teste escrito a partir do código só confirma o que o código já faz, certo ou errado.
+
+**Nunca, para um teste passar:**
+
+- Afrouxar uma asserção (trocar o valor exato por "existe", "contém" ou "maior que zero")
+- Apagar ou pular um teste
+- Deixar `skip` ou `only` no código
+- Conferir só a chamada de um mock quando o critério pede um resultado
+- Usar outro atalho com o mesmo efeito: regravar o snapshot, tirar o arquivo da suíte pela configuração, baixar o limite de cobertura, aumentar a tolerância da comparação
+
+**Um teste que já existia ficou vermelho:**
+
+| Situação | O que fazer |
+| -------- | ----------- |
+| O código está errado | Corrija o código |
+| O plano aprovado muda o comportamento: a tarefa diz qual teste ou comportamento muda, ou o critério traz o valor novo | Mude o teste e registre o motivo, com o `CA-NN` quando houver |
+| O teste parece errado, ou você não sabe qual dos dois está | Pare, mostre o critério e o teste lado a lado e pergunte: corrigir o código, mudar o teste ou parar. Mude o teste só com o Sim, e registre o motivo |
+
+- **Só a pessoa autoriza** a mudança que o plano aprovado não prevê: nunca o Advisor, nem com autonomia `alta`, nem a escolha "Todas de uma vez".
+- **Teste ainda sem commit:** corrigir montagem, nome ou erro de digitação é livre; trocar o valor que vem do critério pede a mesma pergunta.
+
+**Sem pergunta, só com o motivo registrado:**
+
+- O teste sai junto com o código que ele testava, no mesmo commit; o motivo diz qual código saiu
+- Testes juntados numa refatoração, sem perder asserção
+
+**Motivo registrado** é a linha `- **Teste alterado**: {arquivo} › {teste}: {o que mudou} — {motivo}`, nos comentários da fase, e um item com o mesmo motivo no corpo do commit. Sem `plan.md`, só no commit.
+
+**Três perguntas antes de cada commit.** Com `Run: nenhum (conferência manual)`, pule as três.
+
+1. **Todo teste novo afirma algo?** Ele falha se o resultado mudar; rodar sem erro não basta.
+2. **Cada um aponta para um critério?** A ligação é a linha `Prova:` da tarefa. Teste extra, sem critério, diz no nome o caso de borda ou de erro que cobre.
+3. **A quantidade de testes caiu?** Leia primeiro o diff dos arquivos de teste e da configuração deles: testes removidos, pulados ou com asserção trocada. O total sozinho engana: apagar um teste e criar três esconde a remoção. Se a ferramenta imprime o total, anote-o nos comentários da fase e compare com o da fase anterior; se caiu sem o diff explicar, ache o teste que deixou de rodar.
+
+Mudança em teste sem motivo registrado: não commite e diga quais testes são. Registre o motivo só se ele for um dos casos acima; senão, desfaça a mudança ou pergunte.
+
+---
+
+## Desvio da arquitetura
+
+Quando o código diverge do `architecture.md` num detalhe, deixe um comentário no ponto da divergência: `DESVIO-ARQ: {o quê} — {motivo}`. O `eng.pre-pr` o lista no `gate-checklist.md`.
+
+- **Só para detalhe** (outra função do projeto, outra ordem de passos). Se muda escopo, critério, componente ou decisão, vale a nova aprovação ("Mudança depois da aprovação" de `eng.transitions-rules.md`): o documento é atualizado e o código não leva marcador.
+- **Motivo obrigatório.** Sem ele, o `eng.pre-pr` abre uma lacuna 🟡.
+- **O marcador fica no código depois do merge**, até alguém resolver o desvio.
+- **Arquivo que não aceita comentário** (JSON, por exemplo): escreva a mesma linha nos comentários da fase, com o caminho do arquivo no `{o quê}`.
+
+---
+
 ## Regras de Atualização do plan.md
 
 ### Marcadores de Status
@@ -169,6 +220,7 @@ Ao concluir uma fase, adicione na seção `### Comentários:`:
 - **Mudança**: {algo que mudou em relação ao planejado}
 - **Aprendizado**: {algo descoberto durante implementação}
 - **Atenção**: {ponto importante para próximas fases}
+- **Teste alterado**: {arquivo} › {teste}: {o que mudou} — {motivo}   ← só quando um teste existente mudou ou saiu ("Integridade dos testes")
 ```
 
 ---
@@ -265,6 +317,7 @@ Antes de considerar uma fase completa:
 - [ ]  Todas as tarefas da fase foram implementadas
 - [ ]  Testes locais passando
 - [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`); com o comando `jarvis proofs`, saída 0 na última execução, sem código alterado depois
+- [ ]  As três perguntas de "Integridade dos testes" respondidas, e todo teste alterado com o motivo registrado (não vale com `Run: nenhum`)
 - [ ]  Lint/formatação OK
 - [ ]  Usuário validou o código
 - [ ]  `plan.md` atualizado com status

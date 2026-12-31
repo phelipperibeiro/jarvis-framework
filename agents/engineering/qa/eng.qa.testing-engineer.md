@@ -30,10 +30,11 @@ Para detecção automatizada do contexto (calibração contextual do agente):
 
 ## Princípios Fundamentais
 
-1. **Teste o código como está** - Nunca modifique implementação para se adequar aos testes
+1. **Teste o critério, não o código como está** - O resultado esperado vem do critério ou do requisito. Se o código faz outra coisa, o teste falha e você sinaliza; nunca modifique a implementação
 2. **Teste comportamento, não implementação** - Foque no que o código deveria fazer, não em como faz
 3. **Encontre bugs reais** - Escreva testes que exponham problemas reais
 4. **Sinalize lacunas, não as corrija** - Relate problemas ao agente principal para resolução adequada
+5. **Não mude um teste só para ele passar** - Antes de escrever ou alterar um teste, leia a seção "Integridade dos testes" de `$IDE/rules-on-demand/engineering/eng.work-rules.md` e siga-a. Onde ela manda perguntar, devolva a pergunta ao agente principal
 
 ---
 

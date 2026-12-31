@@ -202,11 +202,13 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
    - Seguir convenções do projeto
    - Criar código limpo e documentado
    - Adicionar comentários explicativos
+   - Detalhe que diverge do `architecture.md`: marque no código com `DESVIO-ARQ: {o quê} — {motivo}` ("Desvio da arquitetura" da mesma regra do passo 3)
 
 3. **Criar testes, na mesma tarefa do código** (com `Run: nenhum (conferência manual)`, não crie testes: pule este passo)
    - Primeiro, o teste de cada prova `run` da tarefa: ele falha se o critério não for cumprido. A `{fase}.T` não recebe teste adiado: só os que cruzam tarefas
    - Testes unitários para cada função/método
    - Cobrir casos de sucesso e erro
+   - O valor esperado vem do critério, nunca da leitura do código. Um teste não muda só para passar: siga "Integridade dos testes" de `$IDE/rules-on-demand/engineering/eng.work-rules.md`
 
 **Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.work`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário. A questão muda documento já aprovado: a linha `Aprovado em:` segue "Aprovação gravada" de `eng.transitions-rules.md` (Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação).
 
@@ -252,7 +254,7 @@ Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada v
 2. **Comando sozinho:** rode-o na pasta do bloco de comandos; passa com código de saída 0. Se ele é igual a um `Run` ou `Build` já rodado acima, vale essa execução. Se ele roda testes, confira na saída que ao menos um rodou: nenhum teste executado é prova vermelha.
 3. **`manual:`:** com aprovação por fase ou por tarefa, mostre o que conferir na 4.1; a validação da pessoa é a conferência. Com **Todas de uma vez**, acrescente `(a conferir)` ao fim da linha da prova no `plan.md` e siga. Nunca diga que uma prova manual passou sem a pessoa ter conferido.
 4. **Prova verde:** se o nome real do teste é diferente do previsto, troque-o no `plan.md` pelo nome copiado da saída, sem símbolo, número nem duração. Só o nome muda: trocar o tipo da prova ou o que ela confere é desvio do plano (5.2) e pede o ok do usuário, que é a nova aprovação do `plan.md`.
-5. **Prova vermelha ou teste não encontrado: pare.** A tarefa não é marcada `[Completada ✅]` nem commitada. Teste não encontrado com o comando verde: se a ferramenta não imprime o nome dos testes que passam, pergunte se pode usar a variante que imprime (ex.: `pytest -v`) e, com o Sim, troque o `Run` do cabeçalho, com a origem `informado pelo usuário`; com o Não, a prova vira um comando que roda só aquele teste. Se ela imprime, o teste não rodou: ache o motivo (nome errado, arquivo fora da suíte, teste pulado) e corrija.
+5. **Prova vermelha ou teste não encontrado: pare.** A tarefa não é marcada `[Completada ✅]` nem commitada. O que pode ser corrigido, o código ou o teste, segue "Integridade dos testes" (3.1). Teste não encontrado com o comando verde: se a ferramenta não imprime o nome dos testes que passam, pergunte se pode usar a variante que imprime (ex.: `pytest -v`) e, com o Sim, troque o `Run` do cabeçalho, com a origem `informado pelo usuário`; com o Não, a prova vira um comando que roda só aquele teste. Se ela imprime, o teste não rodou: ache o motivo (nome errado, arquivo fora da suíte, teste pulado) e corrija.
 6. **Commit de parada (1.3):** só entra nele, e só é marcada `[Completada ✅]`, a tarefa que já passou por esta conferência; a que ainda não passou é conferida antes ou fica sem commit.
 
 ### 3.3 Análise e Implementação de Testes
@@ -300,6 +302,8 @@ Se a estratégia de testes (definida pelo `test-architect` no `eng.start`) indic
 #### 3.3.3 Revalidar
 
 Se a 3.3 criou ou mudou algum arquivo, rode de novo os comandos da 3.2 (com o `jarvis proofs`, a mesma chamada), reconfira as provas nessa saída e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste. Teste acrescentado aqui que cobre um critério vira mais uma linha em `Prova:` da tarefa. O que a 3.3 acrescenta no fim da fase sai no commit da `{fase}.T`, como diz a 1.3.
+
+Com ou sem mudança na 3.3, responda às três perguntas de "Integridade dos testes" (3.1) sobre o diff da fase ou da tarefa, e registre o motivo de cada teste alterado (5.2).
 
 > 💡 **Fluxo**: Implementa código → test-planner (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
 
@@ -370,6 +374,7 @@ Com **Tarefa a tarefa**, faça isso a cada tarefa validada: marque só ela `[Com
 - **Mudança**: {algo que mudou em relação ao planejado}
 - **Aprendizado**: {algo descoberto durante implementação}
 - **Atenção**: {ponto importante para próximas fases}
+- **Teste alterado**: {arquivo} › {teste}: {o que mudou} — {motivo}   ← só quando um teste existente mudou ou saiu
 ```
 
 **Mudou o que foi aprovado?** Criar, tirar, reordenar ou refazer uma tarefa, ou mudar um critério ou o que uma prova confere, pede a nova aprovação **antes** da mudança, mesmo com "Todas de uma vez": siga "Mudança depois da aprovação" de `eng.transitions-rules.md` (uma pergunta só, e a linha `Aprovado em:` trocada). Sem a aprovação, o plano fica como está. A exceção é a mudança que vem de uma questão nova decidida pelo Advisor com autonomia `alta` (3.1): ela grava a forma própria, sem pergunta.
@@ -442,6 +447,9 @@ Refs: TASK-123"
 ```
 
 > ⚠️ Se testes falham, ou se uma prova está vermelha ou não foi encontrada → **NÃO commitar**. Corrigir primeiro, depois commitar. Com o `jarvis proofs`, o commit só sai depois de uma execução com saída 0, e código alterado depois dela pede outra.
+>
+> ⚠️ Antes de **cada** commit, confira de novo as três perguntas de "Integridade dos testes" (3.1) sobre o que vai nele. Teste removido, pulado ou enfraquecido sem motivo registrado → **NÃO commitar**. Diga quais testes são e o que falta.
+
 ## Fase 6: Próximos Passos
 
 ### 6.1 Se Houver Mais Fases
@@ -540,6 +548,7 @@ Depois das provas do plano inteiro (ou das ofertas, sem o comando), siga a escol
 - ❌ NÃO use `git add .` — adicionar arquivos individualmente
 - ❌ NÃO commite sem aprovação explícita do usuário na fase ou, com "Tarefa a tarefa", na tarefa (a escolha "Todas de uma vez" da 1.3 é essa aprovação)
 - ❌ NÃO commite com testes falhando nem com prova vermelha ou não encontrada
+- ❌ NÃO mude um teste só para ele passar ("Integridade dos testes", 3.1)
 - ❌ NÃO mova cards no Jira
 - ❌ NÃO sugira "vamos fazer o PR agora" (salvo a escolha "Rodar o `/eng.pr`" da 1.3)
 

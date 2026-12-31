@@ -68,7 +68,7 @@ Da rodada 2 em diante, em diff pequeno, um só subagente faz os itens 1, 2, 3 e 
 Passe a cada agente a `Branch base:` do `architecture.md` e, da rodada 2 em diante, o que a "Rodada incremental" manda passar ("Escopo da revisão"), e peça as lacunas no formato da tabela de "Lacunas" (com o "(item N)" e a Refutação; cada agente tem a seção "Quando chamado pelo `/eng.pre-pr`"). Na rodada 1, todos os gates abaixo rodam conforme a condição de cada um. Da rodada 2 em diante, vale também a seção "Rodada incremental": um gate só roda se o diff desde o `Commit:` da rodada anterior tocar o que ele lê.
 
 1. Invoque o agente [prod.pm-checker]($IDE/agents/product/prod.pm-checker.md) para apontar desalinhamentos entre a branch e os documentos de produto e de engenharia (em `$PROD_DOCS`, `$ENG_DOCS` e no Central docs).
-2. Invoque o agente [eng.dev-code-reviewer]($IDE/agents/engineering/eng.dev-code-reviewer.md) para apontar problemas de código (bugs, legibilidade, padrões do projeto).
+2. Invoque o agente [eng.dev-code-reviewer]($IDE/agents/engineering/eng.dev-code-reviewer.md) para apontar problemas de código (bugs, legibilidade, padrões do projeto) e testes enfraquecidos. Passe a ele o caminho do `plan.md` da sessão, se existir: os motivos dos testes alterados estão nos comentários de fase. Pela "Integridade dos testes" da `eng.work-rules.md`, teste removido, pulado ou enfraquecido sem motivo registrado é lacuna 🔴 "(item 2)", gravada na área Testes.
 3. Invoque o agente [eng.qa.test-planner]($IDE/agents/engineering/qa/eng.qa.test-planner.md) para apontar lacunas de cobertura de testes. Lacunas críticas: funções públicas sem teste, lógica de negócio descoberta, tratamento de erro não validado.
 4. **Se a feature tiver requisitos não funcionais** (no `architecture.md` ou explícitos na task), invoque o agente [eng.qa.test-architect]($IDE/agents/engineering/qa/eng.qa.test-architect.md) para apontar o que falta validar (performance, segurança, quality gates).
 5. Use a base [eng-qa]($IDE/skills/eng-qa/SKILL.md) (ou a especialização registrada em `QA_SPECIALIZATIONS`) para rodar os testes automatizados da branch e registrar o resultado. Se a sessão tiver o `teste-manual.md` (teste no navegador do fim do `/eng.work`), leve à área Testes o resultado de cada cenário (✅ ⚠️ ❌) com a evidência; cenário ❌ sem correção vira lacuna 🟡 (a mesma severidade da lacuna "sem teste no navegador"; se discordar, mude na coluna Severidade).
@@ -76,6 +76,24 @@ Passe a cada agente a `Branch base:` do `architecture.md` e, da rodada 2 em dian
 7. **Se a branch introduzir nova feature de UI ou alterar fluxo de usuário**, invoque o agente [eng.ux-designer.agent]($IDE/agents/engineering/eng.ux-designer.agent.md) para apontar empty states, loading, mensagens de erro e consistência visual. Com o `teste-manual.md` na sessão, passe ao agente a evidência dos cenários (snapshots e screenshots em `.playwright-mcp/`) como base da análise.
 8. **Se a branch tocar em auth, sessions, inputs de usuário, CORS, CSP, permissões ou adicionar endpoints públicos**, aplique o checklist de segurança (padrões da base [eng-backend]($IDE/skills/eng-backend/SKILL.md) + `BACKEND_SPECIALIZATIONS`, [eng-frontend]($IDE/skills/eng-frontend/SKILL.md) + `FRONTEND_SPECIALIZATIONS` e, para infraestrutura, [eng-platform]($IDE/skills/eng-platform/SKILL.md) + `PLATFORM_SPECIALIZATIONS`): sanitização de inputs e queries parametrizadas, auth guards, headers e CORS, secrets no diff, `npm audit` sem HIGH/CRITICAL.
 9. Invoque o agente [eng.docs-writer]($IDE/agents/engineering/eng.docs-writer.md) para apontar documentação do projeto que ficou desatualizada (sem editar).
+
+### Desvios da arquitetura
+
+O `/eng.work` marca com `DESVIO-ARQ: {o quê} — {motivo}` o detalhe do código que diverge do `architecture.md`. Busque os marcadores em toda rodada, sem agente, nas linhas novas da branch inteira, inclusive as sem commit (no modo workspace, em cada repositório):
+
+```bash
+git -c core.quotePath=false diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$(git merge-base {BRANCH_BASE} HEAD)" |
+  awk '/^diff --git /{h=1} h&&/^\+\+\+ /{f=substr($0,7);sub(/\t$/,"",f);next} /^@@/{h=0;split($3,a,",");n=substr(a[1],2)+0;next} /^\+/{if(/DESVIO-ARQ[:]/&&!/DESVIO-ARQ[:] *[{]/)print f":"n":"substr($0,2);n++}'
+git -c core.quotePath=false ls-files --others --exclude-standard | while IFS= read -r f; do
+  grep -nH 'DESVIO-ARQ[:]' "$f" | grep -v 'DESVIO-ARQ[:] *[{]'
+done
+true
+```
+
+Procure também nos comentários de fase do `plan.md` da sessão, onde ficam os de arquivo que não aceita comentário.
+
+- **Todo marcador achado** entra na seção "Desvios da arquitetura" do relatório. A lista é informação: não pede decisão nem conta como lacuna.
+- **Marcador sem motivo** (nada depois do `—`, ou sem ele; `-` também vale): entra na lista com "sem motivo" e é também lacuna 🟡 na área Código, terminando com "(busca DESVIO-ARQ)" no lugar do "(item N)". Se um revisor apontar o mesmo marcador, fica só esta lacuna. Ela é reavaliada em toda rodada, porque a busca sempre roda: some quando o marcador ganha o motivo ou sai.
 
 ## Relatório: `gate-checklist.md` (obrigatório)
 
@@ -119,6 +137,7 @@ Da rodada 2 em diante, um gate roda só se o diff desde a rodada anterior tocar 
   | Segurança (8) | Segurança | algo que toque auth, sessions, inputs de usuário, CORS, CSP, permissões ou endpoints públicos |
   | Documentação do projeto (9) | Documentação do projeto | qualquer arquivo |
 
+- **Item 2 em duas áreas:** as lacunas de teste alterado que ele acha ficam na área Testes. Para marcar a área como não reavaliada ou com gate que falhou, ele conta nas duas.
 - **Escopo da revisão (itens 1, 2, 3 e 9):** o agente revisa só o diff incremental e as lacunas pendentes do item dele, sem revisar a branch de novo; pode ler qualquer arquivo para conferir quem é afetado. Passe a ele o `Commit:` da rodada anterior (no modo workspace, o de cada repositório; o repositório que não estava nele vai sem `Commit:` e é revisado contra a branch base), os arquivos do diff incremental e as lacunas pendentes do item: as da rodada anterior com `🔧 Corrigir` ou sem decisão (em relatório antigo, sem o item, as da área).
 - **Branch inteira (itens 1, 2, 3 e 9):** não passe o `Commit:` anterior, e o agente revisa a branch toda, quando: todos os gates rodam (abaixo); o `Commit:` anterior saiu do histórico (`git merge-base --is-ancestor {Commit da rodada anterior} HEAD` falha: rebase, amend); houve merge desde ele (`git log --merges {Commit da rodada anterior}..HEAD` não vazio, o que traz para o diff mudanças que não são da branch); o gate nunca rodou na sessão, ou falhou ou não respondeu na rodada anterior (ver "Evidências"); ou a pessoa pede. O gate que falhou ou não respondeu na rodada anterior roda nesta mesmo sem arquivo no escopo dele (inclusive com diff vazio ou só `docs/`). As lacunas pendentes continuam indo junto.
 - **Documento de referência alterado (item 1):** se o PRD, o FRD, a SPEC, o ARD, o RFC, o `architecture.md` da sessão ou um documento do Central docs ligado à tarefa for mais novo (data de modificação) que o relatório da rodada anterior, o item 1 roda, mesmo sem arquivo no diff incremental, e além do recorte confere só o documento alterado contra a branch (passe o caminho dele), sem revisar o resto de novo; no agente único, vai junto. Esses documentos ficam fora do git, então o diff não os mostra. Preencher a Decisão à mão renova a data do relatório e pode esconder a mudança: borda aceita.
@@ -156,6 +175,9 @@ Grave em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/gate-checklist.md`:
 {3 a 5 frases: o que a branch faz, quantas lacunas por severidade e o principal risco.}
 
 Critério de parada: {atingido na rodada {N} (teto de {T} rodadas da urgência `{u}`{; escolha no teto: parar | mais uma rodada | só o relatório}{; rodadas {T+1} a {N} além do teto, por decisão da pessoa} | sem lacuna 🔴 ou 🟡 nova) | não atingido}
+
+## Desvios da arquitetura
+{Um por linha: [`{arquivo}:{linha}`]({RAIZ}{repo}/{caminho}#L{linha}): {o quê} — {motivo, ou "sem motivo (lacuna {#})"}. Sem marcador: "Nenhum."}
 
 ## Lacunas
 
