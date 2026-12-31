@@ -87,3 +87,35 @@ test("guia do eng.start: exemplos vagos ao lado dos que dão para conferir", () 
   const exemplos = [...texto.matchAll(/^\| [^|]+ \| \*\*CA-\d{2}\*\* — [^|]+ \|$/gm)];
   assert.ok(exemplos.length >= 4, `${GUIA_START}: um exemplo por formato. ${DE_PROPOSITO}`);
 });
+
+const PLANO = "templates/engineering/plan-template.md";
+const PLAN = "workflows/engineering/eng.plan.md";
+const REGRA_PLAN = "rules-on-demand/engineering/eng.plan-rules.md";
+const AVISO = 'ℹ️ architecture.md sem critérios numerados (CA-NN): sigo como antes, sem a linha "Critérios".';
+
+test("plan-template: toda tarefa, inclusive a X.T, tem o campo Critérios logo abaixo do título", () => {
+  const tarefas = read(PLANO).split(/^(?=### )/m).filter((t) => /^### \d+\.(\d+|T) /.test(t));
+  assert.ok(tarefas.length > 0, `${PLANO} sem tarefas`);
+  for (const t of tarefas) {
+    const [titulo, , campo] = t.split("\n");
+    const esperado = /^### \d+\.T /.test(titulo)
+      ? /^\*\*Critérios:\*\* \{os CA-NN que os testes desta tarefa cobrem\}$/
+      : /^\*\*Critérios:\*\* \{CA-01, CA-03\} \| nenhum \(preparação: \{o que prepara\}\)$/;
+    assert.match(campo, esperado, `${PLANO}, "${titulo}". ${DE_PROPOSITO}`);
+  }
+});
+
+test("eng.plan: lê os critérios, exige o campo, confere no passe crítico e avisa do documento antigo", () => {
+  exige(`${PLAN} (Fase 1)`, secao(PLAN, "Fase 1: Leitura do Architecture"), [/Critérios de aceite \(seção 1\.4, `CA-NN`\)/]);
+  assert.ok(secao(PLAN, "Fase 1: Leitura do Architecture").includes(AVISO), `${PLAN} sem o aviso. ${DE_PROPOSITO}`);
+  exige(`${PLAN} (Fase 3)`, secao(PLAN, "Fase 3: Criação do Plano"), [/\*\*Critérios\*\*: os `CA-NN`.*`nenhum \(preparação: /]);
+  exige(`${PLAN} (Fase 4)`, secao(PLAN, "Fase 4: Validação"), [
+    /Passe crítico.*toda tarefa cita ao menos um `CA-NN` que existe no `architecture\.md` ou diz que é preparação/,
+    /"Mudança de critério" de `eng\.start-rules\.md`/,
+  ]);
+});
+
+test("eng.plan-rules: o campo está no detalhe da tarefa e no checklist", () => {
+  exige(REGRA_PLAN, secao(REGRA_PLAN, "Fase 4: Detalhamento de Tarefas"), [/\*\*Critérios\*\*: ao menos um `CA-NN`/]);
+  exige(REGRA_PLAN, secao(REGRA_PLAN, "Checklist de Conclusão"), [/Toda tarefa cita ao menos um `CA-NN`/]);
+});

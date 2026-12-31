@@ -6,6 +6,8 @@
 >
 > Links (inclusive nos comentários de fase): `rules-on-demand/doc-links-rules.md`; os arquivos de "Onde fazer" que já existem viram link (`{RAIZ}{repo}/{arquivo}#L{n}`), e os novos ficam em texto. `{RAIZ}` é a sequência de `../` até a pasta do workspace, contada para este arquivo (regra 1).
 >
+> **Critérios:** cada tarefa cita os `CA-NN` da seção 1.4 do `architecture.md` que ela atende, ou diz que é preparação. `architecture.md` sem `CA-NN`: tire o campo de todas as tarefas.
+>
 > **Execução:** {fase a fase | tarefa a tarefa | todas de uma vez} · **Commits:** {um por fase | um por tarefa | um só ao final} · **Depois do work:** {rodar /eng.pre-pr | rodar /eng.pr | fluxo normal} _(preenchido pelo `eng.work`, Fase 1.3)_
 >
 > **Ajustes antes da aprovação:** {0} _(o `eng.plan` soma 1 a cada "Ajustar o plano"; o `eng.pre-pr` copia o número para o PR Brief)_
@@ -35,6 +37,8 @@
 
 ### 1.1 {Nome da Tarefa} [Não Iniciada ⏳]
 
+**Critérios:** {CA-01, CA-03} | nenhum (preparação: {o que prepara})
+
 **O que fazer:**
 {Descrição clara da ação a ser realizada}
 
@@ -51,6 +55,8 @@
 
 ### 1.2 {Nome da Tarefa} [Não Iniciada ⏳]
 
+**Critérios:** {CA-01, CA-03} | nenhum (preparação: {o que prepara})
+
 **O que fazer:**
 {Descrição clara da ação a ser realizada}
 
@@ -65,6 +71,8 @@
 - {Critério de conclusão / teste}
 
 ### 1.T Testes da Fase 1 [Não Iniciada ⏳]
+
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem}
 
 > 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
 
@@ -102,6 +110,8 @@
 
 ### 2.1 {Nome da Tarefa} [Não Iniciada ⏳]
 
+**Critérios:** {CA-01, CA-03} | nenhum (preparação: {o que prepara})
+
 **O que fazer:**
 {Descrição clara da ação a ser realizada}
 
@@ -117,6 +127,8 @@
 
 ### 2.2 {Nome da Tarefa} [Não Iniciada ⏳]
 
+**Critérios:** {CA-01, CA-03} | nenhum (preparação: {o que prepara})
+
 **O que fazer:**
 {Descrição clara da ação a ser realizada}
 
@@ -131,6 +143,8 @@
 - {Critério de conclusão / teste}
 
 ### 2.T Testes da Fase 2 [Não Iniciada ⏳]
+
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem}
 
 > 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
 
@@ -168,6 +182,8 @@
 
 ### 3.1 {Nome da Tarefa} [Não Iniciada ⏳]
 
+**Critérios:** {CA-01, CA-03} | nenhum (preparação: {o que prepara})
+
 **O que fazer:**
 {Descrição clara da ação a ser realizada}
 
@@ -182,6 +198,8 @@
 - {Critério de conclusão / teste}
 
 ### 3.T Testes da Fase 3 [Não Iniciada ⏳]
+
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem}
 
 > 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
 
