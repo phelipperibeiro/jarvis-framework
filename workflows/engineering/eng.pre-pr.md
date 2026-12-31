@@ -76,7 +76,7 @@ Antes dos gates, em toda rodada, veja o que um comando já respondeu. Só o que 
 
 ### Provas (item 5)
 
-Vale quando o `plan.md` da sessão tem `Prova:`. Sem `Prova:` e sem `proofs.md`, os itens 3 e 5 rodam por inteiro, sem aviso.
+Vale quando o `plan.md` da sessão tem `Prova:`. Sem `Prova:` no plano, com ou sem `proofs.md`, os itens 3 e 5 rodam por inteiro, sem aviso.
 
 - **O `proofs.md` da sessão está em dia** quando o `Escopo:` é `plano inteiro` e, em cada repositório, o `Commit:` é o `HEAD` e a linha "Mudança sem commit" diz `nenhuma`. Use o resultado gravado e não rode nada.
 - **Não está em dia, ou não existe:** rode `jarvis proofs {TASK_MANAGER_KEY}` uma vez nesta rodada. O que acabou de rodar vale, mesmo com mudança sem commit; nesse caso, avise em uma linha quais arquivos estão sem commit.
@@ -94,7 +94,7 @@ Vale quando o `plan.md` da sessão tem `Prova:`. Sem `Prova:` e sem `proofs.md`,
 
 O `eng.qa.test-planner` não é chamado quando o `verification.md` da sessão atende a tudo isto:
 
-- **Está em dia:** em cada repositório, o `HEAD` é o "Commit verificado", ou todo commit de `git rev-list {verificado}..HEAD` está citado em "Fechado em". Qualquer outro commit, mesmo só de documentação, o desatualiza.
+- **Está em dia:** em cada repositório, o "Commit verificado" é o `HEAD`, ou um ancestral dele (`git merge-base --is-ancestor {verificado} HEAD`) e todo commit de `git rev-list {verificado}..HEAD` está citado em "Fechado em". Qualquer outro commit, mesmo só de documentação, o desatualiza.
 - **Não há mudança sem commit:** `git status --porcelain` vazio em cada repositório da entrega. O verificador não viu esse código.
 - **Cobriu a entrega inteira:** "Feita por" é `subagente sem a conversa`, a seção "Comportamento novo sem teste" existe (com linhas ou "Nenhum"), o `tipo` do `context.md` não é `hotfix` e o plano tem `Prova:` que não seja `manual:`.
 

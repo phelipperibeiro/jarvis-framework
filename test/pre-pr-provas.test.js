@@ -110,7 +110,7 @@ test("provas: outro commit, escopo parcial ou mudança sem commit refaz uma vez,
   exige(PRE_PR, provas(), [
     /\*\*Não está em dia, ou não existe:\*\* rode `jarvis proofs \{TASK_MANAGER_KEY\}` uma vez nesta rodada/,
     /O que acabou de rodar vale, mesmo com mudança sem commit.*avise em uma linha quais arquivos/,
-    /se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez/,
+    /\*\*Fora das provas:\*\* se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez; se ele só tem prova `manual:`, rode também o `Build`/,
   ]);
   const texto = read(PRE_PR);
   assert.ok(
@@ -134,7 +134,7 @@ test("provas: prova ou Build com falha é lacuna bloqueadora, e a revisão conti
 });
 
 test("provas: sem proofs.md nem Prova os itens 3 e 5 rodam como hoje", () => {
-  exige(PRE_PR, provas(), [/Sem `Prova:` e sem `proofs\.md`, os itens 3 e 5 rodam por inteiro, sem aviso/]);
+  exige(PRE_PR, provas(), [/Sem `Prova:` no plano, com ou sem `proofs\.md`, os itens 3 e 5 rodam por inteiro, sem aviso/]);
 });
 
 test("provas: sem o comando ou com saída 2 avisa e roda o item 5 como hoje", () => {
@@ -156,7 +156,7 @@ test("verificação: sem Prova no plano o item 3 não é dispensado", () => {
 test("verificação: em dia e cobrindo a entrega dispensa o test-planner e registra nas Evidências", () => {
   exige(PRE_PR, verificacao(), [
     /O `eng\.qa\.test-planner` não é chamado quando o `verification\.md`/,
-    /o `HEAD` é o "Commit verificado", ou todo commit de `git rev-list \{verificado\}\.\.HEAD` está citado em "Fechado em"/,
+    /o "Commit verificado" é o `HEAD`, ou um ancestral dele \(`git merge-base --is-ancestor \{verificado\} HEAD`\) e todo commit de `git rev-list \{verificado\}\.\.HEAD` está citado em "Fechado em"/,
     /as Evidências dizem `dispensado \(verification\.md\)`/,
   ]);
   exige(`${PRE_PR} (item 3)`, gate(3), [/\*\*Se a "Conferência mecânica" não o dispensou\*\*, invoque/]);
@@ -172,13 +172,14 @@ test("verificação: achado aberto vira lacuna importante do item 3, sem nova bu
 });
 
 test("verificação: comportamento sem teste que não virou achado é lacuna menor do item 3", () => {
-  exige(PRE_PR, verificacao(), [/cada linha de "Comportamento novo sem teste" que não virou achado é ⚪/]);
+  exige(PRE_PR, verificacao(), [/cada linha de "Comportamento novo sem teste" que não virou achado é ⚪, salvo a que um teste criado depois já cobre/]);
 });
 
 test("verificação: ausente, desatualizada, hotfix, só manual ou feita pelo autor roda o item 3 como hoje", () => {
   exige(PRE_PR, verificacao(), [
     /Qualquer outro commit, mesmo só de documentação, o desatualiza/,
-    /\*\*Não há mudança sem commit:\*\*/,
+    /\*\*Não há mudança sem commit:\*\* `git status --porcelain` vazio em cada repositório/,
+    /a seção "Comportamento novo sem teste" existe \(com linhas ou "Nenhum"\)/,
     /"Feita por" é `subagente sem a conversa`/,
     /o `tipo` do `context\.md` não é `hotfix`/,
     /Se faltar qualquer uma, ou se a pessoa pedir, o item 3 roda\./,
@@ -186,7 +187,10 @@ test("verificação: ausente, desatualizada, hotfix, só manual ou feita pelo au
 });
 
 test("verificação: item dispensado conta como rodado na rodada seguinte e no critério de parada", () => {
-  exige(PRE_PR, verificacao(), [/\*\*conta como rodado\*\* no `Commit:` deste relatório/]);
+  exige(PRE_PR, verificacao(), [
+    /\*\*conta como rodado\*\* no `Commit:` deste relatório/,
+    /que o `verification\.md` não responde continua pendente/,
+  ]);
   const inteira = secao(RODADAS, "Rodada incremental").split("\n").find((l) => l.startsWith("- **Branch inteira")) ?? "";
   exige(RODADAS, inteira, [/O item 3 dispensado pelo `verification\.md`.*conta como rodado.*na rodada seguinte, ele recebe só o recorte/]);
   exige(REGRA, secao(REGRA, "Fechamento"), [/itens 2 e 3, rodaram nesta rodada; o item 3 dispensado pelo `verification\.md` conta como rodado/]);
@@ -237,7 +241,7 @@ function rodaBusca() {
     git("add", "a.ts");
     git("commit", "-q", "-m", "base");
     git("checkout", "-q", "-b", "tarefa");
-    const commitado = ["um", `${M.ts} antigo`, "tres", `${M.skip}'x')`, `const o = { ${M.tls} };`];
+    const commitado = ["um", `${M.ts} antigo`, "tres", `${M.skip}'x')`, `const o = { ${M.tls} };`, `${M.ts} novo`];
     grava("a.ts", commitado);
     grava("guia.md", [`Nunca use ${M.skip}`]);
     grava("ação.js", ["ok", `${M.eslint} no-undef`]);
@@ -258,7 +262,8 @@ test("busca: acha os marcadores só nas linhas novas, com arquivo e linha", semB
   assert.deepEqual(rodaBusca(), [
     `a.ts:4:${M.skip}'x')`,
     `a.ts:5:const o = { ${M.tls} };`,
-    `a.ts:6:${M.only}'y')`,
+    `a.ts:6:${M.ts} novo`,
+    `a.ts:7:${M.only}'y')`,
     `ação.js:2:${M.eslint} no-undef`,
     `novo arquivo.json:2:  ${M.tlsJson}`,
   ]);
