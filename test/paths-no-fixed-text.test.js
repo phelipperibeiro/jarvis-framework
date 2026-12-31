@@ -27,6 +27,8 @@ const TARGETS = [
   "templates/engineering/plan-template.md",
   "templates/engineering/PR-template.md",
   "workflows/engineering/eng.pre-pr.md",
+  "rules-on-demand/engineering/eng.pre-pr-rules.md",
+  "rules-on-demand/engineering/eng.pre-pr-rodadas-rules.md",
   "skills/jarvis-init/SKILL.md",
   "skills/jarvis-init/assets/upgrade.md",
   "skills/jarvis-init/assets/exemplo-execucao.md",
