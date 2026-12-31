@@ -201,7 +201,7 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
    - Criar código limpo e documentado
    - Adicionar comentários explicativos
 
-3. **Criar testes, na mesma tarefa do código**
+3. **Criar testes, na mesma tarefa do código** (com `Run: nenhum (conferência manual)`, não crie testes: pule este passo)
    - Primeiro, o teste de cada prova `run` da tarefa: ele falha se o critério não for cumprido. A `{fase}.T` não recebe teste adiado: só os que cruzam tarefas
    - Testes unitários para cada função/método
    - Cobrir casos de sucesso e erro
@@ -225,10 +225,11 @@ Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada v
 **Conferir as provas** de cada tarefa da fase (com **Tarefa a tarefa**, só as dela), pela seção "Prova da tarefa" de `$IDE/rules-on-demand/engineering/eng.plan-rules.md`:
 
 1. **`run {nome} | {teste}`:** use a execução do `Run {nome}` feita acima, sem rodar de novo para cada prova. Grave a saída num arquivo temporário fora do repositório, sem `|` depois do comando (ele esconde o código de saída), e procure o nome por texto exato (`grep -F`). Vale a linha do **resultado** do teste: título de grupo não conta, nem linha marcada como pulada (`skip`, `todo` ou equivalente).
-2. **Comando sozinho:** rode-o na pasta do bloco de comandos; passa com código de saída 0.
+2. **Comando sozinho:** rode-o na pasta do bloco de comandos; passa com código de saída 0. Se ele é igual a um `Run` ou `Build` já rodado acima, vale essa execução. Se ele roda testes, confira na saída que ao menos um rodou: nenhum teste executado é prova vermelha.
 3. **`manual:`:** com aprovação por fase ou por tarefa, mostre o que conferir na 4.1; a validação da pessoa é a conferência. Com **Todas de uma vez**, acrescente `(a conferir)` ao fim da linha da prova no `plan.md` e siga. Nunca diga que uma prova manual passou sem a pessoa ter conferido.
 4. **Prova verde:** se o nome real do teste é diferente do previsto, troque-o no `plan.md` pelo nome copiado da saída, sem símbolo, número nem duração. Só o nome muda: trocar o tipo da prova ou o que ela confere é desvio do plano (5.2) e pede o ok do usuário.
 5. **Prova vermelha ou teste não encontrado: pare.** A tarefa não é marcada `[Completada ✅]` nem commitada. Teste não encontrado com o comando verde: se a ferramenta não imprime o nome dos testes que passam, pergunte se pode usar a variante que imprime (ex.: `pytest -v`) e, com o Sim, troque o `Run` do cabeçalho, com a origem `informado pelo usuário`; com o Não, a prova vira um comando que roda só aquele teste. Se ela imprime, o teste não rodou: ache o motivo (nome errado, arquivo fora da suíte, teste pulado) e corrija.
+6. **Commit de parada (1.3):** só entra nele, e só é marcada `[Completada ✅]`, a tarefa que já passou por esta conferência; a que ainda não passou é conferida antes ou fica sem commit.
 
 ### 3.3 Análise e Implementação de Testes
 
@@ -274,7 +275,7 @@ Se a estratégia de testes (definida pelo `test-architect` no `eng.start`) indic
 
 #### 3.3.3 Revalidar
 
-Após implementar os testes, rode de novo os comandos da 3.2 e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste. Teste acrescentado aqui que cobre um critério vira mais uma linha em `Prova:` da tarefa. O que a 3.3 acrescenta no fim da fase sai no commit da `{fase}.T`, como diz a 1.3.
+Após implementar os testes, rode de novo os comandos da 3.2, reconfira as provas nessa saída e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste. Teste acrescentado aqui que cobre um critério vira mais uma linha em `Prova:` da tarefa. O que a 3.3 acrescenta no fim da fase sai no commit da `{fase}.T`, como diz a 1.3.
 
 > 💡 **Fluxo**: Implementa código → test-planner (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
 
@@ -301,12 +302,12 @@ Após implementar os testes, rode de novo os comandos da 3.2 e confira que cada 
 
 🔎 Provas: {n} verdes, {m} manuais ({k} a conferir)   ← plano sem `Prova:`: sem este bloco
 - {N.n} · {CA-NN}: {linha do resultado copiada da saída, ou o comando e o código de saída}
-- {N.n} · {CA-NN}: manual: {o que conferir}
+- {N.n} · {CA-NN}: manual: {o que conferir}   ← prova sem critério: só `{N.n}:`
 
 📝 Decisões tomadas:
 - {decisão_1}: {justificativa}
 
-❓ Aguardando sua validação para atualizar o plan.md
+❓ Aguardando sua validação para atualizar o plan.md   ← com "Todas de uma vez", sem esta linha: não há pausa
 ```
 
 Com **Tarefa a tarefa**, o título é `✅ IMPLEMENTAÇÃO CONCLUÍDA - Tarefa {N.n} (Fase {N})`, com os arquivos, os testes e as decisões só da tarefa, e a pausa é a mesma: aguarde a validação antes de marcar a tarefa no `plan.md` e de commitar.
@@ -327,7 +328,7 @@ Se o usuário solicitar mudanças:
 
 Atualize o `plan.md`:
 
-1. Mudar status das tarefas para `[Completada ✅]`, só as que têm todas as provas verdes na 3.2 (a `manual:` não trava: a pessoa a conferiu ou ela está marcada `(a conferir)`)
+1. Mudar status das tarefas para `[Completada ✅]`, só as que têm todas as provas verdes na última conferência (3.2 ou 3.3.3; a `manual:` não trava: a pessoa a conferiu ou ela está marcada `(a conferir)`)
 2. Mudar status da fase para `[Completada ✅]`
 3. Adicionar seção de comentários
 

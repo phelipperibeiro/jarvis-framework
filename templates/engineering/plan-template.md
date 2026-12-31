@@ -72,7 +72,7 @@
 
 **Prova:**
 - {CA-01}: `run {nome} | {nome do teste}`
-- {CA-03}: `{comando}` | manual: {o que a pessoa confere}
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 1.2 {Nome da Tarefa} [Não Iniciada ⏳]
 
@@ -90,11 +90,11 @@
 
 **Prova:**
 - {CA-01}: `run {nome} | {nome do teste}`
-- {CA-03}: `{comando}` | manual: {o que a pessoa confere}
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 1.T Testes da Fase 1 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (confere a fase)
 
 > 🧪 **Obrigatório**: Toda fase termina com as provas das tarefas dela verdes. O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas.
 
@@ -144,7 +144,7 @@
 
 **Prova:**
 - {CA-01}: `run {nome} | {nome do teste}`
-- {CA-03}: `{comando}` | manual: {o que a pessoa confere}
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 2.2 {Nome da Tarefa} [Não Iniciada ⏳]
 
@@ -162,11 +162,11 @@
 
 **Prova:**
 - {CA-01}: `run {nome} | {nome do teste}`
-- {CA-03}: `{comando}` | manual: {o que a pessoa confere}
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 2.T Testes da Fase 2 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (confere a fase)
 
 > 🧪 **Obrigatório**: Toda fase termina com as provas das tarefas dela verdes. O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas.
 
@@ -216,11 +216,11 @@
 
 **Prova:**
 - {CA-01}: `run {nome} | {nome do teste}`
-- {CA-03}: `{comando}` | manual: {o que a pessoa confere}
+- {CA-03}: `{comando}` _(ou `manual: {o que a pessoa confere}`)_
 
 ### 3.T Testes da Fase 3 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (confere a fase)
 
 > 🧪 **Obrigatório**: Toda fase termina com as provas das tarefas dela verdes. O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas.
 

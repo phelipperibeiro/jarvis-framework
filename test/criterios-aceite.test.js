@@ -104,7 +104,7 @@ test("plan-template: toda tarefa, inclusive a X.T, tem o campo Critérios logo a
   for (const t of tarefas) {
     const [titulo, , campo] = t.split("\n");
     const esperado = /^### \d+\.T /.test(titulo)
-      ? /^\*\*Critérios:\*\* \{os CA-NN que os testes desta tarefa cobrem\} \| nenhum \(preparação: \{o que prepara\}\)$/
+      ? /^\*\*Critérios:\*\* \{os CA-NN que os testes desta tarefa cobrem\} \| nenhum \(confere a fase\)$/
       : /^\*\*Critérios:\*\* \{CA-01, CA-03\} \| nenhum \(preparação: \{o que prepara\}\)$/;
     assert.match(campo, esperado, `${PLANO}, "${titulo}". ${DE_PROPOSITO}`);
   }
@@ -115,9 +115,9 @@ test("eng.plan: lê os critérios, exige o campo, confere no passe crítico e av
   assert.ok(secao(PLAN, "Fase 1: Leitura do Architecture").includes(AVISO), `${PLAN} sem o aviso. ${DE_PROPOSITO}`);
   exige(`${PLAN} (Fase 1)`, secao(PLAN, "Fase 1: Leitura do Architecture"), [/mostre o aviso abaixo e siga sem o campo `Critérios:`/]);
   exige(PLANO, read(PLANO), [/`architecture\.md` sem `CA-NN`: tire o campo de todas as tarefas/]);
-  exige(`${PLAN} (Fase 3)`, secao(PLAN, "Fase 3: Criação do Plano"), [/\*\*Critérios\*\*: os `CA-NN`.*`nenhum \(preparação: .*na `X\.T`, os que os testes dela cobrem/]);
+  exige(`${PLAN} (Fase 3)`, secao(PLAN, "Fase 3: Criação do Plano"), [/\*\*Critérios\*\*: os `CA-NN`.*`nenhum \(preparação: .*na `X\.T`, os que os testes dela cobrem, ou `nenhum \(confere a fase\)`/]);
   exige(`${PLAN} (Fase 4)`, secao(PLAN, "Fase 4: Validação"), [
-    /Passe crítico.*toda tarefa cita ao menos um `CA-NN` que existe no `architecture\.md` ou diz que é preparação \(não vale para `architecture\.md` sem `CA-NN`\)/,
+    /Passe crítico.*toda tarefa cita ao menos um `CA-NN` que existe no `architecture\.md` ou diz que é preparação ou que confere a fase \(não vale para `architecture\.md` sem `CA-NN`\)/,
     /"Mudança de critério" de `eng\.start-rules\.md`/,
   ]);
 });

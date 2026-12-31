@@ -45,11 +45,11 @@ test("eng.plan-rules: a prova tem três formatos e o critério na frente", () =>
     /Toda tarefa tem ao menos uma prova, inclusive a `X\.T`/,
     /\n- CA-01: `run unit \| .+`\n- CA-02, CA-03: `npm run build`\n- CA-04: manual: /,
     /\| `run \{nome\} \\\| \{teste\}` \|.*`Run` do cabeçalho.*`\{repo\}: \{nome\}`.*código 0 e o nome do teste está na saída, sem marca de pulado/,
-    /\| `\{comando\}` \|.*código 0/,
+    /\| `\{comando\}` \|.*código 0; se ele roda testes, ao menos um rodou/,
     /\| `manual: \{o que a pessoa confere\}` \|/,
     /só o nome do teste.*sem símbolo.*sem duração/,
     /Cada `CA-NN` não riscado da seção 1\.4 aparece em ao menos uma prova/,
-    /Sem prefixo:\*\* tarefa de preparação.*`architecture\.md` sem `CA-NN`/,
+    /Sem prefixo:\*\* tarefa de preparação e `X\.T` sem teste entre tarefas.*`architecture\.md` sem `CA-NN`/,
   ]);
   exige(REGRA_PLAN, secao(REGRA_PLAN, "Fase 4: Detalhamento de Tarefas"), [/- \*\*Prova\*\*: /]);
 });
@@ -75,7 +75,7 @@ test("plan-template: a X.T existe em toda fase e pede só testes que cruzam tare
   const fases = texto.match(/^## FASE \d+/gm);
   const deTeste = tarefasDoTemplate().filter((t) => /^### \d+\.T /.test(t));
   assert.equal(deTeste.length, fases.length);
-  for (const t of deTeste) exige(PLANO, t, [/O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas/, /Sem teste entre tarefas, só esta linha/]);
+  for (const t of deTeste) exige(PLANO, t, [/O teste de cada tarefa é escrito na própria tarefa; aqui ficam só os testes que cruzam tarefas/, /Sem teste entre tarefas, só esta linha/, /\| nenhum \(confere a fase\)/]);
   exige(`${REGRA_PLAN} (Prova da tarefa)`, provaDaTarefa(), [/`X\.T`:\*\* existe em toda fase e guarda só os testes que cruzam tarefas\. Sem nenhum, a prova dela é o comando de cada `Run`/]);
 });
 
@@ -100,7 +100,7 @@ test("eng.plan: toda tarefa sai com Prova", () => {
 
 test("eng.plan: o passe crítico confere que o Run citado existe", () => {
   exige(`${PLAN} (Fase 4)`, passeCritico(), [/todo `run \{nome\}` tem o `Run \{nome\}` no cabeçalho/]);
-  exige(REGRA_PLAN, checklistDoPlano(), [/Todo `run \{nome\}` das provas tem o `Run \{nome\}` no cabeçalho/]);
+  exige(REGRA_PLAN, checklistDoPlano(), [/Todo `run \{nome\}` das provas tem o `Run \{nome\}` no cabeçalho, e o comando dele alcança o arquivo onde o teste vai ficar/]);
 });
 
 test("eng.plan: todo critério tem ao menos uma prova", () => {
@@ -145,7 +145,7 @@ test("eng.work: plano sem Prova tem aviso de uma linha e não é alterado", () =
 });
 
 test("eng.work: o teste da prova nasce na mesma tarefa do código", () => {
-  exige(`${WORK} (3.1)`, secao(WORK, "3.1 Implementar Código"), [/Criar testes, na mesma tarefa do código/, /A `\{fase\}\.T` não recebe teste adiado/]);
+  exige(`${WORK} (3.1)`, secao(WORK, "3.1 Implementar Código"), [/Criar testes, na mesma tarefa do código/, /A `\{fase\}\.T` não recebe teste adiado/, /com `Run: nenhum \(conferência manual\)`, não crie testes/]);
 });
 
 test("eng.work: prova vermelha ou não encontrada não completa nem commita", () => {
@@ -155,26 +155,33 @@ test("eng.work: prova vermelha ou não encontrada não completa nem commita", ()
     /Vale a linha do \*\*resultado\*\* do teste.*nem linha marcada como pulada/,
     /Prova vermelha ou teste não encontrado: pare\.\*\* A tarefa não é marcada `\[Completada ✅\]` nem commitada/,
     /se a ferramenta não imprime o nome.*pergunte se pode usar a variante/,
+    /procure o nome por texto exato \(`grep -F`\)/,
+    /Comando sozinho:\*\*.*passa com código de saída 0\..*vale essa execução\..*nenhum teste executado é prova vermelha/,
+    /`manual:`:\*\* com aprovação por fase ou por tarefa,.*a validação da pessoa é a conferência/,
+    /Se ela imprime, o teste não rodou: ache o motivo .* e corrija/,
+    /Commit de parada \(1\.3\):\*\* só entra nele.*a tarefa que já passou por esta conferência/,
   ]);
-  exige(`${WORK} (5.1)`, secao(WORK, "5.1 Marcar Fase como Concluída"), [/só as que têm todas as provas verdes na 3\.2/]);
+  exige(`${WORK} (5.1)`, secao(WORK, "5.1 Marcar Fase como Concluída"), [/só as que têm todas as provas verdes na última conferência/]);
   exige(`${WORK} (5.3)`, secao(WORK, "5.3 Commit da Fase ou da Tarefa"), [/prova está vermelha ou não foi encontrada → \*\*NÃO commitar\*\*/]);
 });
 
 test("eng.work: o nome previsto é trocado pelo nome da saída", () => {
-  exige(`${WORK} (3.2)`, validacoes(), [/troque-o no `plan\.md` pelo nome copiado da saída.*Só o nome muda/]);
+  exige(`${WORK} (3.2)`, validacoes(), [/troque-o no `plan\.md` pelo nome copiado da saída.*Só o nome muda: trocar o tipo da prova ou o que ela confere é desvio do plano \(5\.2\) e pede o ok do usuário/]);
 });
 
 test("eng.work: o resultado conta provas verdes, manuais e a conferir", () => {
   const contagem = /Provas: \{n\} verdes, \{m\} manuais \(\{k\} a conferir\)/;
-  exige(`${WORK} (4.1)`, secao(WORK, "4.1 Apresentar Resultado"), [contagem]);
+  exige(`${WORK} (4.1)`, secao(WORK, "4.1 Apresentar Resultado"), [contagem, /linha do resultado copiada da saída, ou o comando e o código de saída/, /com "Todas de uma vez", sem esta linha: não há pausa/]);
   exige(`${WORK} (6.2)`, secao(WORK, "6.2 Se Todas as Fases Foram Concluídas"), [contagem, /Falta você conferir/]);
   exige(`${WORK} (3.2)`, validacoes(), [/Com \*\*Todas de uma vez\*\*, acrescente `\(a conferir\)`/, /Nunca diga que uma prova manual passou sem a pessoa ter conferido/]);
-  exige(`${WORK} (3.3.3)`, secao(WORK, "3.3.3 Revalidar"), [/vira mais uma linha em `Prova:`/]);
+  exige(`${WORK} (3.3.3)`, secao(WORK, "3.3.3 Revalidar"), [/reconfira as provas nessa saída/, /vira mais uma linha em `Prova:`/]);
 });
 
 test("regra e guia do eng.work pedem a prova da tarefa", () => {
   exige(REGRA_WORK, secao(REGRA_WORK, "Checklist de Conclusão de Fase"), [/Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `\(a conferir\)`/]);
   exige(REGRA_WORK, secao(REGRA_WORK, "Fase de Implementação"), [/teste de cada prova na mesma tarefa do código/]);
+  exige(REGRA_WORK, read(REGRA_WORK), [/leva os testes que cruzam tarefas e o que a 3\.3 acrescenta/, /a prova de cada tarefa pronta conferida \(3\.2\)/]);
+  exige(REGRA_PLAN, secao(REGRA_PLAN, "Regras de Status"), [/Marcar como `Completada ✅` somente com a prova verde/]);
   exige(GUIA_WORK, secao(GUIA_WORK, "Como funciona"), [/Prova vermelha ou teste não encontrado: para/]);
   exige(GUIA_WORK, secao(GUIA_WORK, "Regras que importam"), [/Tarefa só fica completa com a prova verde/, /Plano sem `Prova:`/]);
 });
