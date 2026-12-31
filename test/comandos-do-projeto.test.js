@@ -159,7 +159,7 @@ test("plan-template: comandos no cabeçalho, no formato do skill, e a tabela por
   exige(PLANO, secao(PLANO, "Camadas e testes"), [/\| Camada \| Tipo de teste \| O que precisa cobrir \| Onde fica \| Comando \|/]);
   const testes = read(PLANO).split(/^(?=### )/m).filter((t) => /^### \d+\.T /.test(t));
   assert.equal(testes.length, 3);
-  for (const t of testes) exige(PLANO, t, [/\*\*O que cobrir:\*\* .*"Camadas e testes"/, /Executar `Run \{nome\}` do cabeçalho/]);
+  for (const t of testes) exige(PLANO, t, [/\*\*O que cobrir:\*\* .*"Camadas e testes"/, /\{comando do Run \{nome\} do cabeçalho\}/]);
 });
 
 test("sem percentual de cobertura no plano, na 6.5 do architecture.md e no eng.start", () => {
@@ -238,7 +238,7 @@ test("conferência manual: ninguém exige nem cria teste, nem diz que passou", (
     /Com `Run: nenhum \(conferência manual\)`.*pule a 3\.3\.1 e a 3\.3\.2 e não crie testes/,
   ]);
   exige(REGRA_PR, secao(REGRA_PR, "Checklist de Conclusão"), [/com `Run: nenhum`, conferida à mão/]);
-  exige(PLANO, read(PLANO), [/Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual/]);
+  exige(PLANO, read(PLANO), [/Com `Run: nenhum`, troque as duas por `manual:` com o roteiro de conferência manual/]);
   exige(ARCHITECTURE, secao(ARCHITECTURE, "6.5 Estratégia de Testes"), [/ou a conferência manual, se o projeto segue sem testes automatizados/]);
   exige(SKILL_PR, read(SKILL_PR), [/não diga que os testes passaram/, /com `Run: nenhum`: conferência manual feita/]);
   for (const f of [WORK, PR, SKILL_PR]) exige(f, read(f), [/Run: nenhum`.*"— sem testes automatizados/]);
