@@ -1,14 +1,32 @@
 // Testes do `jarvis proofs` (#304): leitor do plan.md, execução das provas, relatório e comando.
 // Rode com: npm run test:filtro
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codeSpans, parsePlan, selectProofs } from "../bin/lib/proofs/plan-reader.js";
+import { MAX_LINE, TAIL_LINES, runCommand } from "../bin/lib/proofs/run-command.js";
+import { executeProofs, showsTestRan } from "../bin/lib/proofs/run-proofs.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const APROVADO = '2026-12-31 por ana.souza: "Aprovar e implementar agora"';
+
+// O `node --test` avisa os filhos por esta variável, e o que eles imprimem muda.
+const ENV = { ...process.env };
+delete ENV.NODE_TEST_CONTEXT;
+
+const temporarias = [];
+after(() => temporarias.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+/** Workspace temporário com as pastas pedidas. */
+function workspace(...pastas) {
+  const dir = mkdtempSync(join(tmpdir(), "jarvis-proofs-"));
+  temporarias.push(dir);
+  for (const p of pastas) mkdirSync(join(dir, p), { recursive: true });
+  return dir;
+}
 
 /** Um plan.md com uma tarefa por item de `tarefas` (`{ "1.1": ["- CA-01: `x`"] }`). */
 function plano({ aprovado = APROVADO, blocos, tarefas }) {
@@ -238,4 +256,246 @@ test("proofs: codeSpans separa crases simples, duplas e o que está entre parên
       ["origem", true],
     ]
   );
+});
+
+// --- Execução -------------------------------------------------------------------------------
+
+const TOKEN = "abcdefghij0123456789KLMN";
+
+/** Lê o plano montado e executa as provas num workspace com a pasta `app/`. */
+async function executar({ runs = {}, build = "nenhum", tarefas, arquivos = {}, timeout }) {
+  const root = workspace("app");
+  for (const [nome, texto] of Object.entries(arquivos))
+    writeFileSync(join(root, "app", nome), texto);
+  const blocos = [
+    "**Comandos de `app`** (rodar em `app/`):",
+    ...Object.entries(runs).map(([nome, c]) => `- Run ${nome}: \`${c}\` (\`package.json\`)`),
+    `- Build: ${build}`,
+  ];
+  const p = parsePlan(plano({ blocos, tarefas }));
+  assert.equal(mensagens(p), "");
+  const saida = await executeProofs(p.proofs, { root, timeout, env: ENV });
+  return { root, ...saida, rotulos: saida.results.map((r) => r.label) };
+}
+
+test(
+  "proofs: --timeout encerra o comando e os filhos dele",
+  { skip: process.platform === "win32" },
+  async () => {
+    const r = await executar({
+      runs: { unit: "sleep 60 & echo $! > filho.pid; echo começou; wait" },
+      tarefas: { 1.1: ["- CA-08: `run unit | começou`"] },
+      timeout: 0.5,
+    });
+    assert.equal(r.code, 1);
+    assert.deepEqual(r.rotulos, ["falhou (tempo esgotado)"]);
+    const pid = Number(readFileSync(join(r.root, "app/filho.pid"), "utf8"));
+    assert.throws(() => process.kill(pid, 0), /ESRCH/, "o filho continuou rodando");
+  }
+);
+
+test(
+  "proofs: filho em segundo plano não segura o comando que já saiu",
+  { skip: process.platform === "win32" },
+  async () => {
+    const r = await runCommand("sleep 60 & echo pronto", { cwd: workspace() });
+    assert.deepEqual([r.code, r.tail], [0, ["pronto"]]);
+    assert.ok(r.ms < 20000, String(r.ms));
+  }
+);
+
+test("proofs: cores saem antes da busca e da gravação", async () => {
+  const r = await executar({
+    runs: { unit: "printf '\\033[32m✓\\033[0m cria \\033[1ma conta\\033[0m\\r\\n'" },
+    tarefas: { 1.1: ["- `run unit | cria a conta`"] },
+  });
+  assert.deepEqual(r.rotulos, ["passou"]);
+  assert.deepEqual(r.executions[0].result.tail, ["✓ cria a conta"]);
+});
+
+test("proofs: linha com segredo vira aviso, inclusive a chave privada inteira", async () => {
+  const chave = [
+    "-----BEGIN RSA PRIVATE KEY-----",
+    "MIIabc",
+    "MIIdef",
+    "-----END RSA PRIVATE KEY-----",
+  ];
+  const cwd = workspace();
+  const nome = `✓ usa o token=${TOKEN}`;
+  writeFileSync(join(cwd, "saida.txt"), ["antes", nome, ...chave, "depois"].join("\n"));
+  const vistas = [];
+  const r = await runCommand("cat saida.txt", { cwd, onLine: (l) => vistas.push(l) });
+  assert.deepEqual(r.tail, [
+    "antes",
+    '[linha removida: chave "token"]',
+    "[linha removida: chave privada (PEM)]",
+    "depois",
+  ]);
+  assert.ok(vistas.includes(nome), "a busca do nome vê a linha antes da troca");
+});
+
+test("proofs: a saída guarda só o fim, com a linha cortada", async () => {
+  const cwd = workspace();
+  const linhas = Array.from({ length: 100 }, (_, i) => `linha ${i + 1}`);
+  writeFileSync(join(cwd, "saida.txt"), [...linhas, "x".repeat(2000), "", ""].join("\n"));
+  const { tail } = await runCommand("cat saida.txt; echo erro >&2; exit 3", { cwd });
+  assert.ok(tail.length <= TAIL_LINES);
+  assert.ok(tail.includes("erro"), "a saída de erro também entra");
+  assert.ok(tail.includes(`${"x".repeat(MAX_LINE)}…`));
+  assert.ok(!tail.includes("linha 50"));
+});
+
+test("proofs: tudo verde sai com 0", async () => {
+  const r = await executar({
+    runs: { unit: "echo '✓ cria a conta'" },
+    tarefas: { 1.1: ["- CA-01: `run unit | cria a conta`", "- CA-02: `true`"] },
+  });
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.rotulos, ["passou", "passou (só código de saída)"]);
+});
+
+test("proofs: prova vermelha sai com 1 e diz a tarefa e o critério", async () => {
+  const r = await executar({
+    runs: { unit: "echo '✓ cria a conta'; exit 4" },
+    tarefas: { 1.1: ["- CA-01: `run unit | cria a conta`"], 1.2: ["- CA-02: `true`"] },
+  });
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.rotulos, ["falhou (código 4)", "passou (só código de saída)"]);
+  const { proof } = r.results.find((x) => x.status === "failed");
+  assert.deepEqual([proof.task, proof.criteria], ["1.1", ["CA-01"]]);
+});
+
+test('proofs: nome ausente ou pulado é "nenhum teste rodou"', async () => {
+  const r = await executar({
+    runs: { unit: "echo 'ok 1 - cria # SKIP'; echo '# Subtest: apaga'; echo 'ok 2 - edita'" },
+    tarefas: {
+      1.1: [
+        "- `run unit | cria`",
+        "- `run unit | apaga`",
+        "- `run unit | edita`",
+        "- `run unit | some`",
+      ],
+    },
+  });
+  assert.equal(r.code, 1);
+  const nada = "nenhum teste rodou";
+  assert.deepEqual(r.rotulos, [nada, nada, "passou", nada]);
+});
+
+test("proofs: linha de cada ferramenta que conta e que não conta", () => {
+  const conta = [
+    "ok 1 - cria a conta",
+    "✔ cria a conta (0.5ms)",
+    "  ✓ todo list > cria a conta 3ms",
+    "ok 3 - todo list > cria a conta",
+    "src/todo.test.js > cria a conta",
+    "--- PASS: cria a conta (0.00s)",
+    "tests/test_a.py::cria a conta PASSED [ 50%]",
+    "test cria a conta ... ok",
+    "ok 1 - cria a conta pending de aprovação",
+  ];
+  const naoConta = [
+    "ok 1 - cria a conta # SKIP sem banco",
+    "not ok 1 - cria a conta # TODO",
+    "﹣ cria a conta (0.1ms) # SKIP",
+    "  ○ skipped cria a conta",
+    "  ✎ todo cria a conta",
+    " ↓ a.test.js > cria a conta [skipped]",
+    "    - cria a conta",
+    "--- SKIP: cria a conta (0.00s)",
+    "tests/test_a.py::cria a conta SKIPPED (sem banco) [ 50%]",
+    "test cria a conta ... ignored",
+    "  cria a conta (PENDING: Not yet implemented)",
+    "  Skipped cria a conta [1 ms]",
+    "=== RUN   cria a conta",
+    "# Subtest: cria a conta",
+    "> node --test --test-name-pattern 'cria a conta'",
+    "ok 1 - outra",
+  ];
+  for (const l of conta) assert.ok(showsTestRan(l, "cria a conta"), l);
+  for (const l of naoConta) assert.ok(!showsTestRan(l, "cria a conta"), l);
+  assert.ok(showsTestRan("ok 1 - tarefa a pular (skip) e \\#269", "tarefa a pular (skip) e #269"));
+});
+
+test("proofs: manual aparece e não conta", async () => {
+  const r = await executar({ tarefas: { 1.1: ["- CA-04: manual: abrir a fatura", "- `true`"] } });
+  assert.equal(r.code, 0);
+  assert.deepEqual(r.rotulos, ["manual", "passou (só código de saída)"]);
+  const vermelho = await executar({ tarefas: { 1.1: ["- manual: abrir", "- `false`"] } });
+  assert.equal(vermelho.code, 1);
+  assert.equal(vermelho.results[0].status, "manual");
+});
+
+test("proofs: o mesmo comando roda uma vez só", async () => {
+  const r = await executar({
+    runs: { unit: "echo x >> vezes; echo '✓ a'; echo '✓ b'" },
+    build: "`echo y >> vezes`",
+    tarefas: { 1.1: ["- `run unit | a`", "- `run unit | b`"], 1.2: ["- `echo y >> vezes`"] },
+  });
+  assert.equal(r.code, 0);
+  assert.equal(readFileSync(join(r.root, "app/vezes"), "utf8"), "x\ny\n");
+  assert.deepEqual(
+    r.executions.map((e) => [e.proofs.length, e.build]),
+    [
+      [2, false],
+      [1, true],
+    ]
+  );
+});
+
+test("proofs: os comandos rodam um de cada vez", async () => {
+  const passo = (n) => `echo ${n} >> ordem; sleep 0.2; echo ${n} >> ordem`;
+  const r = await executar({
+    build: `\`${passo("c")}\``,
+    tarefas: { 1.1: [`- \`${passo("a")}; false\``, `- \`${passo("b")}\``] },
+  });
+  assert.equal(readFileSync(join(r.root, "app/ordem"), "utf8").replaceAll("\n", ""), "aabbcc");
+  assert.equal(r.code, 1, "a primeira falhou e as outras rodaram");
+});
+
+test("proofs: os comandos do Build rodam e a falha deles sai com 1", async () => {
+  const r = await executar({
+    build: "`true`; `echo quebrou; exit 2` (`package.json`)",
+    tarefas: { 1.1: ["- `echo ok`"] },
+  });
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.rotulos, ["passou (só código de saída)"]);
+  assert.deepEqual(
+    r.executions.filter((e) => e.build).map((e) => [e.command, e.label]),
+    [
+      ["true", "passou"],
+      ["echo quebrou; exit 2", "falhou (código 2)"],
+    ]
+  );
+});
+
+test("proofs: saída real do node --test, com pulado e filtro errado", async () => {
+  const arquivos = {
+    "a.test.js": `const { test } = require("node:test");
+test("cria a conta (#12)", () => {});
+test("apaga a conta", { skip: true }, () => {});
+test("conta em breve", { todo: true }, () => {});`,
+  };
+  const r = await executar({
+    arquivos,
+    runs: {
+      unit: "node --test a.test.js",
+      filtro: "node --test --test-name-pattern=nada a.test.js",
+    },
+    tarefas: {
+      1.1: [
+        "- `run unit | cria a conta (#12)`",
+        "- `run unit | apaga a conta`",
+        "- `run unit | conta em breve`",
+      ],
+      1.2: ["- `run filtro | cria a conta (#12)`"],
+    },
+  });
+  const nada = "nenhum teste rodou";
+  assert.deepEqual(
+    r.rotulos,
+    ["passou", nada, nada, nada],
+    r.executions.map((e) => e.result.tail.join("\n")).join("\n\n")
+  );
+  assert.equal(r.code, 1);
 });
