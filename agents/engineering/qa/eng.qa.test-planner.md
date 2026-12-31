@@ -32,6 +32,8 @@ O `/eng.pre-pr` passa a branch base (a `Branch base:` do `architecture.md`) e, d
 
 **Se o pedido trouxer o `Commit:` da rodada anterior**, revise só o que mudou desde ele: `git diff {Commit da rodada anterior}` mais os arquivos não rastreados do `git status` (no modo workspace, em cada repositório; no que veio sem `Commit:`, use `git diff {BRANCH_BASE}...HEAD` mais o não commitado), no lugar do diff contra a base, mesmo que as instruções acima falem na branch inteira. Você pode ler e buscar qualquer arquivo para conferir quem é afetado, sem revisar a branch de novo. Para cada lacuna recebida (do item 3, ou sem item, em relatório antigo), responda `continua` ou `corrigida`, com a evidência. Sem o `Commit:` no pedido, revise a branch inteira, e responda do mesmo jeito sobre as lacunas que vierem.
 
+**Se o pedido trouxer o `proofs.md`**, não rode a suíte: o resultado está nele. Rodar um teste isolado, para confirmar uma suspeita, pode. Quando o `verification.md` da sessão está em dia e cobre a entrega, o `/eng.pre-pr` nem chama este agente.
+
 Devolva uma lista de lacunas, uma por item, com os campos da tabela de lacunas do `gate-checklist.md`:
 
 - **Lacuna**: o que falta ou está errado, terminando com "(item 3)", o número deste gate na lista do `/eng.pre-pr`.

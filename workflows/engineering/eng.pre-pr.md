@@ -46,9 +46,9 @@ Antes de abrir o PR/MR, este comando **revê a branch atrás de possíveis lacun
 | Skills recomendados | `/eng-backend` e `/eng-frontend` (via `eng.specializations-rules.md`) | Para validar código de backend (endpoints, autenticação, workers) ou de frontend (componentes, performance de UI, WCAG 2.1 AA); a regra também carrega as especializações registradas no ENV.md |
 | Gates › item 1 | `prod.pm-checker` (agente) | Sempre na rodada 1; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver qualquer arquivo, ou se um documento de referência mudou (Rodada incremental) — verificar alinhamento da branch com os docs de produto e engenharia |
 | Gates › item 2 | `eng.dev-code-reviewer` (agente) | Sempre na rodada 1; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver arquivo fora da pasta `docs/` da raiz do repositório (Rodada incremental) — revisar o código antes de lançar |
-| Gates › item 3 | `eng.qa.test-planner` (agente) | Sempre na rodada 1; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver arquivo fora da pasta `docs/` da raiz do repositório (Rodada incremental) — identificar gaps de cobertura de testes na branch |
+| Gates › item 3 | `eng.qa.test-planner` (agente) | Na rodada 1, salvo quando o `verification.md` o dispensa ("Conferência mecânica"), o que vale em qualquer rodada; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver arquivo fora da pasta `docs/` da raiz do repositório (Rodada incremental) — identificar gaps de cobertura de testes na branch |
 | Gates › item 4 | `eng.qa.test-architect` (agente) | Se a feature tiver requisitos não-funcionais (no `architecture.md` ou explícitos na task); da rodada 2 em diante, também só com arquivo fora da pasta `docs/` da raiz do repositório no diff desde o `Commit:` da rodada anterior |
-| Gates › item 5 | `/eng-qa` + `QA_SPECIALIZATIONS` | Sempre na rodada 1; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver qualquer arquivo, ou se o `teste-manual.md` da sessão for mais novo que o relatório da rodada anterior (Rodada incremental) — frontend e/ou backend conforme o projeto |
+| Gates › item 5 | `jarvis proofs` ou, sem as provas, `/eng-qa` + `QA_SPECIALIZATIONS` | Sempre na rodada 1, com o resultado do `proofs.md` quando ele vale ("Conferência mecânica"); da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver qualquer arquivo, ou se o `teste-manual.md` da sessão for mais novo que o relatório da rodada anterior (Rodada incremental) — frontend e/ou backend conforme o projeto |
 | Gates › item 6 | `eng.frontend.agent` (agente) | Se a branch tiver mudanças de interface (componentes, estilos, estado); da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior as tiver, ou se o `teste-manual.md` da sessão for mais novo que o relatório da rodada anterior |
 | Gates › item 7 | `eng.ux-designer.agent` (agente) | Se a branch introduzir nova feature de UI ou alterar fluxo de usuário; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior o fizer |
 | Gates › item 8 | Nenhuma — checklist inline | Se a branch tocar em auth, sessions, inputs de usuário, CORS, CSP, permissões ou adicionar endpoints públicos; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior os tocar |
@@ -70,15 +70,71 @@ O `/eng.pre-pr` pode rodar mais de uma vez na mesma sessão. Antes dos gates, ve
 - **Não há:** é a primeira rodada. Rode os gates pela condição de cada um e grave o relatório com `Rodada: 1`, sem a seção "Resolução da rodada anterior".
 - **Há:** leia `$IDE/rules-on-demand/engineering/eng.pre-pr-rodadas-rules.md` e siga-o. É lá que estão as seções "Rodadas" (como preservar a rodada anterior), "Rodada incremental" (que gate roda e o que ele revisa) e "Resolução da rodada anterior", citadas neste arquivo.
 
+## Conferência mecânica
+
+Antes dos gates, em toda rodada, veja o que um comando já respondeu. Só o que faltar vai para um agente.
+
+### Provas (item 5)
+
+Vale quando o `plan.md` da sessão tem `Prova:`. Sem `Prova:` e sem `proofs.md`, os itens 3 e 5 rodam por inteiro, sem aviso.
+
+- **O `proofs.md` da sessão está em dia** quando o `Escopo:` é `plano inteiro` e, em cada repositório, o `Commit:` é o `HEAD` e a linha "Mudança sem commit" diz `nenhuma`. Use o resultado gravado e não rode nada.
+- **Não está em dia, ou não existe:** rode `jarvis proofs {TASK_MANAGER_KEY}` uma vez nesta rodada. O que acabou de rodar vale, mesmo com mudança sem commit; nesse caso, avise em uma linha quais arquivos estão sem commit.
+- **Sem o comando** (`proofs` não aparece em `jarvis --help`) **ou com saída 2:** mostre o aviso abaixo e rode o item 5 por inteiro. Plano sem aprovação não é aprovado aqui.
+
+  ```
+  ℹ️ Provas não conferidas pelo jarvis proofs ({comando ausente | motivo da saída 2}): rodo os testes no item 5.
+  ```
+
+- **Fora das provas:** se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez; se ele só tem prova `manual:`, rode também o `Build`.
+- **Lacunas**, na área Testes e com "(item 5)": prova ou comando de `Build` que falhou é 🔴, e a revisão continua; `CA-NN` não riscado do `architecture.md` que não aparece em nenhuma prova é 🟡; prova `manual:` marcada `(a conferir)` no plano é 🟡.
+- **A todo agente dos gates**, passe o caminho do `proofs.md` e a frase "não rode a suíte: o resultado está no `proofs.md`". Rodar um teste isolado, para confirmar uma suspeita, continua permitido.
+
+### Verificação (item 3)
+
+O `eng.qa.test-planner` não é chamado quando o `verification.md` da sessão atende a tudo isto:
+
+- **Está em dia:** em cada repositório, o `HEAD` é o "Commit verificado", ou todo commit de `git rev-list {verificado}..HEAD` está citado em "Fechado em". Qualquer outro commit, mesmo só de documentação, o desatualiza.
+- **Não há mudança sem commit:** `git status --porcelain` vazio em cada repositório da entrega. O verificador não viu esse código.
+- **Cobriu a entrega inteira:** "Feita por" é `subagente sem a conversa`, a seção "Comportamento novo sem teste" existe (com linhas ou "Nenhum"), o `tipo` do `context.md` não é `hotfix` e o plano tem `Prova:` que não seja `manual:`.
+
+Se faltar qualquer uma, o item 3 roda. Dispensado, o item 3:
+
+- **vira lacuna do que ficou aberto**, sem nova busca, na área Testes e com "(item 3)": cada achado `aberto` é 🟡, com o motivo gravado (inclusive "discordo"); cada linha de "Comportamento novo sem teste" que não virou achado é ⚪, salvo a que um teste criado depois já cobre;
+- **conta como rodado** no `Commit:` deste relatório, e as Evidências dizem `dispensado (verification.md)`;
+- **não fecha sozinho a pendência da rodada anterior**: a lacuna do item 3 que o `verification.md` não responde continua pendente, como "Sem resposta do agente".
+
+### Busca no diff
+
+Procure os marcadores abaixo nas linhas novas da branch inteira, inclusive as sem commit (no modo workspace, em cada repositório). Arquivos `.md`, `.mdx` e `.txt` ficam de fora: eles só citam o marcador.
+
+```bash
+git -c core.quotePath=false diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$(git merge-base {BRANCH_BASE} HEAD)" |
+  awk '/^diff --git /{h=1} h&&/^\+\+\+ /{f=substr($0,7);sub(/\t$/,"",f);next} /^@@/{h=0;split($3,a,",");n=substr(a[1],2)+0;next} /^\+/{if(f!~/\.(md|mdx|txt)$/&&/\.(skip|only)\(|@ts-ignore|eslint-disable|rejectUnauthorized.?[ ]*:[ ]*false/)print f":"n":"substr($0,2);n++}'
+git -c core.quotePath=false ls-files --others --exclude-standard | while IFS= read -r f; do
+  case "$f" in *.md|*.mdx|*.txt) continue ;; esac
+  grep -InHE '\.(skip|only)\(|@ts-ignore|eslint-disable|rejectUnauthorized.?[ ]*:[ ]*false' "$f"
+done
+true
+```
+
+| Marcador | O que fazer |
+|---|---|
+| `.skip(` e `.only(` | Passe a lista ao item 2, que confere o motivo registrado; sem motivo, 🔴 "(item 2)" na área Testes |
+| `rejectUnauthorized: false` | Lacuna 🔴 na área Segurança; em arquivo de teste, 🟡 |
+| `@ts-ignore` e `eslint-disable` | Lacuna ⚪ na área Código, só sem justificativa na própria linha ou na de cima |
+
+A lacuna aberta aqui, sem agente, termina com "(busca no diff)" no lugar do "(item N)", passa pelo passe crítico e é reavaliada em toda rodada, porque a busca sempre roda. Se um revisor apontar o mesmo marcador, fica só esta. O `DESVIO-ARQ` tem busca própria ("Desvios da arquitetura", abaixo).
+
 ## Gates (revisão)
 
-Passe a cada agente a `Branch base:` do `architecture.md` e, da rodada 2 em diante, o que a "Rodada incremental" manda passar ("Escopo da revisão"), e peça as lacunas no formato da tabela de "Lacunas" (com o "(item N)" e a Refutação; cada agente tem a seção "Quando chamado pelo `/eng.pre-pr`"). Na rodada 1, todos os gates abaixo rodam conforme a condição de cada um. Da rodada 2 em diante, vale também a seção "Rodada incremental": um gate só roda se o diff desde o `Commit:` da rodada anterior tocar o que ele lê.
+Passe a cada agente a `Branch base:` do `architecture.md` e, da rodada 2 em diante, o que a "Rodada incremental" manda passar ("Escopo da revisão"), mais o que a "Conferência mecânica" manda passar, e peça as lacunas no formato da tabela de "Lacunas" (com o "(item N)" e a Refutação; cada agente tem a seção "Quando chamado pelo `/eng.pre-pr`"). Na rodada 1, todos os gates abaixo rodam conforme a condição de cada um. Da rodada 2 em diante, vale também a seção "Rodada incremental": um gate só roda se o diff desde o `Commit:` da rodada anterior tocar o que ele lê.
 
 1. Invoque o agente [prod.pm-checker]($IDE/agents/product/prod.pm-checker.md) para apontar desalinhamentos entre a branch e os documentos de produto e de engenharia (em `$PROD_DOCS`, `$ENG_DOCS` e no Central docs).
-2. Invoque o agente [eng.dev-code-reviewer]($IDE/agents/engineering/eng.dev-code-reviewer.md) para apontar problemas de código (bugs, legibilidade, padrões do projeto) e testes enfraquecidos. Passe a ele o caminho do `plan.md` da sessão, se existir: os motivos dos testes alterados estão nos comentários de fase. Pela "Integridade dos testes" da `eng.work-rules.md`, teste removido, pulado ou enfraquecido sem motivo registrado é lacuna 🔴 "(item 2)", gravada na área Testes.
-3. Invoque o agente [eng.qa.test-planner]($IDE/agents/engineering/qa/eng.qa.test-planner.md) para apontar lacunas de cobertura de testes. Lacunas críticas: funções públicas sem teste, lógica de negócio descoberta, tratamento de erro não validado.
+2. Invoque o agente [eng.dev-code-reviewer]($IDE/agents/engineering/eng.dev-code-reviewer.md) para apontar problemas de código (bugs, legibilidade, padrões do projeto) e testes enfraquecidos. Passe a ele o caminho do `plan.md` da sessão, se existir: os motivos dos testes alterados estão nos comentários de fase. Passe também os `.skip(` e `.only(` da "Busca no diff" e o resultado do `Build` no `proofs.md`: o que o lint e a checagem de tipos já conferiram ele não aponta. Pela "Integridade dos testes" da `eng.work-rules.md`, teste removido, pulado ou enfraquecido sem motivo registrado é lacuna 🔴 "(item 2)", gravada na área Testes.
+3. **Se a "Conferência mecânica" não o dispensou**, invoque o agente [eng.qa.test-planner]($IDE/agents/engineering/qa/eng.qa.test-planner.md) para apontar lacunas de cobertura de testes. Lacunas críticas: funções públicas sem teste, lógica de negócio descoberta, tratamento de erro não validado.
 4. **Se a feature tiver requisitos não funcionais** (no `architecture.md` ou explícitos na task), invoque o agente [eng.qa.test-architect]($IDE/agents/engineering/qa/eng.qa.test-architect.md) para apontar o que falta validar (performance, segurança, quality gates).
-5. Use a base [eng-qa]($IDE/skills/eng-qa/SKILL.md) (ou a especialização registrada em `QA_SPECIALIZATIONS`) para rodar os testes automatizados da branch e registrar o resultado. Se a sessão tiver o `teste-manual.md` (teste no navegador do fim do `/eng.work`), leve à área Testes o resultado de cada cenário (✅ ⚠️ ❌) com a evidência; cenário ❌ sem correção vira lacuna 🟡 (a mesma severidade da lacuna "sem teste no navegador"; se discordar, mude na coluna Severidade).
+5. Registre o resultado dos testes automatizados da branch: o do `proofs.md`, quando ele vale ("Conferência mecânica"), sem rodar de novo; senão, use a base [eng-qa]($IDE/skills/eng-qa/SKILL.md) (ou a especialização registrada em `QA_SPECIALIZATIONS`) para rodá-los. Se a sessão tiver o `teste-manual.md` (teste no navegador do fim do `/eng.work`), leve à área Testes o resultado de cada cenário (✅ ⚠️ ❌) com a evidência; cenário ❌ sem correção vira lacuna 🟡 (a mesma severidade da lacuna "sem teste no navegador"; se discordar, mude na coluna Severidade).
 6. **Se a branch tiver mudanças de interface**, invoque o agente [eng.frontend.agent]($IDE/agents/engineering/eng.frontend.agent.md) para apontar problemas de tipagem, tokens de design e acessibilidade (WCAG 2.1 AA), aplicando as especializações de frontend registradas. Com mudança de frontend pela mesma condição da oferta de teste no navegador do `/eng.work` (Fase 6.2: área frontend no `architecture.md` ou no `plan.md`, ou arquivo `.vue`, `.svelte`, `.jsx`, `.tsx`, `.css`, `.scss`, `.sass`, `.less`, `.html` ou em `components/`, `pages/`, `views/`, `layouts/` no diff; `.ts` e `.js` só pela área) e sem `teste-manual.md` com cenários executados na sessão, aponte a lacuna 🟡 "mudança de frontend sem teste no navegador" na área Interface e UX (Refutação: o `teste-manual.md` da sessão com os cenários executados).
 7. **Se a branch introduzir nova feature de UI ou alterar fluxo de usuário**, invoque o agente [eng.ux-designer.agent]($IDE/agents/engineering/eng.ux-designer.agent.md) para apontar empty states, loading, mensagens de erro e consistência visual. Com o `teste-manual.md` na sessão, passe ao agente a evidência dos cenários (snapshots e screenshots em `.playwright-mcp/`) como base da análise.
 8. **Se a branch tocar em auth, sessions, inputs de usuário, CORS, CSP, permissões ou adicionar endpoints públicos**, aplique o checklist de segurança (padrões da base [eng-backend]($IDE/skills/eng-backend/SKILL.md) + `BACKEND_SPECIALIZATIONS`, [eng-frontend]($IDE/skills/eng-frontend/SKILL.md) + `FRONTEND_SPECIALIZATIONS` e, para infraestrutura, [eng-platform]($IDE/skills/eng-platform/SKILL.md) + `PLATFORM_SPECIALIZATIONS`): sanitização de inputs e queries parametrizadas, auth guards, headers e CORS, secrets no diff, `npm audit` sem HIGH/CRITICAL.
@@ -154,7 +210,7 @@ Critério de parada: {atingido na rodada {N} (teto de {T} rodadas da urgência `
 (uma tabela por área; a Refutação é o que, se verdadeiro, mostraria que a lacuna não existe, e o passe crítico a confere antes de gravar; a coluna Lacuna termina com o item do gate que a achou, entre parênteses, por exemplo "(item 3)", que a rodada incremental usa para saber se ela foi reavaliada; área sem lacuna: "Nenhuma lacuna encontrada."; área cujos gates não rodaram nesta rodada: "Não reavaliada nesta rodada (sem diff no escopo desde `{Commit da rodada anterior}`)", seção "Rodada incremental", que também traz o motivo do gate que falhou)
 
 ## Evidências
-{Comandos rodados (testes, lint, build, audit) e resultados. Uma linha por item de gate que rodaria: rodou na branch inteira | no recorte | no agente único | pulado | falhou ou não respondeu.}
+{Comandos rodados (testes, lint, build, audit) e resultados. Uma linha por item de gate que rodaria: rodou na branch inteira | no recorte | no agente único | pulado | falhou ou não respondeu | dispensado (verification.md), só no item 3. Provas (item 5): lido do proofs.md | refeito nesta rodada{, com os arquivos sem commit} | rodado sem o jarvis proofs.}
 
 ## PR Brief
 - Resumo do que mudou:
