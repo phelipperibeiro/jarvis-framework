@@ -2,10 +2,12 @@
 // Rode com: npm run test:filtro
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { execFileSync, spawnSync } from "node:child_process";
+import { runProofs } from "../bin/commands/proofs.js";
 import { codeSpans, parsePlan, selectProofs } from "../bin/lib/proofs/plan-reader.js";
 import { MAX_LINE, TAIL_LINES, runCommand } from "../bin/lib/proofs/run-command.js";
 import { executeProofs, showsTestRan } from "../bin/lib/proofs/run-proofs.js";
@@ -498,4 +500,236 @@ test("conta em breve", { todo: true }, () => {});`,
     r.executions.map((e) => e.result.tail.join("\n")).join("\n\n")
   );
   assert.equal(r.code, 1);
+});
+
+// --- Relatório e comando --------------------------------------------------------------------
+
+const git = (cwd, ...args) =>
+  execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+    cwd,
+    encoding: "utf8",
+  });
+
+/** Workspace completo: ENV.md, sessão da tarefa 42 com o plano, e um repositório git por pasta. */
+function montar({ blocos, tarefas, aprovado, repos = ["app"], texto }) {
+  const root = workspace(".claude", ".jarvis/sessions/eng/42", ...repos);
+  writeFileSync(
+    join(root, ".claude/ENV.md"),
+    "WORKSPACE=teste\nIDE=claude\nSESSIONS_DIR=.jarvis/sessions\n"
+  );
+  const sessao = join(root, ".jarvis/sessions/eng/42");
+  const plan = texto ?? plano({ blocos, tarefas, ...(aprovado === undefined ? {} : { aprovado }) });
+  writeFileSync(join(sessao, "plan.md"), plan);
+  for (const r of repos) {
+    git(join(root, r), "init", "-q");
+    writeFileSync(join(root, r, "a.txt"), "a");
+    git(join(root, r), "add", "a.txt");
+    git(join(root, r), "commit", "-q", "-m", "inicio");
+  }
+  const relatorio = join(sessao, "proofs.md");
+  const rodar = async (flags = {}) => {
+    const linhas = [];
+    const r = await runProofs({ _: ["42"], env: join(root, ".claude/ENV.md"), ...flags }, root, {
+      log: (l) => linhas.push(l),
+      env: ENV,
+    });
+    return { ...r, terminal: linhas.join("\n") };
+  };
+  return { root, relatorio, rodar, ler: () => readFileSync(relatorio, "utf8") };
+}
+
+const APP = [
+  "**Comandos de `app`** (rodar em `app/`):",
+  "- Run unit: `echo '✓ cria a conta'` (`package.json`)",
+  "- Build: `echo lint` (`package.json`)",
+];
+
+test("proofs: o relatório traz commit, mudança pendente, provas e fim da saída", async () => {
+  const w = montar({
+    blocos: APP,
+    tarefas: {
+      1.1: ["- CA-01: `run unit | cria a conta`", "- CA-02: `echo a | cat; exit 5`"],
+      2.1: ["- CA-03: manual: abrir a fatura"],
+    },
+  });
+  const limpo = await w.rodar({ fase: "2" });
+  assert.equal(limpo.code, 0);
+  assert.match(w.ler(), /\*\*Escopo:\*\* fase 2/);
+
+  writeFileSync(join(w.root, "app/novo.txt"), "x");
+  const { code } = await w.rodar();
+  assert.equal(code, 1);
+  const texto = w.ler();
+  const commit = git(join(w.root, "app"), "rev-parse", "HEAD").trim();
+  for (const trecho of [
+    "**Escopo:** plano inteiro",
+    "**Resultado:** ❌ provas: 1 passou, 1 falhou; 1 manual; comandos do projeto: 1 passou, 0 falharam",
+    `- **Commit:** \`${commit}\``,
+    "- **Mudança sem commit:** 1 arquivo: `novo.txt`",
+    "| 1.1 | CA-01 | `run unit \\| cria a conta` | ✅ passou |",
+    "| 1.1 | CA-02 | `echo a \\| cat; exit 5` | ❌ falhou (código 5) |",
+    "| `echo lint` | ✅ passou |",
+    "```text\n✓ cria a conta\n```",
+    "| 2.1 | CA-03 | manual: abrir a fatura | 👤 manual |",
+  ]) {
+    assert.ok(texto.includes(trecho), `${trecho}\n---\n${texto}`);
+  }
+  assert.ok(!texto.includes("fase 2"), "a execução anterior foi substituída");
+
+  git(join(w.root, "app"), "add", "novo.txt");
+  git(join(w.root, "app"), "commit", "-q", "-m", "novo");
+  await w.rodar({ tarefa: "1.1" });
+  assert.match(w.ler(), /Escopo:\*\* tarefa 1\.1[\s\S]*Mudança sem commit:\*\* nenhuma/);
+});
+
+test("proofs: um bloco por repositório tocado", async () => {
+  const blocos = ["api", "web", "infra"].flatMap((r) => [
+    `**Comandos de \`${r}\`** (rodar em \`${r}/\`):`,
+    `- Build: \`echo build-${r}\` (\`package.json\`)`,
+  ]);
+  const w = montar({
+    blocos,
+    repos: ["api", "web", "infra"],
+    tarefas: { 1.1: ["- `api: pwd`", "- `web: pwd`"] },
+  });
+  assert.equal((await w.rodar()).code, 0);
+  const titulos = w
+    .ler()
+    .split("\n")
+    .filter((l) => l.startsWith("## "));
+  assert.deepEqual(titulos, ["## `api` (em `api/`)", "## `web` (em `web/`)"]);
+  assert.match(w.ler(), /\/api\n[\s\S]*build-api[\s\S]*\/web\n[\s\S]*build-web/);
+  assert.ok(!w.ler().includes("build-infra"), "repositório sem prova selecionada não roda");
+});
+
+test("proofs: segredo no comando não vai para o relatório", async () => {
+  const w = montar({
+    blocos: [...APP.slice(0, 2), `- Build: \`echo password=${TOKEN}\``],
+    tarefas: { 1.1: [`- \`API_TOKEN=${TOKEN} env\``] },
+  });
+  const { code, terminal } = await w.rodar();
+  assert.equal(code, 0);
+  assert.ok(!w.ler().includes(TOKEN) && !terminal.includes(TOKEN));
+  assert.match(w.ler(), /linha removida: chave "token"[\s\S]*linha removida: chave "password"/);
+  const seco = await w.rodar({ dryRun: true });
+  assert.ok(!seco.terminal.includes(TOKEN));
+});
+
+test("proofs: a saída com crases e barras não quebra o relatório", async () => {
+  const w = montar({ blocos: APP, tarefas: { 1.1: ["- ``printf '```\\nx\\n' # `a` ``"] } });
+  assert.equal((await w.rodar()).code, 0);
+  assert.match(w.ler(), /````text\n```\nx\n````/);
+  assert.match(w.ler(), /\| ```` printf .* `a` ```` \|/);
+});
+
+test("proofs: --dry-run lista os comandos sem rodar nem gravar", async () => {
+  const tarefas = { 1.1: ["- `run unit | cria a conta`", "- `touch rodou`", "- manual: olhar"] };
+  for (const aprovado of [undefined, "— (aguardando aprovação)"]) {
+    const w = montar({ blocos: APP, tarefas, aprovado });
+    const { code, terminal } = await w.rodar({ dryRun: true });
+    assert.equal(code, 0);
+    for (const c of [
+      "app/ $ echo '✓ cria a conta'",
+      "app/ $ touch rodou",
+      "app/ $ echo lint",
+      "manual: olhar",
+    ]) {
+      assert.ok(terminal.includes(c), terminal);
+    }
+    assert.equal(/Sem a aprovação gravada/.test(terminal), aprovado !== undefined);
+    assert.ok(!existsSync(w.relatorio) && !existsSync(join(w.root, "app/rodou")));
+  }
+});
+
+test("proofs: sem aprovação sai com 2 e nada roda", async () => {
+  const tarefas = { 1.1: ["- `touch rodou`"] };
+  const w = montar({ blocos: APP, tarefas, aprovado: "— (aguardando aprovação)" });
+  writeFileSync(w.relatorio, "anterior");
+  const { code, error } = await w.rodar();
+  assert.equal(code, 2);
+  assert.match(error, /não tem a aprovação gravada/);
+  assert.ok(!existsSync(join(w.root, "app/rodou")));
+  assert.equal(w.ler(), "anterior");
+
+  const advisor = montar({
+    blocos: APP,
+    tarefas,
+    aprovado: "sem aprovação explícita (autonomia alta, Advisor)",
+  });
+  const r = await advisor.rodar();
+  assert.equal(r.code, 0);
+  assert.match(r.terminal, /sem aprovação explícita/);
+  assert.match(advisor.ler(), /sem aprovação explícita \(Advisor\)/);
+});
+
+test("proofs: chave, plano ou opção inválida sai com 2", async () => {
+  const w = montar({ blocos: APP, tarefas: { 1.1: ["- `touch rodou`"], 2.1: null } });
+  const casos = [
+    [{ _: [] }, /falta a chave/],
+    [{ _: ["../42"] }, /chave inválida/],
+    [{ _: [".."] }, /chave inválida/],
+    [{ _: ["99"] }, /plan\.md não encontrado/],
+    [{ _: ["42", "--fse", "1"] }, /argumento desconhecido: --fse 1/],
+    [{ fase: "1", tarefa: "1.1" }, /não as duas/],
+    [{ fase: "x" }, /--fase inválida/],
+    [{ fase: "9" }, /fase 9 não existe/],
+    [{ fase: "2" }, /fase 2 não tem prova/],
+    [{ tarefa: "1" }, /--tarefa inválida/],
+    [{ tarefa: "1.7" }, /tarefa 1\.7 não existe/],
+    [{ timeout: "0" }, /--timeout inválido/],
+    [{ timeout: "abc" }, /--timeout inválido/],
+    [{ timeout: "9999999999" }, /--timeout inválido/],
+    [{ env: join(w.root, "nada.md") }, /ENV\.md não encontrado/],
+  ];
+  for (const [flags, erro] of casos) {
+    const r = await w.rodar(flags);
+    assert.equal(r.code, 2, JSON.stringify(flags));
+    assert.match(r.error, erro);
+  }
+  const plan = async (opcoes) => {
+    const r = await montar({ blocos: APP, tarefas: { 1.1: ["- `true`"] }, ...opcoes }).rodar();
+    assert.equal(r.code, 2);
+    return r.error;
+  };
+  assert.match(
+    await plan({ tarefas: { 1.1: ["- `true`", "- rodar tudo"] } }),
+    /linha \d+: formato/
+  );
+  assert.match(await plan({ tarefas: { 1.1: null } }), /campo Prova/);
+  const bloco = (pasta) => ({ blocos: [`**Comandos de \`app\`** (rodar em \`${pasta}\`):`] });
+  assert.match(await plan(bloco("sumiu/")), /linha 3: a pasta "sumiu\/" de "app" não existe/);
+  assert.match(await plan(bloco("../")), /fora do workspace/);
+  assert.ok(!existsSync(join(w.root, "app/rodou")) && !existsSync(w.relatorio));
+  // A chave do card vem em maiúsculas ou com "#"; a pasta da sessão é minúscula.
+  assert.equal((await w.rodar({ _: ["#42"], tarefa: "1.1" })).code, 0);
+});
+
+test("proofs: o CLI sai com 0, 1 e 2 e grava o proofs.md", () => {
+  const w = montar({
+    blocos: APP,
+    tarefas: { 1.1: ["- CA-01: `run unit | cria a conta`"], 2.1: ["- CA-02: `run unit | outra`"] },
+  });
+  // De dentro do repositório: o ENV.md do workspace é achado subindo as pastas.
+  const cli = (...args) =>
+    spawnSync(process.execPath, [join(repoRoot, "bin/jarvis.js"), "proofs", ...args], {
+      cwd: join(w.root, "app"),
+      env: { ...ENV, IDE: "", JARVIS_ENV_FILE: "" },
+      encoding: "utf8",
+    });
+  const verde = cli("42", "--fase", "1", "--timeout", "30");
+  assert.equal(verde.status, 0, verde.stdout + verde.stderr);
+  assert.match(w.ler(), /Escopo:\*\* fase 1/);
+
+  const vermelho = cli("42");
+  assert.equal(vermelho.status, 1);
+  assert.match(vermelho.stdout, /nenhum teste rodou.* · 2\.1 CA-02 · run unit \| outra/);
+  assert.match(w.ler(), /\| 2\.1 \| CA-02 \| .* \| ❌ nenhum teste rodou \|/);
+
+  const antes = w.ler();
+  for (const args of [["99"], ["42", "--fse", "1"], ["42", "--fase"], []]) {
+    const r = cli(...args);
+    assert.equal(r.status, 2, `${args}: ${r.stdout}${r.stderr}`);
+  }
+  assert.equal(w.ler(), antes);
+  assert.equal(cli("--help").status, 0);
 });
