@@ -30,6 +30,7 @@ templates/
 │   ├── ref-spec-template.md        # Especificação técnica de referência (Reference Spec do eng.build-tech-spec)
 │   ├── plan-template.md            # Plano de execucao
 │   ├── teste-manual-template.md    # Roteiro e resultado do teste no navegador (eng.work, Fase 6.2)
+│   ├── verification-template.md    # Verificacao independente dos testes (eng.work, Fase 6.2)
 │   ├── PR-template.md              # Pull Request
 │   ├── c4-model-template.md        # Diagramas C4
 │   ├── AGENTS-template.md          # Template de AGENTS.md
@@ -129,6 +130,7 @@ Use chaves `{...}` para indicar campos a serem preenchidos:
 | `ref-spec-template.md` | Especificação técnica de referência | `/eng.build-tech-spec` (Reference Spec) |
 | `plan-template.md` | Plano de execucao | `/eng.plan` |
 | `teste-manual-template.md` | Roteiro e resultado do teste no navegador (Playwright MCP) | `/eng.work` (Fase 6.2) |
+| `verification-template.md` | Verificação independente dos testes e seus achados | `/eng.work` (Fase 6.2) |
 | `PR-template.md` | Pull Request | `/eng.pr` |
 | `central-feature-template.md` | Central docs: página da funcionalidade (estado atual) | `/eng.spec-consolidate` |
 | `central-delivery-template.md` | Central docs: registro de uma entrega | `/eng.spec-consolidate` |

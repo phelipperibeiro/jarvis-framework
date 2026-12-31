@@ -236,3 +236,47 @@ test("verificação: perguntas e opções iguais no eng.work e nas transições"
       assert.ok(passo().includes(`**${opcao}**`), `${WORK} sem a opção ${opcao}. ${DE_PROPOSITO}`);
   }
 });
+
+test("verification.md entra no consolidado de links, na retomada e no histórico", () => {
+  for (const arquivo of [
+    TRANSICOES,
+    WORK,
+    "workflows/engineering/eng.spec-consolidate.md",
+    "rules-on-demand/warm-up-resume-rules.md",
+    "docs/engenharia/README.md",
+  ])
+    assert.match(
+      read(arquivo),
+      /`teste-manual\.md`[^`]*(?:`eng\.work`[^`]*)?`verification\.md`/,
+      `${arquivo}. ${DE_PROPOSITO}`
+    );
+  const coleta = entre(
+    "workflows/engineering/eng.spec-consolidate.md",
+    "**Todos os outros arquivos da sessão**",
+    "Ficam de fora"
+  );
+  assert.ok(coleta.includes("`verification.md`"), `Coleta do histórico. ${DE_PROPOSITO}`);
+});
+
+test("o guia explica a verificação e o achado aberto", () => {
+  const guia = read("docs/engenharia/eng.work.md");
+  exige("docs/engenharia/eng.work.md", guia, [
+    /quem não escreveu o código julga se cada teste falharia com o critério falso/,
+    /`verification\.md`/,
+    /Achado que continua aberto.*antes do `\/eng\.pr`/,
+    /A verificação não roda quando/,
+  ]);
+  const opcoes = read(TRANSICOES)
+    .split("\n")
+    .filter((l) => l.startsWith("| `eng.work` |") && l.includes("verificação"))
+    .map((l) => l.split("|")[4].trim());
+  for (const linha of opcoes)
+    assert.ok(guia.includes(linha), `O guia não traz "${linha}". ${DE_PROPOSITO}`);
+});
+
+test("o agente e o template novos estão nos índices", () => {
+  for (const arquivo of ["agents/AGENTS.md", "agents/README.md", "docs/estrutura/agents.md"])
+    assert.ok(read(arquivo).includes("eng.qa.test-verifier.md"), `${arquivo}. ${DE_PROPOSITO}`);
+  for (const arquivo of ["templates/AGENTS.md", "docs/estrutura/templates.md"])
+    assert.ok(read(arquivo).includes("verification-template.md"), `${arquivo}. ${DE_PROPOSITO}`);
+});

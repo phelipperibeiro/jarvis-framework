@@ -485,7 +485,7 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
 🎉 TODAS AS FASES CONCLUÍDAS!
 
 📁 Sessão: $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md` (atualizado, com comentários por fase; quantas fases concluídas) e, quando existirem, `proofs.md` (escopo e resultado da última execução) e `teste-manual.md` (com o resultado do teste no navegador), cada um com a nota de estado, mais os links do card/issue
+📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md` (atualizado, com comentários por fase; quantas fases concluídas) e, quando existirem, `proofs.md` (escopo e resultado da última execução) `teste-manual.md` (com o resultado do teste no navegador) e `verification.md` (de uma execução anterior; o desta entrega sai depois desta mensagem), cada um com a nota de estado, mais os links do card/issue
 🌿 Branch: {NOME_DA_BRANCH} (git branch --show-current; nome da skill eng-global-branch) — {N} commits realizados
 
 📊 Resumo:

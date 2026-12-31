@@ -74,7 +74,7 @@ O agente `eng.docs-consolidator.agent` lê **todas** as fontes, na ordem do agen
 4. **PR/MR:** número e URL (`pull-request.md` da sessão, `gh pr view`/equivalente do vendor, ou pergunte).
 5. **Card:** URL no padrão do `TASK_MANAGER` (`eng.integrations-rules.md`); no modo freelance, só o número de controle.
 6. `gate-checklist.md` (a rodada mais recente do `eng.pre-pr`; as anteriores, `gate-checklist-rodada-{N}.md`, são histórico), `pull-request.md`, `daily.md` e os `task-comment-*.md` da sessão, se existirem — são candidatos a `history/` no Passo 4.
-7. **Todos os outros arquivos da sessão**, listados com `jarvis docs sessions --json` (caminho relativo, tamanho e o que falta): `context.md`, `proofs.md`, `light-arch.md`, `pr-body.md`, `baseline.md`, `roteiro-validacao.md`, `nota-de-release.md`, `checklist-conteudo.md`, `issue-*.md` e as subpastas (`fontes/`, `ferramentas/`, `issues/`…). **Ficam de fora**, por não serem conteúdo: os arquivos que começam com `.` (`.timestamp_start`, `.lead_time_minutes`), a pasta `consolidation/` e os `*.public.md`.
+7. **Todos os outros arquivos da sessão**, listados com `jarvis docs sessions --json` (caminho relativo, tamanho e o que falta): `context.md`, `proofs.md`, `verification.md`, `light-arch.md`, `pr-body.md`, `baseline.md`, `roteiro-validacao.md`, `nota-de-release.md`, `checklist-conteudo.md`, `issue-*.md` e as subpastas (`fontes/`, `ferramentas/`, `issues/`…). **Ficam de fora**, por não serem conteúdo: os arquivos que começam com `.` (`.timestamp_start`, `.lead_time_minutes`), a pasta `consolidation/` e os `*.public.md`.
 
 ## Passo 2: Coleta (modo `--inicial`)
 
@@ -246,7 +246,7 @@ Liste o que sobrou na pasta `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/` (`ls -A`, qu
 ✅ Consolidação {publicada | salva na sessão} {· arquivada} {· finalizada} {· sessão apagada}
 
 📄 Sessão: página-índice {SQUAD}/{produto}/history/{TASK_MANAGER_KEY}/{TASK_MANAGER_KEY}.md; cópias em {SQUAD}/{produto}/{slug}/decisions/ (architecture-{card}.md, plan-{card}.md…) e em history/{TASK_MANAGER_KEY}/
-📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md`, `proofs.md`, `teste-manual.md`, das rodadas anteriores `gate-checklist-rodada-{N}.md`, `gate-checklist.md`, `pull-request.md`, `daily.md` e dos arquivos de `consolidation/` (novos), só os que ainda existem (depois do Passo 9.1, nenhum)
+📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md`, `proofs.md`, `teste-manual.md`, `verification.md`, das rodadas anteriores `gate-checklist-rodada-{N}.md`, `gate-checklist.md`, `pull-request.md`, `daily.md` e dos arquivos de `consolidation/` (novos), só os que ainda existem (depois do Passo 9.1, nenhum)
 
 📄 Funcionalidade(s): {SQUAD}/{produto}/{slug}/{slug}.md (uma linha por funcionalidade)
 🧾 Entrega(s):        {SQUAD}/{produto}/{slug}/deliveries/delivery-{AAAA-MM-DD}-{task_key}[-{slug}].md

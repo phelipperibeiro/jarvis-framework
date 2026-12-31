@@ -24,6 +24,7 @@ agents/
 │   ├── eng.ux-designer.agent.md
 │   └── qa/
 │       ├── eng.qa.test-planner.md
+│       ├── eng.qa.test-verifier.md  # julga os testes no fim do eng.work, só leitura
 │       ├── eng.qa.testing-engineer.md
 │       └── eng.qa.test-architect.md
 └── product/

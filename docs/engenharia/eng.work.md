@@ -30,7 +30,7 @@ Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa
 3. **Valida localmente:** roda os comandos de teste, build, tipos e lint do cabeçalho do `plan.md`, só dos repositórios que a fase tocou, e para se algum falhar. Se o plano é anterior a esses comandos, avisa em uma linha, procura-os no `context.md` e nos arquivos do projeto e pergunta o que não achar, sem alterar o plano (a resposta fica no `context.md`, para não perguntar de novo). Com conferência manual no plano, mostra o que conferir à mão e não cria testes
    Na mesma execução, **confere a prova de cada tarefa**: procura na saída o nome do teste, roda o comando ou separa o que é manual. Com a prova verde, troca no plano o nome previsto pelo real. Prova vermelha ou teste não encontrado: para, sem completar a tarefa nem commitar
    Quem roda e confere é o [`jarvis proofs`](../comandos.md#provas-do-plano-jarvis-proofs), com `--fase` ou `--tarefa`, e o commit só sai com saída 0. O resultado fica no `proofs.md` da sessão. Se o `jarvis` instalado não tem o comando, ele avisa em uma linha e confere lendo a saída
-4. **Analisa e implementa testes:** procura o que as provas não cobriram, escreve os testes que faltam e revalida
+4. **Analisa e implementa testes:** compara o que mudou com a tabela "Camadas e testes" do plano para achar o que as provas não cobriram, escreve os testes que faltam e revalida
 5. **Apresenta o resultado**, com a linha que comprova cada prova e quantas são manuais, para você validar, e itera se precisar
 6. **Atualiza o `plan.md`:** marca as tarefas como completadas e registra comentários; se houver mudança de direção (desvio do plano), prepara também um comentário para o card, que só sai depois da pergunta (regra de ouro)
 7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa numerada que o cita (a `X.T`, de testes, só conta quando nenhuma numerada o cita). Para achar onde ele foi entregue, busque pela tarefa e pelo critério, porque a numeração recomeça em cada tarefa: `git log --all-match --grep="TASK-123" --grep="CA-01"`
@@ -43,6 +43,18 @@ Quando todas as fases terminam e a entrega tem frontend, ele **oferece testar no
 Quando todas as fases terminam, antes de perguntar o que fazer depois, ele confere se a entrega já mexeu na documentação do projeto (o diff desde a branch base no remoto, `origin/{base}`, altera `docs/`, o `README` ou equivalente; o `CHANGELOG` sozinho não conta; se o `git fetch` da base falhar, ele usa a cópia local e avisa). Se mexeu, não pergunta nada: a mensagem final lista os arquivos de documentação já atualizados. Se não mexeu, ele **oferece** gerar ou atualizar a documentação a partir da entrega, com **Sim** como padrão (opcional, não trava o fluxo, e não entra na conta de `MAX_AI_EXECUTION_PERCENTAGE`). Com Sim, usa o skill `eng-global-docs-write`, mostra a proposta, só grava com a sua aprovação e comita a atualização em separado. Com Não, segue direto. Nos dois casos, se a documentação ficou desatualizada ou incompleta, é o `/eng.pre-pr` (Gate 9) que aponta depois.
 
 Por último, antes de seguir para o próximo comando, ele roda as provas do plano inteiro com o `jarvis proofs`. Se algo falhar, para, corrige em commit próprio e roda de novo.
+
+### Verificação independente dos testes
+
+As provas mostram que os testes passaram, não que eles servem. Por isso, depois delas, quem não escreveu o código julga se cada teste falharia com o critério falso. É um subagente só leitura, que recebe os critérios, as provas e o diff, sem a conversa. Ele também tenta ao menos dois exemplos que nenhum teste cita e aponta comportamento novo sem teste.
+
+O resultado fica no `verification.md` da sessão: uma linha por critério, com a asserção que decide, e a lista de achados.
+
+- **Com achado**, o Jarvis corrige tudo numa passada só, em commit próprio, e o verificador confere de novo só os achados. Com "Todas de uma vez" ele corrige direto; nas outras execuções, pergunta antes.
+- **Achado que continua aberto** é mostrado a você, com o arquivo e o motivo, antes do `/eng.pr`.
+- **Em hotfix**, só o teste que reproduz o defeito é julgado.
+- **A verificação não roda quando** o plano não tem provas ou os critérios não são numerados (ele avisa em uma linha). Se todas as provas são manuais, o arquivo só lista os critérios sem teste.
+- **IDE sem subagente:** quem escreveu o código verifica, o arquivo diz isso, e o pedido aparece pronto para você colar numa sessão nova.
 
 ## O limite da IA
 
@@ -66,6 +78,13 @@ No fim, depois de todas as fases, até duas ofertas, nesta ordem (as duas opcion
 |---|---|
 | Teste no navegador (só com frontend) | Sim, montar os cenários e testar no navegador · Não, seguir sem testar (como hoje) |
 | Documentação (só se o diff ainda não altera o guia de uso) | Sim, gerar ou atualizar agora · Não, seguir sem atualizar (como hoje) |
+
+E, na verificação independente dos testes, só quando há achado:
+
+| Pergunta | Opções |
+|---|---|
+| Corrigir os achados agora (sem "Todas de uma vez") | Sim, corrigir numa passada · Não, seguir com os achados abertos (como hoje) |
+| Como seguir com achados abertos (só quando o próximo é o `/eng.pr`) | Seguir para o `/eng.pr` (como hoje) · Rodar o `/eng.pre-pr` antes · Parar aqui |
 
 Quando sai o commit, conforme a combinação (nada é commitado antes da sua validação; com "Todas de uma vez", a escolha do início já é a aprovação):
 
