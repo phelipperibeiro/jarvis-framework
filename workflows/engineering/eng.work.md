@@ -29,13 +29,13 @@ Este comando executa a **implementação de código** seguindo o plano de execu�
 | Fase 3 › 3.1 Implementar Código (skill de domínio) | `/eng-backend` (via `eng.specializations-rules.md`) | Se o domínio da feature for backend (endpoints, auth, workers, filas, cache, banco, integrações); a regra também carrega `BACKEND_SPECIALIZATIONS` |
 | Fase 3 › 3.1 Implementar Código (skill de domínio) | `/eng-automation` (via `eng.specializations-rules.md`) | Se o domínio da feature for RPA, scraping, extração de dados, ETL ou parsing; a regra também carrega `AUTOMATION_SPECIALIZATIONS` |
 | Fase 3 › 3.1 Implementar Código (skill de domínio) | `/eng-platform` (via `eng.specializations-rules.md`) | Se o domínio da feature for infraestrutura (IaC, contêineres, CI/CD, observabilidade, SRE, custo); a regra também carrega `PLATFORM_SPECIALIZATIONS` |
-| Fase 3 › 3.3.1 Identificar Gaps de Teste | `eng.qa.test-planner` (agente) | Sempre, depois de implementar o código da fase (com "Tarefa a tarefa", o da tarefa) |
-| Fase 3 › 3.3.2 Implementar Testes Faltantes (Opção A) | `eng.qa.testing-engineer` (agente) | Se o test-planner identificar gaps e a estratégia do `architecture.md` seção 6.5 indicar testes manuais (unitário/integração) |
+| Fase 3 › 3.3.2 Implementar Testes Faltantes (Opção A) | `eng.qa.testing-engineer` (agente) | Se a 3.3.1 achar o que falta e a estratégia do `architecture.md` seção 6.5 indicar testes manuais (unitário/integração); e na 6.2, para os achados da verificação independente |
 | Fase 3 › 3.3.2 Implementar Testes Faltantes (Opção B) | `/eng-qa` | Se a estratégia do `architecture.md` seção 6.5 indicar uma especialização registrada em `QA_SPECIALIZATIONS` |
 | Fase 3 › 3.1 Implementar Código (exceção) | `eng.advisor.agent` (agente) | Só por exceção: questão nova em aberto, com o Advisor habilitado no `eng.start` (cabeçalho do `architecture.md`) |
 | Fase 5 › 5.2 e "Se houver bloqueio técnico" | `/eng-global-task-comment` | Se houver desvio do plano: mudança de direção, fase bloqueada ou questão nova consultada ao Advisor, só com o Sim da pergunta (regra de ouro; freelance: o skill registra no `task-log.md`); sem o Sim, o texto fica no `task-comment-*.md` |
 | Fase 6 › 6.2 Oferta de teste no navegador | `playwright` (MCP: `browser_navigate`, `browser_snapshot`) | Quando todas as fases forem concluídas, a entrega tiver frontend (área ou diff), o usuário disser Sim e o servidor `playwright` estiver ativo na sessão; roteiro pelo `teste-manual-template.md` |
 | Fase 6 › 6.2 Oferta de Documentação | `/eng-global-docs-write` | Quando todas as fases forem concluídas, a oferta for feita (o diff ainda não altera o guia de uso do repositório) e o usuário disser Sim a gerar/atualizar a documentação |
+| Fase 6 › 6.2 Verificação independente | `eng.qa.test-verifier` (agente) | Quando todas as fases forem concluídas, depois das provas do plano inteiro, se o `architecture.md` tiver `CA-NN` e o plano tiver ao menos uma prova que não seja `manual:` |
 
 ---
 
@@ -265,16 +265,17 @@ Após implementar o código da fase (com **Tarefa a tarefa**, o código da taref
 
 #### 3.3.1 Identificar Gaps de Teste
 
-Invoque o agente [eng.qa.test-planner]($IDE/agents/engineering/qa/eng.qa.test-planner.md) para:
+Compare você mesmo o diff da fase (com **Tarefa a tarefa**, o da tarefa) com a tabela "Camadas e testes" do `plan.md`, sem subagente e sem relatório. Liste, com arquivo e linha:
 
-- Analisar o código implementado na fase
-- Identificar funções/métodos sem cobertura de teste
-- Mapear casos de borda não cobertos
-- Gerar relatório de gaps em `$ENG_DOCS/qa/{task-id}-test_coverage_branch_report.md`
+- A camada que a fase toca e que não tem o tipo de teste pedido
+- A função, regra ou tratamento de erro novo que nenhum teste exercita
+- O caso de borda do critério que ficou de fora
+
+Sem a tabela, compare com a seção 6.5 do `architecture.md`. No fim do plano, a "Verificação independente" (6.2) olha a entrega inteira de novo, sem a sua leitura.
 
 #### 3.3.2 Implementar Testes Faltantes
 
-Se o test-planner identificar gaps, escolha a abordagem baseada na **estratégia definida no `architecture.md` seção 6.5**:
+Se a 3.3.1 listou algo, escolha a abordagem baseada na **estratégia definida no `architecture.md` seção 6.5**:
 
 **Opção A: Testes manuais (unitário/integração tradicional)**
 
@@ -305,7 +306,7 @@ Se a 3.3 criou ou mudou algum arquivo, rode de novo os comandos da 3.2 (com o `j
 
 Com ou sem mudança na 3.3, responda às três perguntas de "Integridade dos testes" (3.1) sobre o diff da fase ou da tarefa, e registre o motivo de cada teste alterado (5.2).
 
-> 💡 **Fluxo**: Implementa código → test-planner (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
+> 💡 **Fluxo**: Implementa código → confere com "Camadas e testes" (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
 
 ---
 
@@ -478,7 +479,7 @@ Com **Tarefa a tarefa**, a pergunta é pela próxima tarefa (`{próxima}`): a {N
 
 ### 6.2 Se Todas as Fases Foram Concluídas
 
-Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação", as "Provas do plano inteiro" e a escolha "Depois do work".
+Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação", as "Provas do plano inteiro", a "Verificação independente" e a escolha "Depois do work".
 
 ```
 🎉 TODAS AS FASES CONCLUÍDAS!
@@ -537,7 +538,29 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
 - **Saída 2:** trate como na 3.2 e rode de novo.
 - **Sem o comando:** não há esta execução; siga.
 
-Depois das provas do plano inteiro (ou das ofertas, sem o comando), siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
+**Verificação independente (não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** As provas mostram que os testes passaram; aqui, quem não escreveu o código julga se eles falhariam com o critério falso. O julgamento e os textos dos pedidos estão em [eng.qa.test-verifier]($IDE/agents/engineering/qa/eng.qa.test-verifier.md). O resultado vai para `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/verification.md`, pelo `$IDE/templates/engineering/verification-template.md`.
+
+1. **Veja se há o que julgar.**
+   - Sem `Prova:` no plano ou sem `CA-NN` no `architecture.md` (ou sem `plan.md`): mostre o aviso abaixo e siga para "Depois do work".
+   - Só provas `manual:`: não abra subagente; grave a variante "não há o que julgar" do template, com os critérios sem teste, e siga.
+
+   ```
+   ℹ️ Sem provas ou sem critérios numerados: a verificação independente não roda.
+   ```
+
+2. **Monte o Pedido 1.** Copie os critérios e as provas sem reescrever nem resumir. Entram também o caminho do `proofs.md` (sem o comando `jarvis proofs`, os resultados conferidos à mão), a base e o commit de cada repositório e o `tipo` do `context.md` (sem o arquivo, `feature`): com `hotfix`, ele julga só o teste que reproduz o defeito. Não entra nada da conversa, dos comentários das fases nem da sua opinião.
+3. **Abra um subagente novo, nunca `fork`**, que herdaria a conversa. Guarde a saída de `git rev-parse HEAD` e `git status --porcelain`, em cada repositório da entrega, antes de abrir o subagente e de novo quando ele terminar. Mudou: **pare** e mostre o que mudou, sem desfazer nada. Não mudou: grave a resposta dele no `verification.md` como veio.
+   - **IDE sem subagente:** faça você o julgamento, com "Feita por: quem escreveu o código" e o alerta do template, e mostre o Pedido 1 pronto para colar numa sessão nova.
+4. **Sem achado:** mostre a contagem de "Sustenta?" e siga.
+5. **Com achado**, liste todos. Com **Todas de uma vez**, corrija direto; nas outras execuções, pergunte **"Corrigir os achados da verificação agora?"**: **Sim, corrigir numa passada** / **Não, seguir com os achados abertos (como hoje)**.
+   - Antes de corrigir, abra o arquivo e a linha do achado e confira. Discordou: ele fica `aberto`, com o motivo.
+   - É **uma passada só**, para todos os achados. O [eng.qa.testing-engineer]($IDE/agents/engineering/qa/eng.qa.testing-engineer.md) escreve os testes, e "Integridade dos testes" (3.1) vale aqui: teste mais exigente que fica vermelho leva à correção do código. Teste novo que cobre um critério vira mais uma linha em `Prova:` da tarefa.
+   - A correção sai em **commit próprio** (`{TASK_MANAGER_KEY} test({escopo}): corrigir achados da verificação`, ou `fix` se o código mudou), só com o `jarvis proofs {TASK_MANAGER_KEY}` do plano inteiro em 0 (sem o comando, com as provas conferidas à mão). A escolha de corrigir é a aprovação desse commit.
+6. **Reconferência.** Envie o Pedido 2 uma vez só, com os achados corrigidos, ao mesmo subagente ou a outro novo, com a mesma comparação do git: quem fecha o achado é o verificador, não quem corrigiu. `Fechado em` recebe o commit da correção ou `aberto`; atualize "Achados abertos" no cabeçalho. Não há segunda passada.
+7. **Reimprima o bloco "📄 Arquivos da sessão"** com o `verification.md` e a contagem de achados fechados e abertos.
+8. **Sobrou achado `aberto` e o próximo passo é o `/eng.pr`:** liste cada um, com o arquivo e o motivo, e pergunte **"Restam {n} achados abertos na verificação. Como seguir?"**: **Seguir para o `/eng.pr` (como hoje)** / **Rodar o `/eng.pre-pr` antes** / **Parar aqui**. Nos outros casos, só liste.
+
+Depois da verificação independente, siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
 
 ## Regras Importantes
 

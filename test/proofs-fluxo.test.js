@@ -64,7 +64,7 @@ test("eng.work: o plano inteiro roda depois das ofertas e antes do Depois do wor
     `${ordem}. ${DE_PROPOSITO}`
   );
   exige(`${WORK} (6.2)`, texto, [
-    /as "Provas do plano inteiro" e a escolha "Depois do work"/,
+    /as "Provas do plano inteiro", a "Verificação independente" e a escolha "Depois do work"/,
     /rode `jarvis proofs \{TASK_MANAGER_KEY\}`, sem `--fase` nem `--tarefa`/,
     /\*\*Saída 1: pare\*\*.*em \*\*commit próprio\*\*, e o comando roda de novo\. Só siga.*com saída 0/,
     /\*\*Sem o comando:\*\* não há esta execução; siga/,

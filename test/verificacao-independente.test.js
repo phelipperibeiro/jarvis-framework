@@ -16,6 +16,8 @@ const DE_PROPOSITO =
 
 const AGENTE = "agents/engineering/qa/eng.qa.test-verifier.md";
 const TEMPLATE = "templates/engineering/verification-template.md";
+const WORK = "workflows/engineering/eng.work.md";
+const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
 
 /** Trecho entre dois textos do arquivo; os dois precisam existir, nesta ordem. */
 function entre(arquivo, inicio, fim) {
@@ -32,6 +34,9 @@ function exige(onde, texto, frases) {
 }
 
 const pedido = () => entre(AGENTE, "## Pedido 1: verificação", "## Pedido 2: reconferência");
+
+const passo = () =>
+  entre(WORK, "**Verificação independente (", "siga a escolha **Depois do work**:");
 
 test("verificador: pergunta se o teste falharia com o critério falso e cita arquivo e linha", () => {
   exige(AGENTE, read(AGENTE), [
@@ -117,4 +122,117 @@ test("verificador: a resposta usa as mesmas colunas e valores do template", () =
   assert.deepEqual(cabecalhos(AGENTE), doTemplate, DE_PROPOSITO);
   for (const valor of ["`Sim`", "`Não`", "`Manual`", "`Não julgado`"])
     assert.ok(read(AGENTE).includes(valor), `${AGENTE} sem ${valor}. ${DE_PROPOSITO}`);
+});
+
+test("eng.work: a verificação vem depois das provas do plano inteiro e antes do Depois do work", () => {
+  const texto = read(WORK);
+  const ordem = [
+    "**Provas do plano inteiro (só com o comando",
+    "**Verificação independente (",
+    "siga a escolha **Depois do work**:",
+  ].map((t) => texto.indexOf(t));
+  assert.ok(
+    ordem[0] >= 0 && ordem[1] > ordem[0] && ordem[2] > ordem[1],
+    `${ordem}. ${DE_PROPOSITO}`
+  );
+  exige(WORK, passo(), [
+    /\{TASK_MANAGER_KEY\}\/verification\.md`, pelo `\$IDE\/templates\/engineering\/verification-template\.md`/,
+  ]);
+  assert.match(
+    texto,
+    /\| Fase 6 › 6\.2 Verificação independente \| `eng\.qa\.test-verifier` \(agente\) \|/
+  );
+});
+
+test("eng.work: o pedido copia critérios e provas e nunca usa fork", () => {
+  exige(WORK, passo(), [
+    /Copie os critérios e as provas sem reescrever nem resumir/,
+    /subagente novo, nunca `fork`/,
+    /nada da conversa, dos comentários das fases nem da sua opinião/,
+  ]);
+});
+
+test("eng.work: compara o commit e o git status antes e depois do verificador", () => {
+  exige(WORK, passo(), [
+    /`git rev-parse HEAD` e `git status --porcelain`, em cada repositório.*antes de abrir o subagente e de novo quando ele terminar/,
+    /Mudou: \*\*pare\*\* e mostre o que mudou/,
+  ]);
+});
+
+test("eng.work: só provas manuais não abre subagente", () => {
+  exige(WORK, passo(), [/Só provas `manual:`.*não abra subagente.*"não há o que julgar"/]);
+});
+
+test("eng.work: passa o tipo hotfix ao verificador", () => {
+  exige(WORK, passo(), [/`tipo` do `context\.md`.*`hotfix`.*só o teste que reproduz o defeito/]);
+});
+
+test("eng.work: sem Prova ou sem CA-NN avisa e segue", () => {
+  exige(WORK, passo(), [
+    /Sem `Prova:` no plano ou sem `CA-NN` no `architecture\.md`.*mostre o aviso abaixo e siga/,
+    /ℹ️ Sem provas ou sem critérios numerados: a verificação independente não roda\./,
+  ]);
+});
+
+test("eng.work: IDE sem subagente registra quem escreveu o código", () => {
+  exige(WORK, passo(), [
+    /IDE sem subagente.*"Feita por: quem escreveu o código".*mostre o Pedido 1 pronto para colar numa sessão nova/,
+  ]);
+});
+
+test("eng.work: uma passada de correção, em commit próprio, com proofs em 0", () => {
+  exige(WORK, passo(), [
+    /abra o arquivo e a linha do achado/,
+    /Discordou: ele fica `aberto`, com o motivo/,
+    /\*\*uma passada só\*\*/,
+    /\*\*commit próprio\*\*.*só com o `jarvis proofs \{TASK_MANAGER_KEY\}` do plano inteiro em 0/,
+  ]);
+});
+
+test("eng.work: o verificador reconfere só os achados, uma vez", () => {
+  exige(WORK, passo(), [
+    /Pedido 2.*uma vez só, com os achados corrigidos/,
+    /quem fecha o achado é o verificador, não quem corrigiu/,
+    /`Fechado em` recebe o commit.*ou `aberto`/,
+  ]);
+});
+
+test("eng.work: achado aberto pergunta antes do eng.pr, com as opções da tabela de transições", () => {
+  exige(WORK, passo(), [
+    /Sobrou achado `aberto` e o próximo passo é o `\/eng\.pr`.*liste cada um.*pergunte/,
+    /Nos outros casos, só liste/,
+  ]);
+});
+
+test("eng.work: a análise por fase não chama o test-planner e o verificador lista o que ficou sem teste", () => {
+  assert.ok(
+    !read(WORK).includes("test-planner"),
+    `${WORK} ainda cita o test-planner. ${DE_PROPOSITO}`
+  );
+  const analise = entre(WORK, "#### 3.3.1 Identificar Gaps de Teste", "#### 3.3.2 ");
+  exige(`${WORK} (3.3.1)`, analise, [
+    /Compare você mesmo o diff da fase.*com a tabela "Camadas e testes" do `plan\.md`/,
+    /sem subagente e sem relatório/,
+  ]);
+  exige(AGENTE, read(AGENTE), [/### 3\. Comportamento novo sem teste/]);
+});
+
+test("verificação: perguntas e opções iguais no eng.work e nas transições", () => {
+  const linhas = read(TRANSICOES)
+    .split("\n")
+    .filter((l) => l.startsWith("| `eng.work` |") && l.includes("verificação"));
+  assert.equal(
+    linhas.length,
+    2,
+    `${TRANSICOES} deveria ter duas linhas da verificação. ${DE_PROPOSITO}`
+  );
+  for (const linha of linhas) {
+    const [, , , pergunta, opcoes] = linha.split("|").map((c) => c.trim());
+    assert.ok(
+      passo().includes(`**${pergunta}**`),
+      `${WORK} sem a pergunta ${pergunta}. ${DE_PROPOSITO}`
+    );
+    for (const opcao of opcoes.split(" · "))
+      assert.ok(passo().includes(`**${opcao}**`), `${WORK} sem a opção ${opcao}. ${DE_PROPOSITO}`);
+  }
 });
