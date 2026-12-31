@@ -130,6 +130,7 @@ Cada fase contém tarefas que:
 1. **Ler** o arquivo `architecture.md` da sessão
 2. **Extrair**:
    - Objetivo da feature
+   - Critérios de aceite (`CA-NN`)
    - Requisitos funcionais e não-funcionais
    - Decisões arquiteturais
    - Restrições técnicas
@@ -159,6 +160,7 @@ Para cada tarefa, incluir:
 - **Onde fazer**: Arquivo(s) envolvido(s)
 - **Como fazer**: Abordagem técnica
 - **Como testar**: Verificação de conclusão
+- **Critérios**: ao menos um `CA-NN` da seção 1.4 do `architecture.md`, ou `nenhum (preparação: {o que prepara})`; na `X.T`, os que os testes dela cobrem. `architecture.md` sem `CA-NN`: sem o campo, com o aviso da Fase 1 do workflow
 
 ### Fase 5: Validação
 
@@ -249,6 +251,7 @@ Antes de considerar o plano completo:
 - [ ] Plano dividido em fases de ~1 hora
 - [ ] Cada fase tem tarefas específicas
 - [ ] Tarefas indicam o que, onde e como
+- [ ] Toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`)
 - [ ] Dependências estão claras (sequencial/paralelo)
 - [ ] Status iniciais definidos (todos ⏳)
 - [ ] Conteúdo em português (pt-BR)

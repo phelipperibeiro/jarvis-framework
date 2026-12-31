@@ -30,7 +30,7 @@ O `work` é **estritamente proibido** de:
 | Fazer merge de branches                            | Atualizar `plan.md` com progresso                         |
 | Sugerir "vamos fazer o PR agora"                   | Validar código com o usuário                              |
 
-O commit segue o formato do workflow (`{TASK_MANAGER_KEY} {tipo}({escopo}): {descrição}`, com `Refs:`). Push e PR são responsabilidade do `eng.pr`.
+O commit segue o formato do workflow (`{TASK_MANAGER_KEY} {tipo}({escopo}): {descrição}`, com `Refs:` e, quando fecha critério de aceite, `Critérios:`). Push e PR são responsabilidade do `eng.pr`.
 
 **Escolhas do início** (`eng.transitions-rules.md`, Fase 1.3 do workflow): execução, commits e o que vem depois. Com "Todas de uma vez", a escolha é a aprovação das fases; com "Tarefa a tarefa", o ciclo inteiro (plano, implementação, testes, validação, marcação no `plan.md` e retomada) é por tarefa; com "Um por tarefa", cada tarefa vira um commit, nunca antes da validação do usuário (com "Tarefa a tarefa", depois da validação de cada tarefa; com "Fase a fase" ou "Todas de uma vez", ao fim da fase, depois da 3.2 e da 3.3, um por tarefa; a `{fase}.T` é a última tarefa da fase e leva os testes da fase; tabela "Quando sai o commit" da 1.3); com "Um commit só ao final", o commit é um só, depois da última fase; com "Rodar o `/eng.pr`", o work termina chamando o `/eng.pr` (que faz o push e o PR, não o work).
 
@@ -40,7 +40,7 @@ O `work` atua **exclusivamente** em:
 
 ```
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-├── architecture.md  → LEITURA (referência)
+├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8) e critério que mudou (seção 1.4)
 └── plan.md          → LEITURA + ESCRITA (progresso)
 ```
 

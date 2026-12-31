@@ -326,6 +326,8 @@ Preencha **TODAS** as seções com as informações coletadas nas fases anterior
 - Use nomes de classes/funções existentes
 - Referencie código encontrado na investigação
 
+**Critérios de aceite (seção 1.4):** escreva-os pela seção "Critérios de aceite" de `eng.start-rules.md`: número `CA-NN`, um dos quatro formatos e valor concreto. Quando o critério vem de um requisito do FRD, termine a linha com o link do `RQT-n`.
+
 **🔗 Links clicáveis:** antes de escrever, leia `$IDE/rules-on-demand/doc-links-rules.md` e siga-a. Toda citação com lugar exato (requisito, documento, código, card, PR) vira um link relativo ao `architecture.md`, que abre o ponto exato no VS Code. Vale para cada citação, e não só para a seção 9.
 
 ### 4.3 Questões em Aberto
@@ -348,7 +350,8 @@ Antes de apresentar o documento, faça um passe contra ele e registre-o na seç�
 2. Para cada uma, separe o que foi **lido** (com o link `arquivo:linha` do que foi lido nas Fases 2 e 3) do que foi **presumido**, e escreva o que a derrubaria e como conferir.
 3. Responda em uma frase: **que premissa derrubaria este documento?**
 4. Toda premissa presumida que mudaria o plano vira, agora, uma leitura (e passa a "lida") ou uma questão em aberto na seção 8. A questão que nasce aqui segue a Fase 4.3: com Advisor, vai em Prompt 2 para a mesma instância (e entra no comentário de auditoria, se ele ainda não saiu); sem Advisor, segue o modo escolhido no início. Com questão nova aberta aqui, o gate da Fase 5.2 aguarda a aprovação explícita da pessoa, mesmo com Advisor e autonomia `alta` (a sugestão do Advisor fica registrada, mas não substitui essa aprovação).
-5. Só então siga para a Fase 5. O passe vale com e sem Advisor.
+5. Confira cada critério da seção 1.4 contra "Critérios de aceite" de `eng.start-rules.md`. O que tem palavra vaga, não tem valor concreto ou está fora dos quatro formatos é reescrito agora, com um valor que esteja no card, no código ou na resposta do usuário. Sem esse valor, não invente: abra uma questão na seção 8, que segue o item 4.
+6. Só então siga para a Fase 5. O passe vale com e sem Advisor.
 
 ---
 

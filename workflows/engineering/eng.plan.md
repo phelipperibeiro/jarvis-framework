@@ -125,9 +125,16 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 1. **Ler** o arquivo `architecture.md` da sessão
 2. **Extrair** informações essenciais:
    - Objetivo da feature
+   - Critérios de aceite (seção 1.4, `CA-NN`)
    - Requisitos funcionais e não-funcionais
    - Decisões arquiteturais
    - Restrições técnicas
+
+**Documento sem `CA-NN`** (anterior aos critérios numerados): mostre o aviso abaixo e siga sem o campo `Critérios:` nas tarefas. Não numere os critérios por conta própria.
+
+```
+ℹ️ architecture.md sem critérios numerados (CA-NN): sigo como antes, sem a linha "Critérios".
+```
 
 ### Fase 2: Pesquisa no Codebase
 
@@ -158,6 +165,7 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
    - **Onde fazer**: Arquivo(s) envolvido(s)
    - **Como fazer**: Abordagem técnica
    - **Como verificar**: Critério de conclusão
+   - **Critérios**: os `CA-NN` do `architecture.md` que a tarefa atende, ou `nenhum (preparação: {o que prepara})`; na `X.T`, os que os testes dela cobrem
 
 3. **Incluir tarefa de testes em CADA fase** (obrigatório):
    - Cada fase DEVE ter uma tarefa `X.T Testes da Fase X`
@@ -172,10 +180,10 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 
 ### Fase 4: Validação
 
-0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e como verificar; dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
+0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e como verificar; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`); dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
 1. **Apresentar** o plano ao humano, com o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`: `context.md`, `architecture.md` e o `plan.md` novo)
 2. **Discutir** ajustes necessários
-3. **Atualizar** `architecture.md` se houver mudanças arquiteturais
+3. **Atualizar** `architecture.md` se houver mudanças arquiteturais; critério que muda segue "Mudança de critério" de `eng.start-rules.md` (número novo, o antigo riscado)
 4. **Confirmar** antes de prosseguir, com a pergunta de transição (`eng.transitions-rules.md`): **"O que fazer com o plano?"** (depois da mensagem em markdown com o consolidado de links) → **Aprovar e implementar agora** (chame o `/eng.work {TASK_MANAGER_KEY}`, ou mostre o comando) / **Aprovar e seguir manualmente (como hoje)** (o comando termina e o usuário chama o `/eng.work` quando quiser) / **Ajustar o plano** (o usuário diz o que mudar; atualize o `plan.md`, some 1 em "Ajustes antes da aprovação" no cabeçalho, refaça o passe crítico no que mudou e mostre de novo). As duas aprovações valem como a aprovação explícita do plano
 
 ---

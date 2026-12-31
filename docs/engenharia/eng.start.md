@@ -30,10 +30,26 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 3. **Prepara o ambiente:** branch de feature e pasta da sessão
 4. **Entende a tarefa:** coleta informações, busca documentação central se estiver configurada e faz de 3 a 5 perguntas de clarificação
 5. **Investiga o código** (somente leitura): padrões, documentação existente e estratégia de testes
-6. **Escreve o `architecture.md`** pelo template, com componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`✅ Decidida` ou `🔄 Aberta`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
-7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico")
+6. **Escreve o `architecture.md`** pelo template, com critérios de aceite numerados (veja abaixo), componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`✅ Decidida` ou `🔄 Aberta`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
+7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto
 8. **Apresenta e itera** até você aprovar de forma explícita (com Advisor e autonomia alta no CDD, apresenta o resumo e segue para o `eng.plan`, salvo se o passe crítico abrir uma questão nova, que espera a sua aprovação)
 9. Lembra você de mover o card para "Em progresso" (quando há board)
+
+## Critérios de aceite
+
+A seção 1.4 do `architecture.md` lista o que a entrega precisa cumprir. Cada critério tem um número (`CA-01`, `CA-02`…), que as tarefas do `plan.md` e os commits do `eng.work` citam, e um resultado que dá para conferir. São quatro formatos: `QUANDO … ENTÃO o sistema DEVE …`, `SE … ENTÃO o sistema DEVE …`, `ENQUANTO … o sistema DEVE …` e `O sistema DEVE …`.
+
+| ❌ Vago | ✅ Dá para conferir |
+|---|---|
+| O cupom vencido é tratado corretamente | **CA-01** — SE o cupom está vencido, ENTÃO a API DEVE responder 422 com o código `CUPOM_VENCIDO` |
+| A busca responde rapidamente | **CA-02** — QUANDO a pessoa busca por nome, ENTÃO a API DEVE responder em até 300 ms no p95 |
+| O botão se comporta adequadamente no envio | **CA-03** — ENQUANTO o envio está em andamento, o botão "Enviar" DEVE ficar desabilitado |
+| A refatoração não quebra nada | **CA-04** — O sistema DEVE continuar respondendo `GET /pedidos` com os campos `id`, `status` e `total` |
+
+- **Ninguém sabe o valor?** Vira questão em aberto; o comando não inventa número.
+- **O critério vem de um requisito do FRD?** A linha traz o link do `RQT-n`.
+- **O critério mudou depois da sua aprovação?** O novo ganha o próximo número, e o antigo fica riscado, com o motivo.
+- **Documento sem `CA-NN`:** o `eng.plan` e o `eng.work` avisam em uma linha e seguem sem citar critérios.
 
 ## Perguntas que ele faz
 

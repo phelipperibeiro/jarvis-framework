@@ -14,7 +14,7 @@ Cada fase:
 
 - leva no máximo cerca de 1 hora
 - entrega algo testável sozinho e não quebra o sistema
-- tem tarefas específicas, com **o que**, **onde**, **como** e **como verificar**
+- tem tarefas específicas, com **o que**, **onde**, **como** e **como verificar**, e os **critérios** de aceite que cada uma atende
 - inclui uma tarefa de testes (`X.T`), baseada na estratégia do `architecture.md`
 
 ## Quando usar
@@ -33,8 +33,8 @@ Cada fase:
 2. Pesquisa o codebase (busca de arquivos, busca de texto e leitura): arquivos que serão modificados e padrões parecidos já implementados
 3. Calibra o plano pelo contexto (veja abaixo)
 4. Divide o trabalho em fases incrementais, ordenadas por dependência
-5. Detalha as tarefas e marca dependências (sequencial ou paralelo)
-6. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem testes, toda tarefa tem o que, onde, como e como verificar) e corrige antes de mostrar
+5. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo
+6. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem testes, toda tarefa tem o que, onde, como e como verificar, e cita um critério ou diz que é preparação) e corrige antes de mostrar
 7. Apresenta o plano, discute ajustes e confirma com você antes de seguir
 
 Todos os status começam como não iniciados (⏳). Ao longo do `eng.work` eles passam a em progresso (⏰), completada (✅) ou bloqueada (🚫), sempre com **uma só fase em progresso por vez**.
