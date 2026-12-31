@@ -181,6 +181,7 @@ O `architecture.md` de um robô RPA deve conter:
 
 > ⚠️ **Apresentar o `architecture.md` ao dev e aguardar aprovação antes de prosseguir.**
 > Se houver ajustes, atualizar o arquivo e apresentar novamente.
+> Com a aprovação, grave a linha `Aprovado em:` no cabeçalho do `architecture.md` antes de seguir (`$IDE/rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada"): o `/eng.plan` a exige.
 
 ### Fase N2 — Plano de Execução
 
@@ -294,6 +295,7 @@ O `architecture.md` de uma manutenção de robô deve conter:
 | **Variáveis de ambiente** | Novas env vars necessárias (se houver) |
 
 > ⚠️ **Apresentar ao dev e aguardar confirmação antes de prosseguir.**
+> Com a aprovação, grave a linha `Aprovado em:` no cabeçalho do `architecture.md` antes de seguir (`$IDE/rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada"): o `/eng.work` a exige, porque aqui não há `plan.md`.
 
 ### Fase U3 — Implementação
 

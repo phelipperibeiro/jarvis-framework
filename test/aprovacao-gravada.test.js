@@ -180,3 +180,55 @@ test("só o eng.plan e o eng.work aplicam a Regra 0.4", () => {
     /\| `eng\.plan`, `eng\.work` \| Início, só com o documento da etapa anterior sem aprovação gravada.*\| Aprovar e continuar · Parar aqui para revisar \|/,
   ]);
 });
+
+const WORK = "workflows/engineering/eng.work.md";
+const DEBUG = "workflows/engineering/eng.debug.md";
+const ROBO = "workflows/engineering/eng.rpa.robot.md";
+const RELATORIO = "templates/engineering/debug-report-template.md";
+
+test("eng.work: mudar o que foi aprovado pede nova aprovação", () => {
+  exige(WORK, secao(WORK, "5.2 Adicionar Comentários"), [
+    /pede a nova aprovação \*\*antes\*\* da mudança, mesmo com "Todas de uma vez": siga "Mudança depois da aprovação"/,
+    /Sem a aprovação, o plano fica como está/,
+  ]);
+  exige(WORK, read(WORK), [
+    /trocar o tipo da prova ou o que ela confere é desvio do plano \(5\.2\) e pede o ok do usuário, que é a nova aprovação/,
+    /Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação/,
+  ]);
+});
+
+test("eng.work: marcar tarefa e comentar mantém a linha", () => {
+  exige(WORK, secao(WORK, "5.1 Marcar Fase como Concluída"), [
+    /\*\*A linha `Aprovado em:` do `plan\.md` não muda aqui\.\*\* Marcar status, escrever comentários e registrar as escolhas/,
+  ]);
+});
+
+test("eng.work: sem plan.md, segue com a correção aprovada", () => {
+  exige(WORK, secao(WORK, "Se faltar o plan.md"), [
+    /o Gate 0\.4.*confere a aprovação.*`debug-report\.md` com próximo passo `\/eng\.work`.*`architecture\.md` com a seção "Robô"/,
+    /Fora deles, não prossiga sem o plano/,
+  ]);
+});
+
+test("eng.debug: a correção trivial é aprovada e gravada no debug-report.md", () => {
+  exige(DEBUG, secao(DEBUG, "Passo 4"), [
+    /Correção trivial.*\*\*"Aprovar a correção\?"\*\* → \*\*Aprovar a correção e parar aqui \(como hoje\)\*\* \/ \*\*Aprovar e seguir para o `\/eng\.work`\*\* \/ \*\*Ajustar a correção\*\*/,
+    /grave a linha `Aprovado em:` na seção "Próximo passo" do `debug-report\.md`.*antes de chamar o `\/eng\.work/,
+    /Correção com alternativas ou risco.*Aqui não há pergunta/,
+  ]);
+  assert.ok(secao(RELATORIO, "Próximo passo").includes(`\n${AGUARDANDO}\n`), `${RELATORIO}. ${DE_PROPOSITO}`);
+  exige(TRANSICOES, secao(TRANSICOES, "Transições"), [/\| `eng\.debug` \| Fim, só na correção trivial.*\| "Aprovar a correção\?" \|/]);
+});
+
+test("eng.rpa.robot: grava a aprovação nos dois modos", () => {
+  const frases = read(ROBO).match(/grave a linha `Aprovado em:` no cabeçalho do `architecture\.md` antes de seguir/g) ?? [];
+  assert.equal(frases.length, 2, `${ROBO}: criar e manter gravam a linha. ${DE_PROPOSITO}`);
+});
+
+test("todo caminho sem plan.md grava a linha no documento que o gate lê", () => {
+  const linha = gate04().split("\n").find((l) => l.startsWith("| `eng.work` sem `plan.md` |"));
+  exige(`${GATE} (0.4)`, linha, [/`debug-report\.md`.*`eng\.debug`/, /`architecture\.md` com a seção "Robô".*`eng\.rpa\.robot`/]);
+  exige(DEBUG, secao(DEBUG, "Passo 4"), [/grave a linha `Aprovado em:`.*do `debug-report\.md`/]);
+  // A manutenção do robô é o modo que chama o eng.work direto, e o architecture.md dela tem a seção que o gate procura.
+  exige(`${ROBO} (U2.5)`, secao(ROBO, "Fase U2.5"), [/\| \*\*Robô\*\* \|/, /o `\/eng\.work` a exige, porque aqui não há `plan\.md`/]);
+});

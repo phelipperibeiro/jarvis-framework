@@ -111,8 +111,8 @@ Valem em todo o passo, sem exceção (skill):
 **Investigar:**
 
 - `debug-report.md` sempre, com o veredito (`confirmado`, `provável` ou `inconclusivo`).
-- Correção trivial (um arquivo, sem alternativa, sem risco) → próximo: `/eng.work {TASK_MANAGER_KEY}`, dizendo que o `/eng.plan` foi pulado e por quê.
-- Correção com alternativas ou risco → grave também o `architecture.md` curto (tipo `bugfix`, critérios de aceite numerados `CA-NN` pela seção "Critérios de aceite" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`, alternativas como Questões em Aberto, com os itens da seção "Fase: eng.start" de `$IDE/rules-on-demand/engineering/eng.security-rules.md`) e indique `/eng.plan {TASK_MANAGER_KEY}`.
+- Correção trivial (um arquivo, sem alternativa, sem risco) → próximo: `/eng.work {TASK_MANAGER_KEY}`, dizendo que o `/eng.plan` foi pulado e por quê. Sem plano, a aprovação é desta correção: depois da mensagem de conclusão, pergunte com `AskUserQuestion` **"Aprovar a correção?"** → **Aprovar a correção e parar aqui (como hoje)** / **Aprovar e seguir para o `/eng.work`** / **Ajustar a correção**. Com uma das duas aprovações, grave a linha `Aprovado em:` na seção "Próximo passo" do `debug-report.md` (`$IDE/rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada") antes de chamar o `/eng.work {TASK_MANAGER_KEY}` ou de terminar. Com "Ajustar", atualize o relatório e pergunte de novo.
+- Correção com alternativas ou risco → grave também o `architecture.md` curto (tipo `bugfix`, critérios de aceite numerados `CA-NN` pela seção "Critérios de aceite" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`, alternativas como Questões em Aberto, com os itens da seção "Fase: eng.start" de `$IDE/rules-on-demand/engineering/eng.security-rules.md`) e indique `/eng.plan {TASK_MANAGER_KEY}`. Aqui não há pergunta: a linha `Aprovado em:` do `architecture.md` fica em "—", e o `eng.plan` pede a aprovação (Regra 0.4 do Gate 0).
 - Inconclusivo → indique os dados que faltam e como obtê-los.
 
 **Varrer:**

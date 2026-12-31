@@ -40,7 +40,7 @@ O `work` atua **exclusivamente** em:
 
 ```
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8) e critério que mudou (seção 1.4)
+├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:"
 └── plan.md          → LEITURA + ESCRITA (progresso)
 ```
 
