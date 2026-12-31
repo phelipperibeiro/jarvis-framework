@@ -20,7 +20,7 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 
 ## Quando **não** usar
 
-- Você quer implementar direto → [`eng.work`](./eng.work.md) (exige `plan.md`, que exige `architecture.md`)
+- Você quer implementar direto → [`eng.work`](./eng.work.md) (exige `plan.md`, que exige `architecture.md`; só a correção trivial do `eng.debug` e a manutenção de robô dispensam o plano)
 - Bug em produção que precisa de diagnóstico → [`eng.debug`](./eng.debug.md)
 
 ## Como funciona
@@ -56,6 +56,22 @@ A seção 1.4 do `architecture.md` lista o que a entrega precisa cumprir. Cada c
 - **Sem Advisor, no início:** "Como tratar as questões em aberto que surgirem?" → **Tratar no architecture.md (como hoje)**, para você responder ao revisar o documento, ou **Uma a uma, assim que surgirem**, para responder na hora.
 - **Sem Advisor, no fim:** "Aprovar o architecture.md?" → **Aprovar e parar aqui (como hoje)**, **Aprovar e seguir para o `/eng.plan`** ou **Ajustar o documento**. A resposta já é a sua aprovação.
 - **Com Advisor:** o Advisor decide as questões e o fim segue a autonomia; a exceção é uma questão nova aberta pelo passe crítico, que espera a sua aprovação. Sempre que a sua aprovação for obrigatória com Advisor (autonomia média ou baixa, ou essa questão nova), ela vem pela mesma pergunta "Aprovar o architecture.md?".
+
+## A aprovação fica gravada
+
+A sua resposta vira uma linha no cabeçalho do `architecture.md`, com a data, o seu nome (o `USER` do `ENV.md` até o `@`) e o que você escolheu:
+
+```markdown
+> **Aprovado em:** 2026-12-31 por ana.souza: "Aprovar e seguir para o `/eng.plan`"
+```
+
+Assim ela não se perde quando a conversa é resumida ou a tarefa continua outro dia. O `/eng.plan` lê essa linha antes de começar, e o `/eng.work` faz o mesmo com o `plan.md`.
+
+- **Sem a linha** (por exemplo, numa sessão criada antes desta regra): o comando avisa, mostra o resumo e pergunta uma vez, com **Aprovar e continuar** ou **Parar aqui para revisar**. O `Status: ✅ Aprovado` sozinho não basta.
+- **Com Advisor e autonomia alta**, ninguém perguntou nada a você, e a linha diz isso: `sem aprovação explícita (autonomia alta, Advisor)`. O comando seguinte avisa e segue.
+- **O documento aprovado mudou** (escopo, critério, componente, decisão): o Jarvis mostra a mudança e pede a aprovação de novo, numa pergunta só. Marcar status ou corrigir um link não conta.
+- **Você editou o arquivo à mão?** O Jarvis pode não perceber, e a linha antiga continua lá. Para pedir a pergunta de novo, troque a linha por `> **Aprovado em:** — (aguardando aprovação)`.
+- A linha vale só para o documento: push, PR e comentário continuam perguntando na hora.
 
 ## Regras que importam
 

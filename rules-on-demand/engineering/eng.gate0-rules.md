@@ -52,3 +52,33 @@ Confirmar que está na branch certa? (s/n)
 O nome é montado pela skill `eng-global-branch` (ou pelo fork dela no overlay da empresa). No freelance sem número de controle, a branch não tem chave e esta confirmação é esperada.
 
 ---
+
+### Regra 0.4 — Documento da etapa anterior aprovado (só `eng.plan` e `eng.work`)
+
+O `eng.pre-pr` e o `eng.pr` não aplicam esta regra. Antes da Fase 0, leia a linha `Aprovado em:` do documento (formas da linha: `eng.transitions-rules.md`, "Aprovação gravada"):
+
+| Comando | Documento conferido |
+|---|---|
+| `eng.plan` | `architecture.md` |
+| `eng.work` | `plan.md` |
+| `eng.work` sem `plan.md`, ou com ele já concluído | O documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) ou o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`) |
+
+- **Passa:** a linha com data, nome e resposta. Também passa `sem aprovação explícita (autonomia alta, Advisor)`, com um aviso: `ℹ️ {documento} seguiu sem aprovação explícita (autonomia alta, Advisor).`
+- **Não passa:** sem a linha, com "—" ou com texto entre chaves que sobrou do template, mesmo com `Status: ✅ Aprovado`. É o caso da sessão criada antes desta regra.
+- **Plano já concluído:** todas as fases do `plan.md` estão `[Completada ✅]` e a sessão tem um desses dois documentos com a mudança ainda por implementar (confira com `git log`): vale a linha dele, e não a do plano antigo. Sem mudança por implementar, vale a do `plan.md`.
+- **O documento não existe:** esta regra não se aplica; vale o pré-requisito do próprio comando.
+
+**Não passou:** mostre o aviso, o resumo do documento e o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`):
+
+```
+⚠️ {documento} sem aprovação gravada: preciso dela antes de seguir.
+```
+
+Depois pergunte com `AskUserQuestion`: **"O {documento} não tem aprovação gravada. Aprovar?"**
+
+- **Aprovar e continuar:** grave a linha e siga. Com ela gravada, a pergunta não se repete, nem numa retomada.
+- **Parar aqui para revisar:** nada é gravado e o comando termina. O ajuste é feito no comando que escreve o documento (`/eng.start`, `/eng.plan`, `/eng.debug` ou `/eng.rpa.robot`).
+
+**→ Aguardar a resposta antes de prosseguir.**
+
+---

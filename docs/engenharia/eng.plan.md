@@ -97,10 +97,11 @@ Por `MAX_AI_EXECUTION_PERCENTAGE`: de 80% para cima, plano completo validado no 
 
 ## Perguntas que ele faz
 
+- **No início, só se o `architecture.md` não tem a aprovação gravada:** "O architecture.md não tem aprovação gravada. Aprovar?" → **Aprovar e continuar** ou **Parar aqui para revisar**.
 - **Comando que não está em nenhum arquivo:** qual é o comando, com o comum da linguagem já sugerido (por exemplo, `go test ./...`).
 - **Projeto sem nenhum teste:** quais tipos de teste e comandos usar, ou **Seguir sem testes automatizados (conferência manual)**.
 - **Ferramenta de teste que não mostra o nome dos testes que passam** (como `pytest` sem `-v`): se o plano pode usar a variante que mostra. Ela entra só no plano; o projeto não muda.
-- **No fim:** "O que fazer com o plano?" → **Aprovar e implementar agora**, **Aprovar e seguir manualmente (como hoje)** ou **Ajustar o plano**. As duas aprovações já valem como a sua aprovação do plano.
+- **No fim:** "O que fazer com o plano?" → **Aprovar e implementar agora**, **Aprovar e seguir manualmente (como hoje)** ou **Ajustar o plano**. As duas aprovações já valem como a sua aprovação do plano e ficam gravadas na linha `Aprovado em:` do cabeçalho, que o `/eng.work` exige ([como funciona](./eng.start.md#a-aprovação-fica-gravada)).
 
 ## Regras que importam
 

@@ -76,6 +76,8 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 2. **`architecture.md`** - Entender decisões arquiteturais
 3. **`plan.md`** - Identificar fase atual e tarefas
 
+**Sem `plan.md`, ou com ele já concluído e uma correção nova por implementar** (Regra 0.4 do Gate 0): veja "Se faltar o plan.md" (Tratamento de Situações) antes de seguir. Nos dois casos em que o plano é dispensado, a 1.2, a 1.3 e os avisos sobre o `plan.md` não se aplicam.
+
 **`architecture.md` sem `CA-NN`** (anterior aos critérios numerados): mostre o aviso abaixo, uma vez, e siga sem a linha `Critérios:` nos commits (5.3).
 
 ```
@@ -206,7 +208,7 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
    - Testes unitários para cada função/método
    - Cobrir casos de sucesso e erro
 
-**Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.work`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário.
+**Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.work`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário. A questão muda documento já aprovado: a linha `Aprovado em:` segue "Aprovação gravada" de `eng.transitions-rules.md` (Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação).
 
 ### 3.2 Executar Validações Locais
 
@@ -227,7 +229,7 @@ Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada v
 1. **`run {nome} | {teste}`:** use a execução do `Run {nome}` feita acima, sem rodar de novo para cada prova. Grave a saída num arquivo temporário fora do repositório, sem `|` depois do comando (ele esconde o código de saída), e procure o nome por texto exato (`grep -F`). Vale a linha do **resultado** do teste: título de grupo não conta, nem linha marcada como pulada (`skip`, `todo` ou equivalente).
 2. **Comando sozinho:** rode-o na pasta do bloco de comandos; passa com código de saída 0. Se ele é igual a um `Run` ou `Build` já rodado acima, vale essa execução. Se ele roda testes, confira na saída que ao menos um rodou: nenhum teste executado é prova vermelha.
 3. **`manual:`:** com aprovação por fase ou por tarefa, mostre o que conferir na 4.1; a validação da pessoa é a conferência. Com **Todas de uma vez**, acrescente `(a conferir)` ao fim da linha da prova no `plan.md` e siga. Nunca diga que uma prova manual passou sem a pessoa ter conferido.
-4. **Prova verde:** se o nome real do teste é diferente do previsto, troque-o no `plan.md` pelo nome copiado da saída, sem símbolo, número nem duração. Só o nome muda: trocar o tipo da prova ou o que ela confere é desvio do plano (5.2) e pede o ok do usuário.
+4. **Prova verde:** se o nome real do teste é diferente do previsto, troque-o no `plan.md` pelo nome copiado da saída, sem símbolo, número nem duração. Só o nome muda: trocar o tipo da prova ou o que ela confere é desvio do plano (5.2) e pede o ok do usuário, que é a nova aprovação do `plan.md`.
 5. **Prova vermelha ou teste não encontrado: pare.** A tarefa não é marcada `[Completada ✅]` nem commitada. Teste não encontrado com o comando verde: se a ferramenta não imprime o nome dos testes que passam, pergunte se pode usar a variante que imprime (ex.: `pytest -v`) e, com o Sim, troque o `Run` do cabeçalho, com a origem `informado pelo usuário`; com o Não, a prova vira um comando que roda só aquele teste. Se ela imprime, o teste não rodou: ache o motivo (nome errado, arquivo fora da suíte, teste pulado) e corrija.
 6. **Commit de parada (1.3):** só entra nele, e só é marcada `[Completada ✅]`, a tarefa que já passou por esta conferência; a que ainda não passou é conferida antes ou fica sem commit.
 
@@ -334,6 +336,8 @@ Atualize o `plan.md`:
 
 Com **Tarefa a tarefa**, faça isso a cada tarefa validada: marque só ela `[Completada ✅]` (e a próxima `[Em Progresso ⏰]` quando começar) e anote nos comentários da fase o que for da tarefa. A fase passa a `[Completada ✅]` quando a última tarefa dela termina.
 
+**A linha `Aprovado em:` do `plan.md` não muda aqui.** Marcar status, escrever comentários e registrar as escolhas não mexe no que foi aprovado.
+
 ### 5.2 Adicionar Comentários
 
 ```markdown
@@ -344,6 +348,8 @@ Com **Tarefa a tarefa**, faça isso a cada tarefa validada: marque só ela `[Com
 - **Aprendizado**: {algo descoberto durante implementação}
 - **Atenção**: {ponto importante para próximas fases}
 ```
+
+**Mudou o que foi aprovado?** Criar, tirar, reordenar ou refazer uma tarefa, ou mudar um critério ou o que uma prova confere, pede a nova aprovação **antes** da mudança, mesmo com "Todas de uma vez": siga "Mudança depois da aprovação" de `eng.transitions-rules.md` (uma pergunta só, e a linha `Aprovado em:` trocada). Sem a aprovação, o plano fica como está. A exceção é a mudança que vem de uma questão nova decidida pelo Advisor com autonomia `alta` (3.1): ela grava a forma própria, sem pergunta.
 
 Se o comentário registrar uma **mudança de direção** (desvio do plano), monte também um comentário para o card, dizendo o que mudou e por quê, e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md`.
 
@@ -380,7 +386,7 @@ Refs: {TASK_MANAGER_KEY}"
   - Commit que reúne várias tarefas lista os critérios fechados por todas elas
   - Tarefa que fecha um critério e não gera commit: o critério vai no próximo commit; sem próximo commit, só no resultado (4.1)
   - `architecture.md` sem `CA-NN`, ou nenhum critério fechado: sem a linha
-- **Critério que muda durante a implementação:** siga "Mudança de critério" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` (ok do usuário, número novo, o antigo riscado, tarefas do `plan.md` atualizadas). É desvio do plano (5.2)
+- **Critério que muda durante a implementação:** siga "Mudança de critério" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` (ok do usuário, que é a nova aprovação dos documentos que mudam, número novo, o antigo riscado, tarefas do `plan.md` atualizadas). É desvio do plano (5.2)
 
 **Exemplos:**
 
@@ -527,7 +533,8 @@ Depois da oferta de documentação (com Sim ou Não), ou sem ela quando a docume
 
 ### Se faltar o plan.md:
 
-→ Não prossiga sem o plano
+→ Há dois casos em que o plano é dispensado, e o Gate 0.4 (`eng.gate0-rules.md`) confere a aprovação no documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) e o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`). Siga a correção ou a mudança descrita nele como uma tarefa só, num commit só: sem `plan.md`, não há fase a marcar nem escolha a perguntar ou gravar. A aprovação gravada vale como a da 2.2; a validação da 4.1, antes do commit, continua. Vale o mesmo com o `plan.md` já concluído e a correção por implementar: o plano antigo não muda
+→ Fora deles, não prossiga sem o plano: indique o `/eng.plan {TASK_MANAGER_KEY}`
 
 ### Se houver bloqueio técnico:
 

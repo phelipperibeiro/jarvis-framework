@@ -93,3 +93,7 @@ Cards prontos para o usuário abrir no board (o comando não abre card):
 ## Próximo passo
 
 {`/eng.work {TASK-123}` (correção trivial: um arquivo, sem alternativa) | `/eng.plan {TASK-123}` (alternativas ou risco; o `architecture.md` curto foi gravado na sessão) | coletar mais dados: {quais}}
+
+> **Aprovado em:** — (aguardando aprovação)
+
+_(A linha acima só vale na correção trivial: fica como está até a pessoa aprovar (`rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada"). Nos outros dois casos, apague-a. Apague esta nota ao preencher.)_

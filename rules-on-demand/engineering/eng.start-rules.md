@@ -90,7 +90,7 @@ O workflow **só é considerado completo** após:
 ### Fase de Aprovação
 
 7. **Aguardar aprovação**
-   - Se aprovado → Informar próximos passos
+   - Se aprovado → Gravar a linha `Aprovado em:` (`eng.transitions-rules.md`, "Aprovação gravada") e só então informar os próximos passos
    - Se rejeitado → Iterar no documento, somar 1 em "Ajustes antes da aprovação" no cabeçalho e refazer o passe crítico no que mudou
    - NUNCA prosseguir sem a resposta: "Aprovar e seguir para o `/eng.plan`" (pergunta de transição, `eng.transitions-rules.md`) é a aprovação para seguir; a exceção do Advisor continua valendo, sem questão nova aberta pelo passe crítico
 
@@ -177,7 +177,7 @@ Fonte única da regra dos critérios da seção 1.4 do `architecture.md`; os out
 - **Valor que ninguém informou:** vira questão em aberto na seção 8. Nunca invente o número.
 - **Requisito do FRD por trás do critério:** a linha termina com o link do `RQT-n` (`doc-links-rules.md`, regra 3).
 
-**Mudança de critério.** Antes da aprovação, edite à vontade. Depois da aprovação, em qualquer comando (`eng.start`, `eng.plan` ou `eng.work`) e só com o ok do usuário:
+**Mudança de critério.** Antes da aprovação, edite à vontade. Depois da aprovação, em qualquer comando (`eng.start`, `eng.plan` ou `eng.work`) e só com o ok do usuário, que é também a nova aprovação dos documentos que mudam e troca a linha `Aprovado em:` deles (`eng.transitions-rules.md`, "Mudança depois da aprovação"):
 
 1. O critério novo recebe o próximo número livre; número nunca é reaproveitado.
 2. O antigo fica no lugar, riscado: `- ~~**CA-02** — {texto antigo}~~ → substituído por CA-09 em {data}: {motivo}`.
@@ -276,6 +276,6 @@ Antes de considerar o `start` completo:
 - [ ] Passe crítico feito: seção 2.5 preenchida, presumidas que mudam o plano lidas ou viradas questão
 - [ ] "Ajustes antes da aprovação" atualizado no cabeçalho
 - [ ] Usuário revisou o documento
-- [ ] Usuário aprovou explicitamente
+- [ ] Usuário aprovou explicitamente, e a linha `Aprovado em:` foi gravada (com Advisor e autonomia `alta`: a linha diz que não houve aprovação explícita)
 - [ ] Nenhum código foi executado/criado
 - [ ] Próximos passos comunicados

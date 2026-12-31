@@ -6,7 +6,7 @@ Dar fluidez ao ciclo `eng.start → eng.plan → eng.work → eng.pre-pr → eng
 
 ## Escopo
 
-Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr` (cada um manda ler este arquivo). Vale para as perguntas da tabela "Transições" abaixo. A regra 5 (consolidado de links) vale também para a mensagem final do `eng.spec-consolidate`, que fecha o ciclo.
+Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr` (cada um manda ler este arquivo). O `eng.debug` a lê para a pergunta "Aprovar a correção?", e o `eng.rpa.robot`, para gravar a aprovação. Vale para as perguntas da tabela "Transições" abaixo. A regra 5 (consolidado de links) vale também para a mensagem final do `eng.spec-consolidate`, que fecha o ciclo.
 
 ## Regras
 
@@ -14,10 +14,10 @@ Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr
 
 1. **A opção padrão mantém o fluxo atual.** É a primeira (ou a marcada como padrão) e diz o que acontece, com "(como hoje)" ou o nome do fluxo. **Nunca** se chama "Ignorar": quem a escolhe não pula nada, segue o fluxo de sempre e interage com o documento como sempre fez. Exceção: na oferta de documentação do `eng.work`, o padrão é o "Sim, gerar ou atualizar agora", porque ele só grava com aprovação (mostra a proposta antes); o "Não" mantém o "(como hoje)" no rótulo.
 2. **Formato:** `AskUserQuestion`, uma pergunta por decisão, no máximo 4 opções. **Não liste "Outros"**: o `AskUserQuestion` já o acrescenta sozinho para o texto livre, e listá-lo gasta uma das 4 vagas. Sem `AskUserQuestion`, use a tabela de opções de `prod-rules.md`.
-3. **A resposta é a aprovação.** "Aprovar e seguir" ou "Aprovar e parar aqui" valem como a aprovação explícita que as rules de cada comando exigem. Sem uma dessas respostas, nada avança.
+3. **A resposta é a aprovação, e é gravada na hora.** "Aprovar e seguir" ou "Aprovar e parar aqui" valem como a aprovação explícita que as rules de cada comando exigem. Sem uma dessas respostas, nada avança (a exceção é o `eng.start` com Advisor e autonomia `alta`, que segue sem perguntar e grava isso). No mesmo turno, e antes de chamar o próximo comando, grave a resposta no documento aprovado (seção "Aprovação gravada", abaixo).
 4. **Seguir para o próximo comando:** se a IDE permite chamar outro comando (no Claude Code, pelo Skill tool), chame-o com o mesmo `{TASK_MANAGER_KEY}`; senão, mostre o comando pronto para colar.
 5. **Consolidado de links, acumulado a cada etapa.** Ao terminar e antes de **cada pergunta de transição** (todas as da tabela "Transições", inclusive as do início, como "O que fazer com o PR?", e mesmo quando a pergunta é repetida), cada comando mostra o bloco "📄 Arquivos da sessão" com **todos** os arquivos que já existem na sessão, e não só os da etapa, para que a lista fique sempre visível até o `eng.spec-consolidate`:
-   - Ordem do ciclo: `context.md`, `architecture.md`, `plan.md`, `teste-manual.md` (do teste no navegador do fim do `eng.work`), as rodadas anteriores `gate-checklist-rodada-{N}.md` (uma por rodada, em ordem crescente do número do nome, se houver), `gate-checklist.md`, `pull-request.md`, `daily.md`, as versões `{nome}.public.md` (se houver) e os arquivos de `consolidation/` (do `eng.spec-consolidate`). Só entra o que existe.
+   - Ordem do ciclo: `context.md`, `debug-report.md` (do `eng.debug`), `architecture.md`, `plan.md`, `teste-manual.md` (do teste no navegador do fim do `eng.work`), as rodadas anteriores `gate-checklist-rodada-{N}.md` (uma por rodada, em ordem crescente do número do nome, se houver), `gate-checklist.md`, `pull-request.md`, `daily.md`, as versões `{nome}.public.md` (se houver) e os arquivos de `consolidation/` (do `eng.spec-consolidate`). Só entra o que existe.
    - Cada item é um link markdown com caminho relativo ao workspace (ex., com o `SESSIONS_DIR` padrão: `[architecture.md](.jarvis/sessions/eng/TASK-123/architecture.md)`), seguido de uma **nota curta de estado** entre parênteses: `novo` ou `atualizado` quando foi gerado ou alterado nesta etapa, mais o que mudou ou o que o arquivo contém (ex.: `plan.md (atualizado, com comentários por fase)`, `architecture.md (aprovado; 5 questões decididas)`, `daily.md (novo; aprovado, com timesheet)`, `gate-checklist-rodada-1.md (rodada 1; 27 lacunas)`, `gate-checklist.md (rodada 2, atual; 13 lacunas)`). Os arquivos que não mudaram na etapa aparecem sem nota ou com o estado em que ficaram.
    - A lista é **reimpressa inteira** a cada etapa, sem esconder os arquivos anteriores.
    - Logo abaixo, "🔗 Links" com o card/issue e, quando existir, o PR/MR.
@@ -37,6 +37,8 @@ Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr
 |---|---|---|---|
 | `eng.start` | Início, só **sem Advisor** | "Como tratar as questões em aberto que surgirem?" | Tratar no architecture.md (como hoje) · Uma a uma, assim que surgirem |
 | `eng.start` | Fim, **sem Advisor**, ou com Advisor quando a aprovação é obrigatória (autonomia `média`/`baixa`, ou questão nova do passe crítico) | "Aprovar o architecture.md?" | Aprovar e parar aqui (como hoje) · Aprovar e seguir para o `/eng.plan` · Ajustar o documento |
+| `eng.plan`, `eng.work` | Início, só com o documento da etapa anterior sem aprovação gravada (Regra 0.4 do Gate 0) | "O {documento} não tem aprovação gravada. Aprovar?" | Aprovar e continuar · Parar aqui para revisar |
+| `eng.debug` | Fim, só na correção trivial (a que segue sem plano) | "Aprovar a correção?" | Aprovar a correção e parar aqui (como hoje) · Aprovar e seguir para o `/eng.work` · Ajustar a correção |
 | `eng.plan` | Fim | "O que fazer com o plano?" | Aprovar e implementar agora · Aprovar e seguir manualmente (como hoje) · Ajustar o plano |
 | `eng.work` | Início | Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite) |
 | `eng.work` | Início | Commits | Um por fase (como hoje) · Um por tarefa · Um commit só ao final |
@@ -59,6 +61,44 @@ Nas perguntas "Depois do work", "O que fazer com o plano?", no teto de rodadas, 
 - Mostre, na própria opção, o que muda na prática (ex.: "Todas de uma vez (6 de 6 tarefas)", "Um por tarefa (até 6 commits)").
 - No `eng.work`, grave as escolhas no cabeçalho do `plan.md`; numa retomada, pergunte uma vez se mantém.
 
+## Aprovação gravada
+
+Fonte única da linha `Aprovado em:`; os outros arquivos apontam para cá. A conversa pode ser resumida, e a aprovação dada nela se perde; a linha fica no documento, e a Regra 0.4 do Gate 0 (`eng.gate0-rules.md`) a exige na etapa seguinte.
+
+**Formas da linha**, no cabeçalho do documento (no `debug-report.md`, na seção "Próximo passo"):
+
+| Situação | Linha |
+|---|---|
+| Ainda sem aprovação | `> **Aprovado em:** — (aguardando aprovação)` |
+| A pessoa aprovou | `> **Aprovado em:** {AAAA-MM-DD} por {nome}: "{resposta}"` |
+| Advisor com autonomia `alta`, sem pergunta à pessoa | `> **Aprovado em:** sem aprovação explícita (autonomia alta, Advisor)` |
+
+- **`{nome}`:** o `USER` do `ENV.md` até o `@` (sem `@`, inteiro). Nunca o e-mail: o documento pode ir ao Central docs.
+- **`{resposta}`:** a opção escolhida ou o texto livre, tal como foi dado, em uma linha. E-mail, senha ou token no texto livre vira `[removido]`.
+- **`{AAAA-MM-DD}`:** a data local (`date +%F`).
+- **Só nasce de uma resposta da pessoa.** Nunca grave a segunda forma por dedução, por silêncio ou porque o `Status:` diz `✅ Aprovado`. "Ajustar…" e "Parar aqui para revisar" não gravam.
+- **`Status:`** (só no `architecture.md`) muda junto: `✅ Aprovado` só quando a pessoa aprovou (segunda forma); com "—" ou com a forma do Advisor, `🔄 Em Revisão`.
+- **Documento antigo, sem a linha:** acrescente-a no fim do bloco do cabeçalho (as linhas com `>`), sem mexer no resto.
+- **Vale só para o documento.** Não é o Sim da regra de ouro: push, PR, comentário e publicação continuam perguntando na hora (`eng.integrations-rules.md`).
+
+**Mudança depois da aprovação.** Conta como mudança o que a pessoa aprovou:
+
+| Documento | Conta | Não conta |
+|---|---|---|
+| `architecture.md` | Escopo, critérios de aceite, componentes, decisões e questões em aberto | Histórico, correção de link ou de português |
+| `plan.md` | Criar, tirar ou reordenar fase ou tarefa; mudar o que, onde ou como fazer, os critérios, o tipo da prova ou o que ela confere | Status, comentários de fase, escolhas do início (`Execução:`, `Commits:`, `Depois do work:`), nome real do teste na prova, variante detalhada do `Run`, `(a conferir)`, histórico, correção de link ou de português |
+| `debug-report.md` | A correção proposta | O resto |
+
+Quando algo que conta precisa mudar num documento já aprovado:
+
+1. Pare, mesmo com "Todas de uma vez", e mostre o que muda em cada documento.
+2. Faça **uma pergunta só**: **"Aprovar a mudança em {documentos}?"** → **Aprovar a mudança** / **Manter como está** / **Ajustar a mudança**. Se o comando já pede o ok da pessoa para essa mudança (critério, desvio do plano), é a mesma pergunta, e não outra.
+3. Com a aprovação, mude o texto e troque a linha antiga pela nova, com a data e a resposta de agora, em todos os documentos que mudaram. Sem ela, nada muda e a linha antiga fica.
+
+**Questão nova decidida pelo Advisor** (no `eng.plan` ou no `eng.work`): com autonomia `alta`, a linha antiga dá lugar à terceira forma, sem pergunta; com `média` ou `baixa`, valem os três passos acima.
+
+**Limite:** quem edita o documento à mão não passa por aqui, e a linha antiga fica. Se você notar a edição, avise e peça a aprovação.
+
 ## Exceções
 
 - O usuário pode dar as escolhas em texto livre ("faça todas as fases, um commit, direto ao PR"); valem como as respostas das perguntas correspondentes. É o "Escape Hatch" de `eng-rules.md` ("o usuário pode sempre fazer override de qualquer regra contextual com instrução explícita").
@@ -66,5 +106,6 @@ Nas perguntas "Depois do work", "O que fazer com o plano?", no teto de rodadas, 
 ## Referências
 
 - `workflows/engineering/eng.{start,plan,work,pre-pr,pr}.md`
+- `rules-on-demand/engineering/eng.gate0-rules.md` (Regra 0.4: a etapa seguinte exige a aprovação gravada)
 - `rules/engineering/eng-rules.md` (`MAX_AI_EXECUTION_PERCENTAGE`)
 - `rules/product/prod-rules.md` (formato sem `AskUserQuestion`)

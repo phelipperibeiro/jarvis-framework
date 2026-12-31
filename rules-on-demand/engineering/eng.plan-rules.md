@@ -8,7 +8,7 @@ O workflow `plan` tem como objetivo **criar um plano de execução detalhado e f
 
 ## ⛔ Gate 0: Pré-requisitos Obrigatórios
 
-Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules.md` e aplique as Regras 0.1 (chave da tarefa), 0.2 (branch protegida) e 0.3 (a branch contém a chave, no padrão da skill `eng-global-branch`). Se qualquer condição falhar, o workflow para imediatamente.
+Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules.md` e aplique as Regras 0.1 (chave da tarefa), 0.2 (branch protegida), 0.3 (a branch contém a chave, no padrão da skill `eng-global-branch`) e 0.4 (`architecture.md` com a aprovação gravada). Se qualquer condição falhar, o workflow para imediatamente.
 
 ---
 
@@ -24,7 +24,7 @@ Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules
 > - ❌ Fazer commits ou criar branches
 > - ❌ Iniciar implementação
 >
-> **O ÚNICO artefato permitido é o arquivo `plan.md`.**
+> **O ÚNICO artefato permitido é o arquivo `plan.md`.** No `architecture.md`, só a linha `Aprovado em:` (Regra 0.4 do Gate 0) e a mudança que a pessoa aprovar.
 
 Se o usuário pedir para começar a implementação, responda:
 
@@ -291,7 +291,7 @@ Antes de considerar o plano completo:
 - [ ] Status iniciais definidos (todos ⏳)
 - [ ] Conteúdo em português (pt-BR)
 - [ ] Passe crítico executado (este checklist conferido item a item) e "Ajustes antes da aprovação" atualizado no cabeçalho a cada "Ajustar o plano"
-- [ ] Validado com o humano
+- [ ] Validado com o humano, e a linha `Aprovado em:` gravada no cabeçalho
 - [ ] `plan.md` criado em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`
 
 ---
