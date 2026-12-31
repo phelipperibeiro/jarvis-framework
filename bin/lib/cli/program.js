@@ -33,6 +33,7 @@ import { untrack } from "../../commands/untrack.js";
 import { map } from "../../commands/map.js";
 import { fork } from "../../commands/fork.js";
 import { dailyReport } from "../../commands/daily-report.js";
+import { proofs } from "../../commands/proofs.js";
 import { runCreateMerge } from "../vcs/create-merge.js";
 import { runCreateIssue } from "../vcs/create-issue.js";
 import { runComment } from "../tasks/comment.js";
@@ -309,6 +310,21 @@ export function buildProgram() {
       .option("--days <n>", "Janela em dias: 1, 3, 7, 15, 30 ou 60 (padrão: 7)")
       .option("--json", "Saída em JSON")
   ).action((options) => dailyReport(toLegacyFlags(options)));
+
+  const proofsCmd = cmd(program, "proofs")
+    .description(
+      "Roda as provas do plan.md de uma tarefa e grava o proofs.md (0 ok, 1 falhou, 2 nada rodou)"
+    )
+    .argument("[key]", "Chave da tarefa (pasta da sessão)")
+    .option("--fase <n>", "Só as provas das tarefas da fase")
+    .option("--tarefa <n.n>", "Só as provas da tarefa (ex: 1.2 ou 1.T)")
+    .option("--timeout <segundos>", "Encerra o comando que passar disso (padrão: sem limite)")
+    .option("--dry-run", "Lista os comandos sem rodar nem gravar")
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "uma prova falhou".
+    .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+  withEnvOptions(withLogOptions(proofsCmd)).action((key, options, command) =>
+    proofs(toLegacyFlags(options, { _: command.args }))
+  );
 
   const vcs = cmd(program, "vcs").description("Git host pela CLI oficial (gh, glab)");
 

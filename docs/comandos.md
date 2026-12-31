@@ -64,4 +64,26 @@ Fonte: `workflows/engineering/`. Guias didáticos: [engenharia/README.md](./enge
 
 `/jarvis-init`, `/warm-up` e `/taxonomy` não estão nesta lista. Para o quadro completo do que o CLI instala, rode `jarvis list`.
 
+### Provas do plano: `jarvis proofs`
+
+Comando do terminal, usado pelo [`/eng.work`](./engenharia/eng.work.md). Ele lê o `plan.md` de uma tarefa, roda os comandos das provas e do `Build`, um de cada vez, e grava o resultado no `proofs.md` da sessão.
+
+```bash
+jarvis proofs TASK-123                  # o plano inteiro
+jarvis proofs TASK-123 --fase 2         # só as tarefas da fase 2
+jarvis proofs TASK-123 --tarefa 2.1     # só a tarefa 2.1
+jarvis proofs TASK-123 --dry-run        # lista os comandos, sem rodar nem gravar
+jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 segundos
+```
+
+| Saída | Significado | O que fazer |
+|---|---|---|
+| 0 | As provas automáticas e o `Build` passaram | Seguir; as provas `manual:` continuam para você conferir |
+| 1 | Uma prova ou um comando do `Build` falhou, ou o teste não apareceu na saída ("nenhum teste rodou") | Ver o fim da saída no `proofs.md` e corrigir |
+| 2 | Nada rodou: plano sem aprovação gravada, linha fora do formato, fase que não existe ou opção errada | Corrigir o que a mensagem aponta |
+
+- **O plano é a autorização.** Os comandos rodam no seu terminal como estão no `plan.md`. Em plano que você não escreveu, veja antes o que ele roda com `--dry-run`.
+- O `proofs.md` guarda só a última execução: o escopo, o commit, se havia mudança sem commit, o resultado de cada prova e as 40 últimas linhas de cada comando. Linha que parece ter senha ou token (valor com 16 caracteres ou mais) é removida; valor mais curto não é reconhecido.
+- O `Build` roda nos repositórios que têm prova automática. Se a fase só tem prova `manual:`, o comando não roda nada.
+
 **Overlay de empresa:** `/jarvis-fork {artefato}` ajusta um comando do core a uma empresa sem editar o core (fork para `$IDE/overlays/{COMPANY_PROFILE}/`), com `--list`, `--update` e `--delete`. Guia: [overlay-de-empresa.md](./overlay-de-empresa.md).
