@@ -20,6 +20,7 @@ const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
 
 const REVISOR = "agents/engineering/eng.dev-code-reviewer.md";
 const PLANEJADOR = "agents/engineering/qa/eng.qa.test-planner.md";
+const GUIA = "docs/engenharia/eng.pre-pr.md";
 const VERIFICATION = "templates/engineering/verification-template.md";
 
 const DE_PROPOSITO =
@@ -180,7 +181,7 @@ test("verificação: ausente, desatualizada, hotfix, só manual ou feita pelo au
     /\*\*Não há mudança sem commit:\*\*/,
     /"Feita por" é `subagente sem a conversa`/,
     /o `tipo` do `context\.md` não é `hotfix`/,
-    /Se faltar qualquer uma, o item 3 roda\./,
+    /Se faltar qualquer uma, ou se a pessoa pedir, o item 3 roda\./,
   ]);
 });
 
@@ -285,4 +286,16 @@ test("revisor: não aponta o que lint e tipos já conferiram nem roda a suíte",
     /Confira o motivo de cada `\.skip\(` e `\.only\(` da lista recebida/,
   ]);
   exige(`${PRE_PR} (item 2)`, gate(2), [/Passe também os `\.skip\(` e `\.only\(` da "Busca no diff" e o resultado do `Build`/]);
+});
+
+test("guia: explica quando as provas e a verificação são aproveitadas e refeitas", () => {
+  exige(GUIA, read(GUIA), [
+    /\| `proofs\.md`[^|]*\| É do plano inteiro, do commit atual e sem mudança sem commit \| As provas são refeitas uma vez/,
+    /\| `verification\.md`[^|]*\|[^|]*não viu a conversa, cobre a entrega inteira, não há mudança sem commit[^|]*só fecharam achados \| O revisor de cobertura de testes roda/,
+    /hotfix e de plano só com provas manuais/,
+    /cada achado que ficou aberto vira lacuna 🟡/,
+    /menos completa: o revisor de cobertura procura mais lacunas.*peça ao comando "rode também o item 3"/,
+    /\*\*Sem provas no plano\*\* \(sessão antiga\), os revisores rodam por inteiro/,
+    /O que já existia na branch base não aparece/,
+  ]);
 });

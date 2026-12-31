@@ -98,7 +98,7 @@ O `eng.qa.test-planner` não é chamado quando o `verification.md` da sessão at
 - **Não há mudança sem commit:** `git status --porcelain` vazio em cada repositório da entrega. O verificador não viu esse código.
 - **Cobriu a entrega inteira:** "Feita por" é `subagente sem a conversa`, a seção "Comportamento novo sem teste" existe (com linhas ou "Nenhum"), o `tipo` do `context.md` não é `hotfix` e o plano tem `Prova:` que não seja `manual:`.
 
-Se faltar qualquer uma, o item 3 roda. Dispensado, o item 3:
+Se faltar qualquer uma, ou se a pessoa pedir, o item 3 roda. Dispensado, o item 3:
 
 - **vira lacuna do que ficou aberto**, sem nova busca, na área Testes e com "(item 3)": cada achado `aberto` é 🟡, com o motivo gravado (inclusive "discordo"); cada linha de "Comportamento novo sem teste" que não virou achado é ⚪, salvo a que um teste criado depois já cobre;
 - **conta como rodado** no `Commit:` deste relatório, e as Evidências dizem `dispensado (verification.md)`;
