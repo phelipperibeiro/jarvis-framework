@@ -252,11 +252,12 @@ test("todo caminho sem plan.md grava a linha no documento que o gate lê", () =>
 });
 
 const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const PRE_PR_RULES = "rules-on-demand/engineering/eng.pre-pr-rules.md";
 const guia = (cmd) => `docs/engenharia/${cmd}.md`;
 
 test("eng.pre-pr: só a escolha que segue para o PR grava a linha", () => {
   assert.ok(read(PRE_PR).includes("há bloqueadores\n> **Aprovado em:** —\n"), `${PRE_PR}: modelo sem a linha. ${DE_PROPOSITO}`);
-  exige(PRE_PR, read(PRE_PR), [
+  exige(PRE_PR_RULES, read(PRE_PR_RULES), [
     /\*\*Gravam:\*\* "Abrir o PR agora", "Abrir o PR assim mesmo" e, na variante B, as opções que terminam no `\/eng\.pr`/,
     /só se nenhuma 🟡 ficou `🔧 Corrigir`/,
     /\*\*Não gravam:\*\* as demais\. A linha fica em "—"/,

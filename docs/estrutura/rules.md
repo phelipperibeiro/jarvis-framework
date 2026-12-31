@@ -30,6 +30,7 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 │   ├── eng.plan-rules.md
 │   ├── eng.work-rules.md
 │   ├── eng.pre-pr-rules.md
+│   ├── eng.pre-pr-rodadas-rules.md   # só da rodada 2 em diante do eng.pre-pr
 │   ├── eng.pr-rules.md
 │   ├── eng.tech-spec-rules.md
 │   ├── eng.transitions-rules.md

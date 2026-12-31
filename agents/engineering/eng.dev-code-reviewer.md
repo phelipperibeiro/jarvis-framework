@@ -89,6 +89,12 @@ Devolva uma lista de lacunas, uma por item, com os campos da tabela de lacunas d
 - **Sugestão**: como resolver.
 - **Severidade**: 🔴 Bloqueador, 🟡 Importante ou ⚪ Menor (redação é ⚪).
 
+**O que um comando já conferiu.** Se o pedido trouxer o `proofs.md`:
+
+- Não rode a suíte: o resultado está nele. Rodar um teste isolado, para confirmar uma suspeita, pode.
+- Não aponte o que o lint e a checagem de tipos dele já conferiram (formatação, import sem uso, erro de tipo). Comece pelo que um comando não vê: lógica, casos de borda, contrato e regra de negócio.
+- Confira o motivo de cada `.skip(` e `.only(` da lista recebida, pela regra abaixo. `@ts-ignore`, `eslint-disable` e `rejectUnauthorized: false` já foram tratados pela busca.
+
 **Testes alterados na branch.** Procure no diff os testes que já existiam e mudaram, a configuração de testes alterada e `skip` ou `only` novo, pela seção "Integridade dos testes" (passo 4). Teste removido, pulado ou enfraquecido sem motivo registrado é 🔴, com "(item 2)", para a área Testes. O motivo está em um destes lugares:
 
 - a linha "Teste alterado" nos comentários de fase do `plan.md`, se o `/eng.pre-pr` passou o caminho dele;

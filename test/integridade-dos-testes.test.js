@@ -22,6 +22,7 @@ const ENGENHEIRO = "agents/engineering/qa/eng.qa.testing-engineer.md";
 const REVISOR = "agents/engineering/eng.dev-code-reviewer.md";
 const PRE_PR = "workflows/engineering/eng.pre-pr.md";
 const REGRA_PRE_PR = "rules-on-demand/engineering/eng.pre-pr-rules.md";
+const RODADAS = "rules-on-demand/engineering/eng.pre-pr-rodadas-rules.md";
 const GUIA_WORK = "docs/engenharia/eng.work.md";
 const GUIA_PRE_PR = "docs/engenharia/eng.pre-pr.md";
 const TITULO = "Integridade dos testes";
@@ -135,7 +136,7 @@ test("integridade: teste enfraquecido sem motivo é lacuna bloqueadora na área 
   ]);
   exige(REVISOR, read(REVISOR), [/"Integridade dos testes" de `\$IDE\/rules-on-demand\/engineering\/eng\.work-rules\.md`/]);
   exige(`${PRE_PR} (Gates)`, secao(PRE_PR, "Gates (revisão)"), [/enfraquecido sem motivo registrado é lacuna 🔴 "\(item 2\)", gravada na área Testes/]);
-  exige(`${PRE_PR} (Rodada incremental)`, read(PRE_PR), [/\*\*Item 2 em duas áreas:\*\*.*ficam na área Testes.*ele conta nas duas/]);
+  exige(`${RODADAS} (Rodada incremental)`, read(RODADAS), [/\*\*Item 2 em duas áreas:\*\*.*ficam na área Testes.*ele conta nas duas/]);
 });
 
 test("integridade: o revisor procura o motivo no plan.md e no commit", () => {

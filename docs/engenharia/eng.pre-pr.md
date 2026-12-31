@@ -1,6 +1,6 @@
 # `/eng.pre-pr` — rever lacunas antes do PR
 
-Workflow: `workflows/engineering/eng.pre-pr.md` · Regras: `rules-on-demand/engineering/eng.pre-pr-rules.md`
+Workflow: `workflows/engineering/eng.pre-pr.md` · Regras: `rules-on-demand/engineering/eng.pre-pr-rules.md` e, da segunda rodada em diante, `rules-on-demand/engineering/eng.pre-pr-rodadas-rules.md`
 
 ## Em uma frase
 
@@ -29,13 +29,27 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 |---|---|
 | Alinhamento com os docs do projeto (`prod.pm-checker`) | Sempre na rodada 1; depois, se algo mudou |
 | Revisão de código (`eng.dev-code-reviewer`) | Sempre na rodada 1; depois, se algo fora de `docs/` mudou |
-| Lacunas de cobertura de testes (`test-planner`) | Sempre na rodada 1; depois, se algo fora de `docs/` mudou |
+| Lacunas de cobertura de testes (`test-planner`) | Na rodada 1, salvo com a verificação aproveitada (abaixo); depois, se algo fora de `docs/` mudou |
 | Requisitos não funcionais: performance, segurança, quality gates (`test-architect`) | Se a feature tiver requisitos assim |
-| Testes automatizados nas mudanças (`eng-qa` + especialização registrada) | Sempre na rodada 1; depois, se algo mudou |
+| Testes automatizados nas mudanças (resultado do `jarvis proofs`; sem as provas, `eng-qa` + especialização registrada) | Sempre na rodada 1; depois, se algo mudou |
 | Revisão de interface: TypeScript, tokens, acessibilidade (`eng.frontend.agent`) | Se houver mudança de UI |
 | Usabilidade: estados vazios, carregando, mensagens de erro (`eng.ux-designer`) | Se houver nova feature de UI ou mudança de fluxo |
 | Documentação desatualizada (`eng.docs-writer`, sem editar) — inclusive funcionalidade removida/renomeada que ainda aparece no `docs/`, e texto de histórico (comparação com versão anterior) que pertence ao Central docs, não ao guia de uso | Sempre na rodada 1; depois, se algo mudou |
 | Revisão de segurança (checklist inline: sanitização, auth guards, headers, secrets, `npm audit`) | Se tocar auth, sessões, inputs, CORS, CSP, permissões ou endpoints públicos |
+
+**Antes dos revisores, o que um comando já respondeu.** O [`eng.work`](./eng.work.md) termina com dois arquivos na sessão, e o `eng.pre-pr` os lê em vez de refazer o trabalho:
+
+| Arquivo | É aproveitado quando | Senão |
+|---|---|---|
+| `proofs.md` (resultado das provas do plano) | É do plano inteiro, do commit atual e sem mudança sem commit | As provas são refeitas uma vez, com o `jarvis proofs`, e valem para a rodada. Sem o comando, ou se ele recusar o plano, um aviso aparece e os testes rodam pelo revisor |
+| `verification.md` (verificação independente dos testes) | Foi feito por quem não viu a conversa, cobre a entrega inteira, não há mudança sem commit e os commits feitos depois dele só fecharam achados | O revisor de cobertura de testes roda. É o caso também de hotfix e de plano só com provas manuais |
+
+- **Com as provas aproveitadas ou refeitas**, nenhum revisor roda a suíte de novo. Prova ou build que falhou é 🔴; critério de aceite sem prova e prova manual que ninguém conferiu são 🟡.
+- **Com a verificação aproveitada**, cada achado que ficou aberto vira lacuna 🟡, com o motivo registrado, e o comportamento novo sem teste que não virou achado vira ⚪. A revisão custa menos, mas é menos completa: o revisor de cobertura procura mais lacunas do que a verificação lista. Para rodá-lo mesmo assim, peça ao comando "rode também o item 3".
+- **Uma busca nas linhas novas** acha teste pulado ou isolado (`.skip(`, `.only(`), supressão de tipos ou de lint sem justificativa e `rejectUnauthorized: false`. O que já existia na branch base não aparece. O revisor de código não repete o que o lint e a checagem de tipos conferiram.
+- **Sem provas no plano** (sessão antiga), os revisores rodam por inteiro.
+
+Mudança sem commit, mesmo de arquivo que não é da tarefa, faz as provas rodarem de novo e o revisor de cobertura voltar: confira o `git status` antes de começar.
 
 **Teste no navegador:** se a sessão tiver o `teste-manual.md` (do teste no navegador oferecido no fim do `/eng.work`), o resultado de cada cenário entra na área Testes, com a evidência, e a revisão de usabilidade usa os snapshots dele. Se a branch mexe em frontend e esse teste não foi feito, o relatório aponta a lacuna 🟡 "mudança de frontend sem teste no navegador" ([testes no navegador](../testes-no-navegador.md)). Nas rodadas seguintes, os gates de testes e de interface também rodam quando o `teste-manual.md` é mais novo que o relatório anterior (pela data de modificação do arquivo), mesmo sem commit novo, para essa lacuna poder fechar e um cenário ❌ novo entrar na área Testes.
 
