@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -170,4 +170,61 @@ test("sem percentual de cobertura no plano, na 6.5 do architecture.md e no eng.s
   for (const [onde, texto] of [[PLANO, read(PLANO)], [ARCHITECTURE, seisCinco], [PLAN, read(PLAN)], ["eng.start (3.4)", estrategia]]) {
     assert.doesNotMatch(texto, /[Cc]obertura [Mm]ínima|Thresholds de cobertura|\{(X|\d+)?%\}/, `${onde} ainda pede percentual de cobertura. ${DE_PROPOSITO}`);
   }
+});
+
+const WORK = "workflows/engineering/eng.work.md";
+const PR = "workflows/engineering/eng.pr.md";
+const REGRA_PR = "rules-on-demand/engineering/eng.pr-rules.md";
+const SKILL_PR = "skills/eng-global-pr/SKILL.md";
+const AVISO =
+  "ℹ️ plan.md sem os comandos do projeto: procuro no context.md e nos arquivos do repositório; o que não achar, pergunto.";
+
+const VALIDACOES = [
+  [WORK, "3.2 Executar Validações Locais"],
+  [PR, "1.1 Executar Testes, Build, Tipos e Lint"],
+];
+
+test("eng.work e eng.pr: rodam os comandos do cabeçalho do plan.md", () => {
+  for (const [arquivo, titulo] of VALIDACOES) {
+    exige(`${arquivo} (${titulo})`, secao(arquivo, titulo), [
+      /Rode os comandos do cabeçalho do `plan\.md`.*um de cada vez, na pasta indicada/,
+      /Qualquer falha para aqui/,
+      /`Run: nenhum \(conferência manual\)`.*não diga que os testes passaram/,
+    ]);
+  }
+  exige(WORK, secao(WORK, "3.3.3 Revalidar"), [/rode de novo os comandos da 3\.2/]);
+  exige(REGRA_PR, secao(REGRA_PR, "Fase 1: Validação Pré-PR"), [/comandos do cabeçalho do `plan\.md`, como na Fase 1\.1 do workflow `eng\.pr`/]);
+});
+
+test("eng.work e eng.pr: plano sem os comandos tem o mesmo aviso e a mesma ordem de busca", () => {
+  for (const [arquivo, titulo] of VALIDACOES) {
+    const texto = secao(arquivo, titulo);
+    assert.ok(texto.includes(AVISO), `${arquivo} sem o aviso de plano sem comandos. ${DE_PROPOSITO}`);
+    exige(`${arquivo} (${titulo})`, texto, [
+      /ausente ou sem esses comandos.*`context\.md`; a busca de .*seção 2\.6 "Comandos do Projeto"; a pergunta/,
+      /Nunca invente o comando nem altere o plano antigo/,
+    ]);
+  }
+});
+
+test("nenhum workflow nem regra traz comando npm genérico", () => {
+  const generico = /npm (test|run lint|run build) +# ou/;
+  const arquivos = ["workflows", "rules-on-demand"].flatMap((pasta) =>
+    readdirSync(join(root, pasta), { recursive: true }).filter((f) => f.endsWith(".md")).map((f) => join(pasta, f))
+  );
+  assert.ok(arquivos.length > 30, "a varredura não achou os arquivos");
+  const achados = arquivos.filter((f) => generico.test(read(f)));
+  assert.deepEqual(achados, [], `comando genérico no lugar dos comandos do plan.md. ${DE_PROPOSITO}`);
+});
+
+test("eng-global-pr: usa os comandos do plano e não esconde teste falhando", () => {
+  const texto = secao(SKILL_PR, "1. Validação de Qualidade");
+  exige(SKILL_PR, texto, [/comandos do cabeçalho do `plan\.md`/, /sem esconder a saída/, APONTA_BUSCA, /Nunca invente o comando/]);
+  assert.doesNotMatch(texto, /\|\| echo|2>\/dev\/null|npm /, `${SKILL_PR}: comando fixo ou falha escondida. ${DE_PROPOSITO}`);
+});
+
+test("eng.work e checklist do PR: a tabela por camada no lugar do percentual", () => {
+  exige(WORK, secao(WORK, "3.3.2 Implementar Testes Faltantes"), [/Cobrir o que a tabela "Camadas e testes" do `plan\.md` pede/]);
+  exige(REGRA_PR, secao(REGRA_PR, "Checklist de Conclusão"), [/cada linha da tabela "Camadas e testes" com ao menos um teste/]);
+  for (const f of [WORK, REGRA_PR]) assert.doesNotMatch(read(f), /[Cc]obertura mínima|cobertura maior|test:coverage/, `${f} ainda pede percentual`);
 });

@@ -79,16 +79,7 @@ Use `/eng.work {TASK_MANAGER_KEY}` para implementar.
 
 Executar validações obrigatórias:
 
-```bash
-# Testes
-npm test 2>/dev/null || echo "Comando de teste não encontrado"
-
-# Lint
-npm run lint 2>/dev/null || echo "Comando de lint não encontrado"
-
-# Build
-npm run build 2>/dev/null || echo "Comando de build não encontrado"
-```
+Rode os comandos do cabeçalho do `plan.md` da sessão (`Run` e `Build`), um de cada vez, na pasta indicada, sem esconder a saída. Sem `plan.md`, ou sem esses comandos nele: procure no `context.md` da sessão, depois nos arquivos do projeto (`$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto") e pergunte o que não achar. Nunca invente o comando.
 
 **Se qualquer validação falhar** → Corrigir antes de prosseguir.
 

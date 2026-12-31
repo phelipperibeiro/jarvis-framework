@@ -83,20 +83,7 @@ As fases seguem as do workflow `eng.pr`, com o mesmo número.
 
 ### Fase 1: Validação Pré-PR
 
-1. **Executar testes**
-   ```bash
-   npm test  # ou comando do projeto
-   ```
-
-2. **Verificar lint**
-   ```bash
-   npm run lint  # ou comando do projeto
-   ```
-
-3. **Verificar build**
-   ```bash
-   npm run build  # ou comando do projeto
-   ```
+Rodar os comandos do cabeçalho do `plan.md`, como na Fase 1.1 do workflow `eng.pr`: cada `Run` (testes) e cada comando do `Build` (build, tipos e lint). Sem eles no plano, vale a ordem de lá (`context.md`, arquivos do projeto, pergunta); nunca inventar o comando.
 
 **Se qualquer validação falhar**, corrigir antes de prosseguir.
 
@@ -191,7 +178,7 @@ O texto do MR segue o template escolhido na Fase 4.1 do `eng.pr` (o do projeto, 
 
 Antes de considerar o PR completo:
 
-- [ ] Testes passando com cobertura maior 80%
+- [ ] Testes passando (os `Run` do `plan.md`), e cada linha da tabela "Camadas e testes" com ao menos um teste
 - [ ] Lint OK
 - [ ] Build OK
 - [ ] Branch criada com o nome da skill `eng-global-branch`
