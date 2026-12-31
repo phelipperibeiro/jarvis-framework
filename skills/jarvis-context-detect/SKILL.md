@@ -107,19 +107,23 @@ git branch --show-current
 
 ### 2. Detecção de Características do Projeto
 
-Execute as verificações silenciosamente:
+Execute as verificações silenciosamente, na pasta do repositório da tarefa (com `WORKSPACE_MODE=workspace`, na de cada repositório dela, nunca na raiz do workspace):
 
 #### 2.1 Testes Existentes
 
 ```bash
-# Verificar se existem arquivos de teste
-find . -name "*.test.ts" -o -name "*.test.js" -o -name "*.spec.ts" -o -name "*.spec.js" | head -5
+# Verificar se existem arquivos de teste (fora de dependências instaladas e pastas ocultas)
+find . \( -name node_modules -o -name vendor -o -name ".?*" \) -prune -o -type f \( \
+  -name "*.test.*" -o -name "*.spec.*" -o -name "*_test.*" -o -name "test_*.py" \
+  -o -name "*Test.php" -o -name "*Test.java" -o -name "*Test.kt" -o -name "*Tests.cs" \
+  -o -name "*_spec.rb" -o -path "*/tests/*.rs" \) -print | head -5
 ```
 
 | Resultado | Classificação | Impacto |
 |-----------|---------------|---------|
 | Arquivos encontrados | `testes: existentes` | Exigir testes para código novo |
-| Nenhum arquivo | `testes: ausentes` | Sugerir, mas não bloquear |
+| Nenhum arquivo, mas a busca da 2.6 achou comando de teste | `testes: existentes` | Exigir testes para código novo |
+| Nenhum arquivo e nenhum comando | `testes: ausentes` | Sugerir, mas não bloquear |
 
 #### 2.2 TypeScript Strict
 
@@ -149,12 +153,13 @@ ls .github/workflows/*.yml 2>/dev/null || ls .gitlab-ci.yml 2>/dev/null
 
 ```bash
 # Verificar configuração de lint
-ls .eslintrc* .prettierrc* biome.json 2>/dev/null | head -1
+ls eslint.config.* .eslintrc* .prettierrc* biome.json* ruff.toml .ruff.toml .flake8 \
+  .golangci.* phpstan.neon* pint.json .php-cs-fixer* .rubocop.yml 2>/dev/null | head -1
 ```
 
 | Resultado | Classificação | Impacto |
 |-----------|---------------|---------|
-| Encontrado | `linter: configurado` | Garantir que código passa no lint |
+| Encontrado, ou a busca da 2.6 achou comando de lint | `linter: configurado` | Garantir que código passa no lint |
 | Não encontrado | `linter: ausente` | Seguir convenções observadas |
 
 #### 2.5 Cobertura de Testes
@@ -169,6 +174,30 @@ ls coverage/lcov-report/index.html 2>/dev/null
 | > 70% | `cobertura: alta` |
 | 40-70% | `cobertura: média` |
 | < 40% ou ausente | `cobertura: baixa` |
+
+#### 2.6 Comandos do Projeto
+
+Fonte única de como achar os comandos de teste, build, tipos e lint. A detecção a usa para gravar o `context.md`; o `eng.plan` a usa para conferir e completar o `plan.md`; o `eng.work` e o `eng.pr`, só quando o `plan.md` não traz os comandos. Quem chega aqui por um desses comandos segue só esta seção, mesmo com `ENABLE_CDD=false`.
+
+**Onde procurar**, em cada repositório da tarefa: scripts do `package.json`, alvos do `Makefile`, `pyproject.toml` (e `tox.ini`, `noxfile.py`), `composer.json`, `go.mod`, o arquivo equivalente de outra linguagem e a configuração de CI (`.github/workflows/`, `.gitlab-ci.yml`). Só leia: nenhum comando é executado nesta busca.
+
+**O que gravar:**
+
+```markdown
+**Comandos de `{repo}`** (rodar em `{pasta}`):
+- Run {nome}: `{comando}` (`{arquivo de origem}`)
+- Run {outro nome}: `{comando}` (`{arquivo de origem}`)
+- Build: `{build}`; `{tipos}`; `{lint}` (`{arquivo de origem}`)
+```
+
+- **Um bloco por repositório.** No modo projeto, um só. Repositório da tarefa ainda desconhecido: não adivinhe; o `eng.plan` completa.
+- **`Run`:** um por comando de teste, com nome curto e único no bloco (`unit`, `e2e`). Entram os comandos que a tarefa usa, não todos os scripts do projeto. Comando que fica rodando (modo `watch`) não serve: use o que termina.
+- **`Build`:** o comando de build, o de tipos e o de lint, nessa ordem, cada um entre crases e separados por `;`. Entram só os que existem; nenhum = `Build: nenhum`.
+- **Origem:** o arquivo onde o comando está escrito, ou `informado pelo usuário`. Sem origem, o comando não entra.
+- O script de exemplo do `npm init` (`no test specified`) não é comando de teste.
+- Comando com senha ou token na linha: grave o nome do script ou da variável, nunca o valor.
+
+**O que não está em nenhum arquivo é perguntado, nunca inventado.** Um `go.mod` só prova que o projeto é Go; `go test ./...` não está escrito nele. Quem pergunta é o comando que vai usar a resposta (`eng.plan`, `eng.work` ou `eng.pr`), com `AskUserQuestion` e o padrão da linguagem como opção recomendada; a resposta entra com a origem `informado pelo usuário`. A detecção não pergunta: grava `Run: a perguntar`.
 
 ### 3. Leitura do ENV.md
 
@@ -307,6 +336,13 @@ projeto:
 | Comunicação | direto | Foco em trade-offs |
 | Autonomia | alta | Executar e reportar |
 
+## Comandos do projeto
+
+**Comandos de `api`** (rodar em `api/`):
+- Run unit: `npm run test:unit` (`package.json`)
+- Run e2e: `make e2e` (`Makefile`)
+- Build: `npm run build`; `npm run typecheck`; `npm run lint` (`package.json`)
+
 ## Ajustes Aplicados
 
 - Testes: Exigir testes para código novo
@@ -338,6 +374,7 @@ projeto:
   - TypeScript: {typescript}
   - CI/CD: {cicd}
   - Cobertura: {cobertura}
+  - Comandos: {quantos Run e Build achados, por repositório}
 
 → Perfil salvo em: {caminho}
 → Os workflows serão calibrados automaticamente.
@@ -375,6 +412,7 @@ Parâmetros válidos para override:
 - Respeitar hierarquia de detecção
 - Permitir override do usuário
 - Salvar perfil para reutilização
+- Ao detectar de novo, manter os comandos com origem `informado pelo usuário`
 
 ---
 

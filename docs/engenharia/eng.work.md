@@ -27,7 +27,7 @@ Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa
 
 1. **Apresenta o plano de abordagem:** tarefas, arquivos a criar e modificar, pontos de atenção. **Para e aguarda sua aprovação**
 2. **Implementa** o código seguindo os padrões do projeto
-3. **Valida localmente:** lint, testes e build
+3. **Valida localmente:** roda os comandos de teste, build, tipos e lint do cabeçalho do `plan.md`, só dos repositórios que a fase tocou, e para se algum falhar. Se o plano é anterior a esses comandos, avisa em uma linha, procura-os no `context.md` e nos arquivos do projeto e pergunta o que não achar, sem alterar o plano (a resposta fica no `context.md`, para não perguntar de novo). Com conferência manual no plano, mostra o que conferir à mão e não cria testes
 4. **Analisa e implementa testes:** identifica lacunas e escreve os testes que faltam, depois revalida
 5. **Apresenta o resultado** para você validar e itera se precisar
 6. **Atualiza o `plan.md`:** marca as tarefas como completadas e registra comentários; se houver mudança de direção (desvio do plano), prepara também um comentário para o card, que só sai depois da pergunta (regra de ouro)

@@ -8,6 +8,13 @@
 >
 > **Critérios:** cada tarefa cita os `CA-NN` da seção 1.4 do `architecture.md` que ela atende, ou diz que é preparação. `architecture.md` sem `CA-NN`: tire o campo de todas as tarefas.
 >
+> **Comandos de `{repo}`** (rodar em `{pasta}`):
+> - Run {nome}: `{comando}` (`{arquivo de origem}`)
+> - Run {outro nome}: `{comando}` (`{arquivo de origem}`)
+> - Build: `{build}`; `{tipos}`; `{lint}` (`{arquivo de origem}`)
+>
+> _(Um bloco por repositório que o plano toca. Origem: o arquivo do projeto que tem o comando, ou `informado pelo usuário`. No `Build`, só os que existem; nenhum = `Build: nenhum`. Projeto sem testes: `Run: nenhum (conferência manual)`. Apague esta nota ao preencher.)_
+>
 > **Execução:** {fase a fase | tarefa a tarefa | todas de uma vez} · **Commits:** {um por fase | um por tarefa | um só ao final} · **Depois do work:** {rodar /eng.pre-pr | rodar /eng.pr | fluxo normal} _(preenchido pelo `eng.work`, Fase 1.3)_
 >
 > **Ajustes antes da aprovação:** {0} _(o `eng.plan` soma 1 a cada "Ajustar o plano"; o `eng.pre-pr` copia o número para o PR Brief)_
@@ -17,6 +24,17 @@
 ## Resumo
 
 {Breve descrição do objetivo da feature em 2-3 frases}
+
+---
+
+## Camadas e testes
+
+> O que cada camada tocada precisa provar, a partir dos critérios de aceite e da seção 6.5.1 do `architecture.md`. "Comando" é o nome de um `Run` do cabeçalho (com mais de um repositório, `{repo}: {nome}`) ou `manual`. Hotfix: apague esta seção. Apague esta nota ao preencher.
+
+| Camada | Tipo de teste | O que precisa cobrir | Onde fica | Comando |
+| ------ | ------------- | -------------------- | --------- | ------- |
+| {ex.: regra de negócio} | {ex.: unitário} | {comportamentos e erros, com os `CA-NN`} | `{pasta ou padrão de nome}` | {nome do Run} |
+| {ex.: rota} | {ex.: integração} | {comportamentos e erros, com os `CA-NN`} | `{pasta ou padrão de nome}` | {nome do Run} |
 
 ---
 
@@ -88,11 +106,12 @@
 **Onde criar:**
 - `{caminho/dos/testes}`
 
-**Cobertura mínima:** {%} (conforme `architecture.md` seção 6.5)
+**O que cobrir:** {linhas da tabela "Camadas e testes" que esta fase toca; hotfix: o teste que reproduz o bug}
 
 **Como verificar:**
-- Executar `{comando de teste}` e verificar cobertura
-- Todos os testes passando
+- Executar `Run {nome}` do cabeçalho: todos os testes passando
+- Cada linha citada em "O que cobrir" tem ao menos um teste
+- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 1:
 
@@ -160,11 +179,12 @@
 **Onde criar:**
 - `{caminho/dos/testes}`
 
-**Cobertura mínima:** {%} (conforme `architecture.md` seção 6.5)
+**O que cobrir:** {linhas da tabela "Camadas e testes" que esta fase toca; hotfix: o teste que reproduz o bug}
 
 **Como verificar:**
-- Executar `{comando de teste}` e verificar cobertura
-- Todos os testes passando
+- Executar `Run {nome}` do cabeçalho: todos os testes passando
+- Cada linha citada em "O que cobrir" tem ao menos um teste
+- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 2:
 
@@ -214,11 +234,12 @@
 **Onde criar:**
 - `{caminho/dos/testes}`
 
-**Cobertura mínima:** {%} (conforme `architecture.md` seção 6.5)
+**O que cobrir:** {linhas da tabela "Camadas e testes" que esta fase toca; hotfix: o teste que reproduz o bug}
 
 **Como verificar:**
-- Executar `{comando de teste}` e verificar cobertura
-- Todos os testes passando
+- Executar `Run {nome}` do cabeçalho: todos os testes passando
+- Cada linha citada em "O que cobrir" tem ao menos um teste
+- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 3:
 

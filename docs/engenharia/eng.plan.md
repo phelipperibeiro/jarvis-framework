@@ -31,13 +31,38 @@ Cada fase:
 
 1. Confirma que o `architecture.md` existe e o lê
 2. Pesquisa o codebase (busca de arquivos, busca de texto e leitura): arquivos que serão modificados e padrões parecidos já implementados
-3. Calibra o plano pelo contexto (veja abaixo)
-4. Divide o trabalho em fases incrementais, ordenadas por dependência
-5. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo
-6. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem testes, toda tarefa tem o que, onde, como e como verificar, e cita um critério ou diz que é preparação) e corrige antes de mostrar
-7. Apresenta o plano, discute ajustes e confirma com você antes de seguir
+3. Levanta os comandos do projeto e o padrão de testes de cada repositório que o plano toca (veja "Comandos e testes no plano")
+4. Calibra o plano pelo contexto (veja abaixo)
+5. Divide o trabalho em fases incrementais, ordenadas por dependência
+6. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo
+7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem testes, toda tarefa tem o que, onde, como e como verificar, e cita um critério ou diz que é preparação, todo comando tem origem) e corrige antes de mostrar
+8. Apresenta o plano, discute ajustes e confirma com você antes de seguir
 
 Todos os status começam como não iniciados (⏳). Ao longo do `eng.work` eles passam a em progresso (⏰), completada (✅) ou bloqueada (🚫), sempre com **uma só fase em progresso por vez**.
+
+### Comandos e testes no plano
+
+Os comandos ficam no cabeçalho do `plan.md`, um bloco por repositório, cada um com o arquivo de onde saiu. O [`eng.work`](./eng.work.md) e o [`eng.pr`](./eng.pr.md) rodam exatamente esses comandos:
+
+```markdown
+> **Comandos de `loja-api`** (rodar em `loja-api/`):
+> - Run unit: `npm run test:unit` (`package.json`)
+> - Run e2e: `npm run test:e2e` (`package.json`)
+> - Build: `npm run build`; `npm run typecheck`; `npm run lint` (`package.json`)
+```
+
+Os comandos vêm do `context.md` ou dos arquivos do projeto (`package.json`, `Makefile`, `composer.json`, CI e outros). O que não está em nenhum arquivo é perguntado e fica marcado como `informado pelo usuário`.
+
+Depois do resumo vem a tabela do que cada camada precisa provar, sem percentual de cobertura:
+
+```markdown
+| Camada | Tipo de teste | O que precisa cobrir | Onde fica | Comando |
+| ------ | ------------- | -------------------- | --------- | ------- |
+| Regra de desconto | unitário | desconto de 10% e cupom vencido (CA-01, CA-02) | `test/unit/` | unit |
+| Rota do carrinho | e2e | resposta 422 com cupom inválido (CA-03) | `test/e2e/` | e2e |
+```
+
+O tipo, a pasta e o estilo vêm de 5 a 10 testes que já existem; o que cobrir vem dos critérios de aceite. Em `hotfix`, o plano leva só os comandos, sem a tabela.
 
 ### Calibração do plano
 
@@ -53,6 +78,8 @@ Por `MAX_AI_EXECUTION_PERCENTAGE`: de 80% para cima, plano completo validado no 
 
 ## Perguntas que ele faz
 
+- **Comando que não está em nenhum arquivo:** qual é o comando, com o comum da linguagem já sugerido (por exemplo, `go test ./...`).
+- **Projeto sem nenhum teste:** quais tipos de teste e comandos usar, ou **Seguir sem testes automatizados (conferência manual)**.
 - **No fim:** "O que fazer com o plano?" → **Aprovar e implementar agora**, **Aprovar e seguir manualmente (como hoje)** ou **Ajustar o plano**. As duas aprovações já valem como a sua aprovação do plano.
 
 ## Regras que importam

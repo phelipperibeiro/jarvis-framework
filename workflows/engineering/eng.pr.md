@@ -42,7 +42,7 @@ Este comando **gera o `pull-request.md` na sessão e, com a escolha de publicar 
 | Cabeçalho (agente) | `eng.agent` (agente) | Sempre — identidade do workflow |
 | Skills recomendados | `/eng-global-pr` | Sempre — seguir o playbook do skill para padronizar branch, commits e MR |
 | Skills recomendados | `/eng-qa` | Se for preciso validar lacunas de testes antes de abrir o MR (tema 16, análise de cobertura da branch) |
-| Fase 1 › 1.4 Executar Testes Automatizados (Opcional) | `/eng-qa` + `QA_SPECIALIZATIONS` | Passo opcional, recomendado em mudanças significativas |
+| Fase 1 › 1.2 Executar Testes Automatizados (Opcional) | `/eng-qa` + `QA_SPECIALIZATIONS` | Passo opcional, recomendado em mudanças significativas |
 | Skills recomendados | `/eng-global-docs-write` | Se houver necessidade de atualizar documentação junto do PR |
 | Agentes recomendados (opcional) | `eng.qa.test-planner` (agente) | Se houver dúvidas sobre cobertura de testes ou mudanças significativas |
 | Fase 4 › 4.4 Criar MR/PR pela CLI | `jarvis vcs create-merge` (CLI do Jarvis → `gh`/`glab`) | Só se a escolha da Fase 0 for publicar (4.3): abre o MR/PR pela cadeia de `eng.integrations-rules.md`, pelo host do `origin` |
@@ -77,25 +77,19 @@ Pergunte com `AskUserQuestion`: **"O que fazer com o PR?"**
 
 ## Fase 1: Validação Pré-PR
 
-### 1.1 Executar Testes Unitários
+### 1.1 Executar Testes, Build, Tipos e Lint
 
-```bash
-npm test  # ou comando do projeto
+Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, os de todos os que a branch altera.
+
+- **Qualquer falha para aqui.** Não troque o comando por outro nem esconda a saída.
+- **`Run: nenhum (conferência manual)`:** mostre o que a tabela "Camadas e testes" manda conferir à mão e registre "sem testes automatizados"; não diga que os testes passaram. `Build: nenhum`: nada a rodar.
+- **`plan.md` ausente ou sem esses comandos** (anterior a eles): mostre o aviso abaixo, uma vez, e siga esta ordem: o bloco "Comandos do projeto" do `context.md`; a busca de `$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto"; a pergunta. Nunca invente o comando nem altere o plano antigo. Guarde a resposta da pessoa no bloco "Comandos do projeto" do `context.md` (crie o bloco se faltar), com a origem `informado pelo usuário`, para não perguntar de novo; sem `context.md`, ela vale só para esta execução.
+
+```
+ℹ️ plan.md sem os comandos do projeto: procuro no context.md e nos arquivos do repositório; o que não achar, pergunto.
 ```
 
-### 1.2 Verificar Lint
-
-```bash
-npm run lint  # ou comando do projeto
-```
-
-### 1.3 Verificar Build
-
-```bash
-npm run build  # ou comando do projeto
-```
-
-### 1.4 Executar Testes Automatizados (Opcional)
+### 1.2 Executar Testes Automatizados (Opcional)
 
 Para mudanças significativas, use a base [eng-qa](../../skills/eng-qa/SKILL.md) (ou a especialização registrada em `QA_SPECIALIZATIONS`, se houver uma) para validar os cenários afetados pelo diff antes de abrir o MR.
 
@@ -367,9 +361,9 @@ Regras em `$IDE/rules-on-demand/engineering/eng.pr-rules.md` (seção "daily.md"
 - Labels: {labels sugeridos no PR Brief do gate-checklist.md, ex.: security}   ← só se houver; sem o relatório, ou sem o campo nele, avalie `rules-on-demand/engineering/eng.security-rules.md` (seção "Fase: eng.pre-pr") direto; a pessoa adiciona no host (o `jarvis vcs create-merge` não põe label)
 
 📊 Validações:
-- Testes: ✅ Passando
-- Lint: ✅ OK
-- Build: ✅ OK
+- Testes: ✅ Passando   ← com `Run: nenhum`: "— sem testes automatizados (conferência manual)"
+- Lint: ✅ OK            ← sem o comando no projeto: "— não há"
+- Build: ✅ OK           ← idem
 
 {LEAD_TIME_MSG}
 

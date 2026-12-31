@@ -205,20 +205,21 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
 
 Após implementar (com **Tarefa a tarefa**, a cada tarefa, antes da validação dela):
 
-```bash
-# Executar testes
-npm test # ou comando do projeto
+Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, só os repositórios que a fase (ou a tarefa) tocou.
 
-# Verificar lint
-npm run lint # ou comando do projeto
+- **Qualquer falha para aqui.** Não troque o comando por outro nem esconda a saída.
+- **`Run: nenhum (conferência manual)`:** mostre o que a tabela "Camadas e testes" manda conferir à mão e registre "sem testes automatizados"; não diga que os testes passaram. `Build: nenhum`: nada a rodar.
+- **`plan.md` ausente ou sem esses comandos** (anterior a eles): mostre o aviso abaixo, uma vez, e siga esta ordem: o bloco "Comandos do projeto" do `context.md`; a busca de `$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto"; a pergunta. Nunca invente o comando nem altere o plano antigo. Guarde a resposta da pessoa no bloco "Comandos do projeto" do `context.md` (crie o bloco se faltar), com a origem `informado pelo usuário`, para não perguntar de novo; sem `context.md`, ela vale só para esta execução.
 
-# Verificar build
-npm run build # ou comando do projeto
+```
+ℹ️ plan.md sem os comandos do projeto: procuro no context.md e nos arquivos do repositório; o que não achar, pergunto.
 ```
 
 ### 3.3 Análise e Implementação de Testes
 
 Após implementar o código da fase (com **Tarefa a tarefa**, o código da tarefa), execute o ciclo de testes:
+
+> **Com `Run: nenhum (conferência manual)`**, a pessoa escolheu seguir sem testes automatizados: pule a 3.3.1 e a 3.3.2 e não crie testes. No lugar da 3.3.3, confira que cada linha da tabela "Camadas e testes" que a fase toca foi mostrada como conferência manual.
 
 #### 3.3.1 Identificar Gaps de Teste
 
@@ -240,7 +241,7 @@ Invoque o agente [eng.qa.testing-engineer]($IDE/agents/engineering/qa/eng.qa.tes
 - Escrever testes unitários/integração para código novo
 - Cobrir casos de sucesso e erro identificados
 - Seguir padrões de teste do projeto (Jest, Vitest, pytest, etc.)
-- Garantir cobertura mínima definida na estratégia
+- Cobrir o que a tabela "Camadas e testes" do `plan.md` pede para a camada (sem a tabela, a seção 6.5 do `architecture.md`)
 
 **Opção B: Especialização registrada em QA_SPECIALIZATIONS**
 
@@ -258,15 +259,7 @@ Se a estratégia de testes (definida pelo `test-architect` no `eng.start`) indic
 
 #### 3.3.3 Revalidar
 
-Após implementar os testes:
-
-```bash
-# Executar todos os testes
-npm test # ou comando do projeto
-
-# Verificar cobertura
-npm run test:coverage # se disponível
-```
+Após implementar os testes, rode de novo os comandos da 3.2 e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste.
 
 > 💡 **Fluxo**: Implementa código → test-planner (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
 
@@ -287,9 +280,9 @@ npm run test:coverage # se disponível
 - {arquivo_3} (+XX -YY linhas)
 
 🧪 Testes:
-- Unitários: ✅ Passando
-- Lint: ✅ OK
-- Build: ✅ OK
+- {nome do Run}: ✅ Passando   ← um por `Run` do cabeçalho; com `Run: nenhum`, "— sem testes automatizados" e o que conferir à mão
+- Lint: ✅ OK   ← sem o comando no projeto: "— não há"
+- Build: ✅ OK   ← idem
 
 📝 Decisões tomadas:
 - {decisão_1}: {justificativa}
