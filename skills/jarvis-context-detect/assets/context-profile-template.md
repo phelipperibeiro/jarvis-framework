@@ -72,6 +72,16 @@ CONTEXT_PROFILE:
 
 ---
 
+## Comandos do projeto
+
+> Um bloco por repositório da tarefa, pela seção 2.6 do skill. Só o que está escrito em um arquivo do projeto ou foi informado pelo usuário. O `eng.plan` confere e leva para o `plan.md`.
+
+**Comandos de `{REPO}`** (rodar em `{PASTA}`):
+- Run {NOME}: `{COMANDO}` (`{ARQUIVO_DE_ORIGEM}`)
+- Build: `{BUILD}`; `{TIPOS}`; `{LINT}` (`{ARQUIVO_DE_ORIGEM}`)
+
+---
+
 ## Fonte das Calibrações
 
 ### Do ENV.md
