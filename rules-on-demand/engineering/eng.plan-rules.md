@@ -141,7 +141,8 @@ Cada fase contém tarefas que:
 1. **Identificar** arquivos existentes que serão modificados
 2. **Buscar** padrões similares já implementados
 3. **Analisar** estrutura atual do projeto
-4. **Documentar** descobertas relevantes
+4. **Levantar** os comandos de teste, build, tipos e lint de cada repositório tocado e o tipo de teste de cada camada (Fase 2 do workflow; a busca é a seção 2.6 do skill `jarvis-context-detect`). O que não está em nenhum arquivo do projeto é perguntado
+5. **Documentar** descobertas relevantes
 
 ### Fase 3: Divisão em Fases
 
@@ -204,6 +205,7 @@ Cada fase pode ter uma seção `### Comentários:` para:
 - ❌ Criar `plan.md` sem ler `architecture.md`
 - ❌ Fases que levam mais de 1 hora
 - ❌ Tarefas vagas como "implementar feature"
+- ❌ Comando de teste, build ou lint sem origem (um arquivo do projeto ou `informado pelo usuário`)
 - ❌ Ignorar dependências entre tarefas
 - ❌ Pular a validação com o humano
 - ❌ Escrever em outro idioma que não pt-BR
@@ -252,6 +254,8 @@ Antes de considerar o plano completo:
 - [ ] Cada fase tem tarefas específicas
 - [ ] Tarefas indicam o que, onde e como
 - [ ] Toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`)
+- [ ] Todo comando do cabeçalho (`Run`, `Build`) tem origem, e o arquivo citado o contém; um bloco por repositório tocado
+- [ ] Tabela "Camadas e testes" preenchida, sem percentual de cobertura (não vale para hotfix)
 - [ ] Dependências estão claras (sequencial/paralelo)
 - [ ] Status iniciais definidos (todos ⏳)
 - [ ] Conteúdo em português (pt-BR)

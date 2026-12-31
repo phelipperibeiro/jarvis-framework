@@ -109,3 +109,65 @@ test("jarvis-context-detect: a busca da 2.4 acha o linter atual de várias lingu
   }
   assert.equal(rodaBloco("2.4 Linter/Formatter", ["README.md"]), "");
 });
+
+const PLAN = "workflows/engineering/eng.plan.md";
+const REGRA_PLAN = "rules-on-demand/engineering/eng.plan-rules.md";
+const PLANO = "templates/engineering/plan-template.md";
+const ARCHITECTURE = "templates/engineering/architecture-template.md";
+const APONTA_BUSCA = /skills\/jarvis-context-detect\/SKILL\.md`, seção 2\.6 "Comandos do Projeto"/;
+
+test("eng.plan: a Fase 2 levanta os comandos pela busca do skill e pergunta o que falta", () => {
+  exige(`${PLAN} (Fase 2)`, secao(PLAN, "Fase 2: Pesquisa no Codebase"), [
+    APONTA_BUSCA,
+    /cada repositório que o plano toca/,
+    /confira cada comando no arquivo de origem/,
+    /Sem o bloco \(ou com `ENABLE_CDD=false`\)/,
+    /é perguntado, nunca inventado/,
+    /de 5 a 10 testes existentes/,
+    /piso de estilo, não o teto/,
+    /Nada é executado aqui/,
+  ]);
+  // A regra que proíbe rodar build e teste no planejamento continua.
+  exige(REGRA_PLAN, read(REGRA_PLAN), [/❌ Executar comandos de build\/test/]);
+});
+
+test("eng.plan: projeto sem testes pergunta, com a saída manual, e hotfix leva só os comandos", () => {
+  exige(`${PLAN} (Fase 2)`, secao(PLAN, "Fase 2: Pesquisa no Codebase"), [
+    /Projeto sem nenhum teste:\*\* pergunte com `AskUserQuestion` quais tipos e comandos usar/,
+    /Seguir sem testes automatizados \(conferência manual\)/,
+    /`Run: nenhum \(conferência manual\)`/,
+    /Hotfix\*\* \(`tipo: hotfix` no `context\.md` ou branch `hotfix\/`\): só os comandos/,
+  ]);
+  exige(PLANO, secao(PLANO, "Camadas e testes"), [/Hotfix: apague esta seção/]);
+});
+
+test("eng.plan: passe crítico e checklist conferem origem e tabela", () => {
+  exige(`${PLAN} (Fase 4)`, secao(PLAN, "Fase 4: Validação"), [/todo comando do cabeçalho tem origem, e a origem o contém; a tabela "Camadas e testes" está preenchida, salvo em hotfix/]);
+  exige(REGRA_PLAN, secao(REGRA_PLAN, "Checklist de Conclusão"), [
+    /Todo comando do cabeçalho \(`Run`, `Build`\) tem origem.*um bloco por repositório tocado/,
+    /Tabela "Camadas e testes" preenchida.*\(não vale para hotfix\)/,
+  ]);
+  exige(REGRA_PLAN, secao(REGRA_PLAN, "Fase 2: Pesquisa no Codebase"), [/seção 2\.6 do skill `jarvis-context-detect`/]);
+});
+
+test("plan-template: comandos no cabeçalho, no formato do skill, e a tabela por camada", () => {
+  const cabecalho = read(PLANO).split("\n---\n")[0];
+  const semCitacao = cabecalho.replace(/^> ?/gm, "");
+  const bloco = secao(SKILL, "2.6 Comandos do Projeto").match(/```markdown\n([\s\S]*?)```/)[1];
+  assert.ok(semCitacao.includes(bloco), `${PLANO}: o cabeçalho não usa o formato da 2.6 do ${SKILL}. ${DE_PROPOSITO}`);
+  exige(PLANO, cabecalho, [/Um bloco por repositório/, /`Build: nenhum`/, /`Run: nenhum \(conferência manual\)`/, /`informado pelo usuário`/]);
+  exige(PLANO, secao(PLANO, "Camadas e testes"), [/\| Camada \| Tipo de teste \| O que precisa cobrir \| Onde fica \| Comando \|/]);
+  const testes = read(PLANO).split(/^(?=### )/m).filter((t) => /^### \d+\.T /.test(t));
+  assert.equal(testes.length, 3);
+  for (const t of testes) exige(PLANO, t, [/\*\*O que cobrir:\*\* .*"Camadas e testes"/, /Executar `Run \{nome\}` do cabeçalho/]);
+});
+
+test("sem percentual de cobertura no plano, na 6.5 do architecture.md e no eng.start", () => {
+  const seisCinco = secao(ARCHITECTURE, "6.5 Estratégia de Testes");
+  exige(ARCHITECTURE, seisCinco, [/\| Camada \| Tipo de teste \| O que precisa cobrir \| Prioridade \|/, /Cada linha da 6\.5\.1 tem ao menos um teste/]);
+  const estrategia = secao("workflows/engineering/eng.start.md", "3.4 Estratégia de Testes");
+  exige("eng.start (3.4)", estrategia, [/O que cada camada precisa cobrir/]);
+  for (const [onde, texto] of [[PLANO, read(PLANO)], [ARCHITECTURE, seisCinco], [PLAN, read(PLAN)], ["eng.start (3.4)", estrategia]]) {
+    assert.doesNotMatch(texto, /[Cc]obertura [Mm]ínima|Thresholds de cobertura|\{(X|\d+)?%\}/, `${onde} ainda pede percentual de cobertura. ${DE_PROPOSITO}`);
+  }
+});

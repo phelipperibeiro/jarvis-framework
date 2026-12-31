@@ -208,11 +208,13 @@ Novo fluxo:
 
 #### 6.5.1 Tipos de Teste Necessários
 
-| Tipo de Teste  | O que testar           | Cobertura Mínima | Prioridade |
-| -------------- | ---------------------- | ---------------- | ---------- |
-| Unitário       | {funções/métodos}      | {80%}            | Alta       |
-| Integração     | {endpoints/serviços}   | {70%}            | Média      |
-| E2E            | {fluxos críticos}      | {cenários}       | {Alta/Média/Baixa} |
+> Uma linha por camada que a tarefa toca. Diga o que precisa ser provado, não um percentual. O `eng.plan` leva esta tabela para o `plan.md`, com a pasta e o comando. Apague esta nota ao preencher.
+
+| Camada | Tipo de teste | O que precisa cobrir | Prioridade |
+| ------ | ------------- | -------------------- | ---------- |
+| {ex.: regra de negócio} | Unitário | {comportamentos e erros, com os `CA-NN`} | {Alta/Média/Baixa} |
+| {ex.: rota ou serviço} | Integração | {comportamentos e erros, com os `CA-NN`} | {Alta/Média/Baixa} |
+| {ex.: fluxo do usuário} | E2E | {cenários críticos} | {Alta/Média/Baixa} |
 
 #### 6.5.2 Requisitos de Performance (se aplicável)
 
@@ -246,7 +248,7 @@ Novo fluxo:
 
 #### 6.5.5 Critérios de Aceite para Testes
 
-- [ ] Cobertura mínima de {X%} para código novo
+- [ ] Cada linha da 6.5.1 tem ao menos um teste que a prova
 - [ ] Todos os cenários críticos cobertos por E2E
 - [ ] Testes de regressão passando
 - [ ] {Requisito específico de performance, se aplicável}

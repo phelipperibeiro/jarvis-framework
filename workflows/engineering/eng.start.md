@@ -249,7 +249,7 @@ Documente:
 **Se a feature tiver requisitos de performance ou segurança**, invoque o agente [eng.qa.test-architect]($IDE/agents/engineering/qa/eng.qa.test-architect.md) para definir:
 
 - **Tipos de teste necessários**: unitário, integração, e2e, performance, segurança
-- **Thresholds de cobertura**: mínimos aceitáveis para a feature
+- **O que cada camada precisa cobrir**: comportamentos e erros a provar (tabela 6.5.1), sem percentual
 - **Requisitos de performance**: latência, throughput, carga esperada (se aplicável)
 - **Requisitos de segurança**: RBAC, validação de input, proteção contra injeção (se aplicável)
 - **Estrutura de testes**: pastas e convenções a seguir

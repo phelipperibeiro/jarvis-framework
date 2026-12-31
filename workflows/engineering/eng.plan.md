@@ -149,7 +149,15 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
    - Arquivos que serão modificados
    - Dependências técnicas
 
-3. **Pesquisar** (se necessário):
+3. **Levantar os comandos e o padrão de testes** de cada repositório que o plano toca:
+   - **Comandos:** parta do bloco "Comandos do projeto" do `context.md` e confira cada comando no arquivo de origem. Sem o bloco (ou com `ENABLE_CDD=false`), ou para o que faltar nele, siga `$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto", sem rodar o resto do skill. O que não está em nenhum arquivo é perguntado, nunca inventado.
+   - **Padrão:** leia de 5 a 10 testes existentes, de camadas diferentes, e anote o tipo de teste de cada camada, a pasta e o estilo. Eles são o piso de estilo, não o teto: o que cobrir vem dos critérios de aceite e da seção 6.5.1 do `architecture.md`, mesmo que os testes atuais sejam fracos.
+   - **Projeto sem nenhum teste:** pergunte com `AskUserQuestion` quais tipos e comandos usar, com as ferramentas comuns da linguagem como opções e, por último, **Seguir sem testes automatizados (conferência manual)**. Com essa, grave `Run: nenhum (conferência manual)`; a tabela diz o que conferir à mão.
+   - **Hotfix** (`tipo: hotfix` no `context.md` ou branch `hotfix/`): só os comandos; não leia os testes de exemplo nem monte a tabela.
+
+   Grave os comandos no cabeçalho do `plan.md` e o padrão na tabela "Camadas e testes". Nada é executado aqui: quem roda é o `eng.work`.
+
+4. **Pesquisar** (se necessário):
    - WebSearch para melhores práticas
    - context7 para documentação de bibliotecas
 
@@ -171,7 +179,7 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
    - Cada fase DEVE ter uma tarefa `X.T Testes da Fase X`
    - Basear nos requisitos definidos em `architecture.md` seção 6.5
    - Especificar tipos de teste: unitário, integração, e2e
-   - Definir cobertura mínima esperada
+   - Apontar as linhas da tabela "Camadas e testes" que a fase cobre e o `Run` do cabeçalho que as executa (hotfix: só o `Run`)
    - Listar o que será testado (funcionalidades da fase)
 
 4. **Usar** o template em `$IDE/templates/engineering/plan-template.md`
@@ -180,7 +188,7 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 
 ### Fase 4: Validação
 
-0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e como verificar; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`); dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
+0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e como verificar; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação (não vale para `architecture.md` sem `CA-NN`); todo comando do cabeçalho tem origem, e a origem o contém; a tabela "Camadas e testes" está preenchida, salvo em hotfix; dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
 1. **Apresentar** o plano ao humano, com o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`: `context.md`, `architecture.md` e o `plan.md` novo)
 2. **Discutir** ajustes necessários
 3. **Atualizar** `architecture.md` se houver mudanças arquiteturais; critério que muda segue "Mudança de critério" de `eng.start-rules.md` (número novo, o antigo riscado)
@@ -198,6 +206,7 @@ $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/plan.md
 
 Com:
 
+- Comandos do projeto no cabeçalho e a tabela "Camadas e testes"
 - Fases numeradas e detalhadas
 - Tarefas específicas com critérios de conclusão
 - Dependências claras (sequencial/paralelo)
