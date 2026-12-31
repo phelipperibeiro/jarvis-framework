@@ -128,3 +128,53 @@ test("eng.plan, regra e guia citam os mesmos formatos de prova", () => {
   const formatos = [/`run \{nome\} \\?\| \{teste\}`/, /`manual:/, /comando/];
   for (const [onde, texto] of [[PLAN, detalhe()], [REGRA_PLAN, provaDaTarefa()], [GUIA_PLAN, secao(GUIA_PLAN, "Prova de cada tarefa")]]) exige(onde, texto, formatos);
 });
+
+const WORK = "workflows/engineering/eng.work.md";
+const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
+const GUIA_WORK = "docs/engenharia/eng.work.md";
+const AVISO = 'ℹ️ plan.md sem provas por tarefa (Prova:): sigo como antes, com o "Como verificar".';
+const validacoes = () => secao(WORK, "3.2 Executar Validações Locais");
+
+test("eng.work: plano sem Prova tem aviso de uma linha e não é alterado", () => {
+  const leitura = secao(WORK, "1.1 Carregar Arquivos");
+  assert.ok(leitura.includes(AVISO), `${WORK} sem o aviso de plano sem provas. ${DE_PROPOSITO}`);
+  exige(`${WORK} (1.1)`, leitura, [
+    /sem nenhum campo `Prova:`.*uma vez, siga com o "Como verificar" de cada tarefa e não altere esse campo/,
+    /Se só algumas tarefas não têm `Prova:`.*pare e pergunte/,
+  ]);
+});
+
+test("eng.work: o teste da prova nasce na mesma tarefa do código", () => {
+  exige(`${WORK} (3.1)`, secao(WORK, "3.1 Implementar Código"), [/Criar testes, na mesma tarefa do código/, /A `\{fase\}\.T` não recebe teste adiado/]);
+});
+
+test("eng.work: prova vermelha ou não encontrada não completa nem commita", () => {
+  exige(`${WORK} (3.2)`, validacoes(), [
+    /use a execução do `Run \{nome\}` feita acima, sem rodar de novo/,
+    /sem `\|` depois do comando \(ele esconde o código de saída\)/,
+    /Vale a linha do \*\*resultado\*\* do teste.*nem linha marcada como pulada/,
+    /Prova vermelha ou teste não encontrado: pare\.\*\* A tarefa não é marcada `\[Completada ✅\]` nem commitada/,
+    /se a ferramenta não imprime o nome.*pergunte se pode usar a variante/,
+  ]);
+  exige(`${WORK} (5.1)`, secao(WORK, "5.1 Marcar Fase como Concluída"), [/só as que têm todas as provas verdes na 3\.2/]);
+  exige(`${WORK} (5.3)`, secao(WORK, "5.3 Commit da Fase ou da Tarefa"), [/prova está vermelha ou não foi encontrada → \*\*NÃO commitar\*\*/]);
+});
+
+test("eng.work: o nome previsto é trocado pelo nome da saída", () => {
+  exige(`${WORK} (3.2)`, validacoes(), [/troque-o no `plan\.md` pelo nome copiado da saída.*Só o nome muda/]);
+});
+
+test("eng.work: o resultado conta provas verdes, manuais e a conferir", () => {
+  const contagem = /Provas: \{n\} verdes, \{m\} manuais \(\{k\} a conferir\)/;
+  exige(`${WORK} (4.1)`, secao(WORK, "4.1 Apresentar Resultado"), [contagem]);
+  exige(`${WORK} (6.2)`, secao(WORK, "6.2 Se Todas as Fases Foram Concluídas"), [contagem, /Falta você conferir/]);
+  exige(`${WORK} (3.2)`, validacoes(), [/Com \*\*Todas de uma vez\*\*, acrescente `\(a conferir\)`/, /Nunca diga que uma prova manual passou sem a pessoa ter conferido/]);
+  exige(`${WORK} (3.3.3)`, secao(WORK, "3.3.3 Revalidar"), [/vira mais uma linha em `Prova:`/]);
+});
+
+test("regra e guia do eng.work pedem a prova da tarefa", () => {
+  exige(REGRA_WORK, secao(REGRA_WORK, "Checklist de Conclusão de Fase"), [/Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `\(a conferir\)`/]);
+  exige(REGRA_WORK, secao(REGRA_WORK, "Fase de Implementação"), [/teste de cada prova na mesma tarefa do código/]);
+  exige(GUIA_WORK, secao(GUIA_WORK, "Como funciona"), [/Prova vermelha ou teste não encontrado: para/]);
+  exige(GUIA_WORK, secao(GUIA_WORK, "Regras que importam"), [/Tarefa só fica completa com a prova verde/, /Plano sem `Prova:`/]);
+});

@@ -82,6 +82,12 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 ℹ️ architecture.md sem critérios numerados (CA-NN): sigo como antes, sem a linha "Critérios".
 ```
 
+**`plan.md` sem nenhum campo `Prova:`** (anterior às provas por tarefa): mostre o aviso abaixo, uma vez, siga com o "Como verificar" de cada tarefa e não altere esse campo. As conferências de prova da 3.2, da 4.1 e da 5.1 não valem para ele. Se só algumas tarefas não têm `Prova:`, o plano não é antigo: ao chegar numa delas, pare e pergunte qual é a prova.
+
+```
+ℹ️ plan.md sem provas por tarefa (Prova:): sigo como antes, com o "Como verificar".
+```
+
 ### 1.2 Identificar Fase Atual
 
 Procure no `plan.md`:
@@ -195,7 +201,8 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
    - Criar código limpo e documentado
    - Adicionar comentários explicativos
 
-3. **Criar testes**
+3. **Criar testes, na mesma tarefa do código**
+   - Primeiro, o teste de cada prova `run` da tarefa: ele falha se o critério não for cumprido. A `{fase}.T` não recebe teste adiado: só os que cruzam tarefas
    - Testes unitários para cada função/método
    - Cobrir casos de sucesso e erro
 
@@ -215,9 +222,17 @@ Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada v
 ℹ️ plan.md sem os comandos do projeto: procuro no context.md e nos arquivos do repositório; o que não achar, pergunto.
 ```
 
+**Conferir as provas** de cada tarefa da fase (com **Tarefa a tarefa**, só as dela), pela seção "Prova da tarefa" de `$IDE/rules-on-demand/engineering/eng.plan-rules.md`:
+
+1. **`run {nome} | {teste}`:** use a execução do `Run {nome}` feita acima, sem rodar de novo para cada prova. Grave a saída num arquivo temporário fora do repositório, sem `|` depois do comando (ele esconde o código de saída), e procure o nome por texto exato (`grep -F`). Vale a linha do **resultado** do teste: título de grupo não conta, nem linha marcada como pulada (`skip`, `todo` ou equivalente).
+2. **Comando sozinho:** rode-o na pasta do bloco de comandos; passa com código de saída 0.
+3. **`manual:`:** com aprovação por fase ou por tarefa, mostre o que conferir na 4.1; a validação da pessoa é a conferência. Com **Todas de uma vez**, acrescente `(a conferir)` ao fim da linha da prova no `plan.md` e siga. Nunca diga que uma prova manual passou sem a pessoa ter conferido.
+4. **Prova verde:** se o nome real do teste é diferente do previsto, troque-o no `plan.md` pelo nome copiado da saída, sem símbolo, número nem duração. Só o nome muda: trocar o tipo da prova ou o que ela confere é desvio do plano (5.2) e pede o ok do usuário.
+5. **Prova vermelha ou teste não encontrado: pare.** A tarefa não é marcada `[Completada ✅]` nem commitada. Teste não encontrado com o comando verde: se a ferramenta não imprime o nome dos testes que passam, pergunte se pode usar a variante que imprime (ex.: `pytest -v`) e, com o Sim, troque o `Run` do cabeçalho, com a origem `informado pelo usuário`; com o Não, a prova vira um comando que roda só aquele teste. Se ela imprime, o teste não rodou: ache o motivo (nome errado, arquivo fora da suíte, teste pulado) e corrija.
+
 ### 3.3 Análise e Implementação de Testes
 
-Após implementar o código da fase (com **Tarefa a tarefa**, o código da tarefa), execute o ciclo de testes:
+Após implementar o código da fase (com **Tarefa a tarefa**, o código da tarefa), execute o ciclo de testes. Os testes das provas já nasceram na 3.1; aqui se procura o que escapou:
 
 > **Com `Run: nenhum (conferência manual)`**, a pessoa escolheu seguir sem testes automatizados: pule a 3.3.1 e a 3.3.2 e não crie testes. No lugar da 3.3.3, confira que cada linha da tabela "Camadas e testes" que a fase toca foi mostrada como conferência manual.
 
@@ -259,7 +274,7 @@ Se a estratégia de testes (definida pelo `test-architect` no `eng.start`) indic
 
 #### 3.3.3 Revalidar
 
-Após implementar os testes, rode de novo os comandos da 3.2 e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste.
+Após implementar os testes, rode de novo os comandos da 3.2 e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste. Teste acrescentado aqui que cobre um critério vira mais uma linha em `Prova:` da tarefa. O que a 3.3 acrescenta no fim da fase sai no commit da `{fase}.T`, como diz a 1.3.
 
 > 💡 **Fluxo**: Implementa código → test-planner (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
 
@@ -283,6 +298,10 @@ Após implementar os testes, rode de novo os comandos da 3.2 e confira que cada 
 - {nome do Run}: ✅ Passando   ← um por `Run` do cabeçalho; com `Run: nenhum`, "— sem testes automatizados" e o que conferir à mão
 - Lint: ✅ OK   ← sem o comando no projeto: "— não há"
 - Build: ✅ OK   ← idem
+
+🔎 Provas: {n} verdes, {m} manuais ({k} a conferir)   ← plano sem `Prova:`: sem este bloco
+- {N.n} · {CA-NN}: {linha do resultado copiada da saída, ou o comando e o código de saída}
+- {N.n} · {CA-NN}: manual: {o que conferir}
 
 📝 Decisões tomadas:
 - {decisão_1}: {justificativa}
@@ -308,7 +327,7 @@ Se o usuário solicitar mudanças:
 
 Atualize o `plan.md`:
 
-1. Mudar status das tarefas para `[Completada ✅]`
+1. Mudar status das tarefas para `[Completada ✅]`, só as que têm todas as provas verdes na 3.2 (a `manual:` não trava: a pessoa a conferiu ou ela está marcada `(a conferir)`)
 2. Mudar status da fase para `[Completada ✅]`
 3. Adicionar seção de comentários
 
@@ -392,7 +411,7 @@ git commit -m "TASK-123 feat(auth): criar AuthService com validação de email e
 Refs: TASK-123"
 ```
 
-> ⚠️ Se testes falham → **NÃO commitar**. Corrigir primeiro, depois commitar.
+> ⚠️ Se testes falham, ou se uma prova está vermelha ou não foi encontrada → **NÃO commitar**. Corrigir primeiro, depois commitar.
 ## Fase 6: Próximos Passos
 
 ### 6.1 Se Houver Mais Fases
@@ -436,6 +455,10 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
 - Arquivos criados: {X}
 - Arquivos modificados: {Y}
 - Testes adicionados: {Z}
+- Provas: {n} verdes, {m} manuais ({k} a conferir)   ← plano sem `Prova:`: sem esta linha
+
+{só quando k > 0:} 👀 Falta você conferir:
+- {N.n} · {CA-NN}: {o que conferir}
 
 {só quando a oferta não é feita:} 📚 Documentação: já atualizada nesta entrega ({arquivos}); uma lacuna restante é apontada pelo Gate 9 do /eng.pre-pr
 
@@ -479,7 +502,7 @@ Depois da oferta de documentação (com Sim ou Não), ou sem ela quando a docume
 - ❌ NÃO faça push (`git push`) — push é responsabilidade do `eng.pr`
 - ❌ NÃO use `git add .` — adicionar arquivos individualmente
 - ❌ NÃO commite sem aprovação explícita do usuário na fase ou, com "Tarefa a tarefa", na tarefa (a escolha "Todas de uma vez" da 1.3 é essa aprovação)
-- ❌ NÃO commite com testes falhando
+- ❌ NÃO commite com testes falhando nem com prova vermelha ou não encontrada
 - ❌ NÃO mova cards no Jira
 - ❌ NÃO sugira "vamos fazer o PR agora" (salvo a escolha "Rodar o `/eng.pr`" da 1.3)
 

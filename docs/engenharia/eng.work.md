@@ -26,15 +26,16 @@ Escreve o código e os testes, fase por fase, seguindo o `plan.md`, sempre pedin
 Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa" no início):
 
 1. **Apresenta o plano de abordagem:** tarefas, arquivos a criar e modificar, pontos de atenção. **Para e aguarda sua aprovação**
-2. **Implementa** o código seguindo os padrões do projeto
+2. **Implementa** o código seguindo os padrões do projeto e, na mesma tarefa, o teste que a prova
 3. **Valida localmente:** roda os comandos de teste, build, tipos e lint do cabeçalho do `plan.md`, só dos repositórios que a fase tocou, e para se algum falhar. Se o plano é anterior a esses comandos, avisa em uma linha, procura-os no `context.md` e nos arquivos do projeto e pergunta o que não achar, sem alterar o plano (a resposta fica no `context.md`, para não perguntar de novo). Com conferência manual no plano, mostra o que conferir à mão e não cria testes
-4. **Analisa e implementa testes:** identifica lacunas e escreve os testes que faltam, depois revalida
-5. **Apresenta o resultado** para você validar e itera se precisar
+   Na mesma execução, **confere a prova de cada tarefa**: procura na saída o nome do teste, roda o comando ou separa o que é manual. Com a prova verde, troca no plano o nome previsto pelo real. Prova vermelha ou teste não encontrado: para, sem completar a tarefa nem commitar
+4. **Analisa e implementa testes:** procura o que as provas não cobriram, escreve os testes que faltam e revalida
+5. **Apresenta o resultado**, com a linha que comprova cada prova e quantas são manuais, para você validar, e itera se precisar
 6. **Atualiza o `plan.md`:** marca as tarefas como completadas e registra comentários; se houver mudança de direção (desvio do plano), prepara também um comentário para o card, que só sai depois da pergunta (regra de ouro)
 7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa numerada que o cita (a `X.T`, de testes, só conta quando nenhuma numerada o cita). Para achar onde ele foi entregue, busque pela tarefa e pelo critério, porque a numeração recomeça em cada tarefa: `git log --all-match --grep="TASK-123" --grep="CA-01"`
 8. **Pergunta** se você quer iniciar a próxima fase (ou a próxima tarefa) e espera a resposta
 
-Com "Tarefa a tarefa", a última tarefa de cada fase é a `X.T` (testes da fase), que roda depois das tarefas numeradas e olha a fase inteira. Numa retomada, ele segue da tarefa em andamento (ou da primeira não iniciada da fase).
+Com "Tarefa a tarefa", a última tarefa de cada fase é a `X.T` (testes que cruzam tarefas), que roda depois das tarefas numeradas e olha a fase inteira. Numa retomada, ele segue da tarefa em andamento (ou da primeira não iniciada da fase).
 
 Quando todas as fases terminam e a entrega tem frontend, ele **oferece testar no navegador** pelo Playwright MCP, antes da oferta de documentação (opcional, não trava o fluxo, e não entra na conta de `MAX_AI_EXECUTION_PERCENTAGE`). Tem frontend quando a área frontend está no `architecture.md` ou no `plan.md`, ou quando o diff desde a base tem `.vue`, `.svelte`, `.jsx`, `.tsx`, `.css`, `.scss`, `.sass`, `.less`, `.html` ou arquivos em `components/`, `pages/`, `views/` ou `layouts/` (`.ts` e `.js` só contam pela área). Sem frontend, não pergunta nada. Com Sim, ele monta o roteiro (`teste-manual.md`, só na sessão, pelo `teste-manual-template.md`), pergunta o ambiente (URLs e o meio de conferir o banco, só leitura), executa só depois da sua aprovação e registra cada cenário com resultado e evidência. Ele para e pergunta antes de abrir uma URL que não é local e não foi declarada, pergunta de novo antes de apagar o que o teste criou (a aprovação do roteiro não vale para a limpeza) e, se algo falhar, pergunta "Corrigir agora?" em vez de corrigir sozinho. Se o servidor `playwright` não estiver ativo na sessão, ele diz o que falta (o servidor no arquivo de MCP, reiniciar ou aprovar, o Google Chrome) e segue. Com Não, segue direto; o `/eng.pre-pr` aponta depois a falta do teste como lacuna 🟡. Instalação e dicas: [testes no navegador](../testes-no-navegador.md).
 
@@ -76,6 +77,8 @@ Em qualquer escolha, ele para no limite da IA, com um teste falhando ou diante d
 - **Não faz push nem abre PR** (isso é do `eng.pr`)
 - **Nunca usa `git add .`** e nunca commita sem sua aprovação da fase (ou da tarefa, com "Tarefa a tarefa") nem com testes falhando
 - **Não move cards** no board
+- **Tarefa só fica completa com a prova verde.** A prova manual é a exceção: com aprovação por fase ou por tarefa, a sua validação é a conferência; com "Todas de uma vez", ela fica marcada `(a conferir)` no plano e a mensagem final lista o que falta você olhar. O formato está no guia do [`eng.plan`](./eng.plan.md)
+- **Plano sem `Prova:`** (anterior a esse campo): avisa em uma linha e segue com o "Como verificar", sem alterar o plano
 - **Stack do projeto:** em trabalho de backend ou de frontend, carrega a skill base mais as **especializações** registradas no `ENV.md` (`BACKEND_SPECIALIZATIONS` e `FRONTEND_SPECIALIZATIONS`); se algum skill instalado não tem `metadata.area`, **o comando é interrompido** ([especializações de stack](../especializacoes-de-stack.md))
 - Se surgir um bloqueio técnico, registra no plano como bloqueada (🚫), prepara o comentário do bloqueio (só sai depois da pergunta), explica e sugere alternativas
 - **Questão nova em aberto é exceção:** se surgir uma e o Advisor tiver sido habilitado no `eng.start`, ele é consultado; a questão entra no `architecture.md`, a auditoria vai para o card só com o seu Sim (sem o Sim, o texto fica no `task-comment-*.md`) e o PR cita a lacuna

@@ -106,7 +106,7 @@ O workflow segue um ciclo rígido:
 
    - Seguir padrões do projeto
    - Usar arquivos existentes como referência
-   - Criar testes junto com o código
+   - Criar o teste de cada prova na mesma tarefa do código
    - Documentar decisões no código
 6. **Executar testes locais**
 
@@ -262,6 +262,7 @@ Antes de considerar uma fase completa:
 
 - [ ]  Todas as tarefas da fase foram implementadas
 - [ ]  Testes locais passando
+- [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`)
 - [ ]  Lint/formatação OK
 - [ ]  Usuário validou o código
 - [ ]  `plan.md` atualizado com status
