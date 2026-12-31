@@ -31,7 +31,7 @@ Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa
 4. **Analisa e implementa testes:** identifica lacunas e escreve os testes que faltam, depois revalida
 5. **Apresenta o resultado** para você validar e itera se precisar
 6. **Atualiza o `plan.md`:** marca as tarefas como completadas e registra comentários; se houver mudança de direção (desvio do plano), prepara também um comentário para o card, que só sai depois da pergunta (regra de ouro)
-7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa que o cita. Assim, `git log --grep="CA-01"` mostra onde ele foi entregue
+7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa numerada que o cita (a `X.T`, de testes, só conta quando nenhuma numerada o cita). Para achar onde ele foi entregue, busque pela tarefa e pelo critério, porque a numeração recomeça em cada tarefa: `git log --all-match --grep="TASK-123" --grep="CA-01"`
 8. **Pergunta** se você quer iniciar a próxima fase (ou a próxima tarefa) e espera a resposta
 
 Com "Tarefa a tarefa", a última tarefa de cada fase é a `X.T` (testes da fase), que roda depois das tarefas numeradas e olha a fase inteira. Numa retomada, ele segue da tarefa em andamento (ou da primeira não iniciada da fase).

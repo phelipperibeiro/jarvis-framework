@@ -363,7 +363,7 @@ Refs: {TASK_MANAGER_KEY}"
 - Uma fase = um commit (agrupar todas as mudanças da fase), com "Um por fase"; uma tarefa = um commit (só os arquivos dela, descrição da tarefa na mensagem), com "Um por tarefa"; com "Um commit só ao final", um commit depois da última fase, com todos os testes passando
 - Tipo: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`
 - **NUNCA** usar `git add .` — adicionar arquivos individualmente
-- **Linha `Critérios:`** — lista os critérios de aceite **fechados** no commit. Um critério fecha quando termina a última tarefa numerada do `plan.md` que o cita; a `{fase}.T` só conta quando é a única que o cita. Exemplo: CA-01 citado nas tarefas 1.1 e 2.1 sai só no commit que leva a 2.1
+- **Linha `Critérios:`** — lista os critérios de aceite **fechados** no commit. Um critério fecha quando termina a última tarefa numerada do `plan.md` que o cita; a `{fase}.T` só conta quando nenhuma tarefa numerada o cita (aí vale a última `{fase}.T` que o cita). Exemplo: CA-01 citado nas tarefas 1.1 e 2.1 sai só no commit que leva a 2.1
   - Commit que reúne várias tarefas lista os critérios fechados por todas elas
   - Tarefa que fecha um critério e não gera commit: o critério vai no próximo commit; sem próximo commit, só no resultado (4.1)
   - `architecture.md` sem `CA-NN`, ou nenhum critério fechado: sem a linha

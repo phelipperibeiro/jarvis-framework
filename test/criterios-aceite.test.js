@@ -54,6 +54,8 @@ test("architecture-template: a 1.4 traz os quatro formatos, numerados em sequên
 test("eng.start-rules: formatos, valor concreto, palavras vagas e casos especiais", () => {
   exige(REGRA, secao(REGRA, "Critérios de aceite"), [
     ...FORMATOS,
+    /Um critério por linha, com número `CA-01`, `CA-02`/,
+    /Palavra vaga é proibida/,
     /Valor concreto obrigatório.*código, mensagem, limite, campo/,
     /"rapidamente", "corretamente", "adequadamente"/,
     /O sistema DEVE continuar respondendo/,
@@ -65,7 +67,7 @@ test("eng.start-rules: formatos, valor concreto, palavras vagas e casos especiai
 
 test("eng.start-rules: critério mudado depois da aprovação ganha número novo e o antigo fica riscado", () => {
   exige(REGRA, secao(REGRA, "Critérios de aceite"), [
-    /só com o ok do usuário/,
+    /Depois da aprovação, em qualquer comando \(`eng\.start`, `eng\.plan` ou `eng\.work`\) e só com o ok do usuário/,
     /próximo número livre; número nunca é reaproveitado/,
     /~~\*\*CA-02\*\* — \{texto antigo\}~~ → substituído por CA-09 em \{data\}: \{motivo\}/,
     /as tarefas que citavam o antigo passam a citar o novo/,
@@ -76,16 +78,19 @@ test("eng.start: a 4.2 cita o RQT-n e o passe crítico (4.4) confere os critéri
   exige(`${START} (4.2)`, secao(START, "4.2 Preenchimento"), [/Critérios de aceite \(seção 1\.4\)/, /`CA-NN`/, /link do `RQT-n`/]);
   exige(`${START} (4.4)`, secao(START, "4.4 Passe Crítico"), [
     /Confira cada critério da seção 1\.4/,
-    /palavra vaga/,
+    /palavra vaga, não tem valor concreto ou está fora dos quatro formatos é reescrito agora/,
     /não invente: abra uma questão na seção 8/,
   ]);
 });
 
-test("guia do eng.start: exemplos vagos ao lado dos que dão para conferir", () => {
+test("guia do eng.start: um exemplo vago e o bom correspondente para cada formato", () => {
   const texto = secao(GUIA_START, "Critérios de aceite");
   exige(GUIA_START, texto, [/❌ Vago \| ✅ Dá para conferir/]);
-  const exemplos = [...texto.matchAll(/^\| [^|]+ \| \*\*CA-\d{2}\*\* — [^|]+ \|$/gm)];
-  assert.ok(exemplos.length >= 4, `${GUIA_START}: um exemplo por formato. ${DE_PROPOSITO}`);
+  const bons = [...texto.matchAll(/^\| [^|]+ \| \*\*CA-\d{2}\*\* — ([^|]+) \|$/gm)].map((m) => m[1]);
+  for (const formato of [/^QUANDO .+, ENTÃO .+ DEVE /, /^SE .+, ENTÃO .+ DEVE /, /^ENQUANTO .+ DEVE /, /^O sistema DEVE /]) {
+    assert.ok(bons.some((b) => formato.test(b)), `${GUIA_START}: nenhum exemplo bom com ${formato}. ${DE_PROPOSITO}`);
+  }
+  for (const b of bons) assert.doesNotMatch(b, /rapidamente|corretamente|adequadamente/, `${GUIA_START}: exemplo bom com palavra vaga`);
 });
 
 const PLANO = "templates/engineering/plan-template.md";
@@ -99,7 +104,7 @@ test("plan-template: toda tarefa, inclusive a X.T, tem o campo Critérios logo a
   for (const t of tarefas) {
     const [titulo, , campo] = t.split("\n");
     const esperado = /^### \d+\.T /.test(titulo)
-      ? /^\*\*Critérios:\*\* \{os CA-NN que os testes desta tarefa cobrem\}$/
+      ? /^\*\*Critérios:\*\* \{os CA-NN que os testes desta tarefa cobrem\} \| nenhum \(preparação: \{o que prepara\}\)$/
       : /^\*\*Critérios:\*\* \{CA-01, CA-03\} \| nenhum \(preparação: \{o que prepara\}\)$/;
     assert.match(campo, esperado, `${PLANO}, "${titulo}". ${DE_PROPOSITO}`);
   }
@@ -108,16 +113,18 @@ test("plan-template: toda tarefa, inclusive a X.T, tem o campo Critérios logo a
 test("eng.plan: lê os critérios, exige o campo, confere no passe crítico e avisa do documento antigo", () => {
   exige(`${PLAN} (Fase 1)`, secao(PLAN, "Fase 1: Leitura do Architecture"), [/Critérios de aceite \(seção 1\.4, `CA-NN`\)/]);
   assert.ok(secao(PLAN, "Fase 1: Leitura do Architecture").includes(AVISO), `${PLAN} sem o aviso. ${DE_PROPOSITO}`);
-  exige(`${PLAN} (Fase 3)`, secao(PLAN, "Fase 3: Criação do Plano"), [/\*\*Critérios\*\*: os `CA-NN`.*`nenhum \(preparação: /]);
+  exige(`${PLAN} (Fase 1)`, secao(PLAN, "Fase 1: Leitura do Architecture"), [/mostre o aviso abaixo e siga sem o campo `Critérios:`/]);
+  exige(PLANO, read(PLANO), [/`architecture\.md` sem `CA-NN`: tire o campo de todas as tarefas/]);
+  exige(`${PLAN} (Fase 3)`, secao(PLAN, "Fase 3: Criação do Plano"), [/\*\*Critérios\*\*: os `CA-NN`.*`nenhum \(preparação: .*na `X\.T`, os que os testes dela cobrem/]);
   exige(`${PLAN} (Fase 4)`, secao(PLAN, "Fase 4: Validação"), [
-    /Passe crítico.*toda tarefa cita ao menos um `CA-NN` que existe no `architecture\.md` ou diz que é preparação/,
+    /Passe crítico.*toda tarefa cita ao menos um `CA-NN` que existe no `architecture\.md` ou diz que é preparação \(não vale para `architecture\.md` sem `CA-NN`\)/,
     /"Mudança de critério" de `eng\.start-rules\.md`/,
   ]);
 });
 
 test("eng.plan-rules: o campo está no detalhe da tarefa e no checklist", () => {
   exige(REGRA_PLAN, secao(REGRA_PLAN, "Fase 4: Detalhamento de Tarefas"), [/\*\*Critérios\*\*: ao menos um `CA-NN`/]);
-  exige(REGRA_PLAN, secao(REGRA_PLAN, "Checklist de Conclusão"), [/Toda tarefa cita ao menos um `CA-NN`/]);
+  exige(REGRA_PLAN, secao(REGRA_PLAN, "Checklist de Conclusão"), [/Toda tarefa cita ao menos um `CA-NN`.*\(não vale para `architecture\.md` sem `CA-NN`\)/]);
 });
 
 const WORK = "workflows/engineering/eng.work.md";
@@ -128,16 +135,24 @@ test("eng.work: o commit lista os critérios fechados, logo antes do Refs", () =
   exige(`${WORK} (5.3)`, texto, [
     /\nCritérios: \{CA-NN fechados neste commit[^\n]*\}\nRefs: \{TASK_MANAGER_KEY\}"/,
     /\nCritérios: CA-01, CA-03\nRefs: TASK-123"/,
-    /fecha quando termina a última tarefa numerada do `plan\.md` que o cita; a `\{fase\}\.T` só conta quando é a única/,
+    /fecha quando termina a última tarefa numerada do `plan\.md` que o cita; a `\{fase\}\.T` só conta quando nenhuma tarefa numerada o cita/,
+    /Commit que reúne várias tarefas lista os critérios fechados por todas elas/,
+    /`architecture\.md` sem `CA-NN`, ou nenhum critério fechado: sem a linha/,
     /não gera commit: o critério vai no próximo commit/,
     /"Mudança de critério" de `\$IDE\/rules-on-demand\/engineering\/eng\.start-rules\.md`/,
   ]);
-  exige(REGRA_WORK, read(REGRA_WORK), [/architecture\.md +→ LEITURA \(referência\); ESCRITA só para .*critério que mudou \(seção 1\.4\)/]);
-  exige("docs/engenharia/eng.work.md", read("docs/engenharia/eng.work.md"), [/`Critérios: CA-01, CA-03`/]);
+  exige(REGRA_WORK, read(REGRA_WORK), [/architecture\.md +→ LEITURA \(referência\); ESCRITA só para .*critério que mudou \(seção 1\.4\)/, /quando fecha critério de aceite, `Critérios:`/]);
+  exige("docs/engenharia/eng.work.md", read("docs/engenharia/eng.work.md"), [
+    /`Critérios: CA-01, CA-03`/,
+    /última tarefa numerada que o cita/,
+    /git log --all-match --grep="TASK-123" --grep="CA-01"/,
+  ]);
 });
 
 test("eng.work: avisa do documento antigo com o mesmo texto do eng.plan", () => {
-  assert.ok(secao(WORK, "1.1 Carregar Arquivos").includes(AVISO), `${WORK} sem o aviso do ${PLAN}. ${DE_PROPOSITO}`);
+  const texto = secao(WORK, "1.1 Carregar Arquivos");
+  assert.ok(texto.includes(AVISO), `${WORK} sem o aviso do ${PLAN}. ${DE_PROPOSITO}`);
+  exige(`${WORK} (1.1)`, texto, [/mostre o aviso abaixo, uma vez, e siga sem a linha `Critérios:`/]);
 });
 
 test("os outros comandos que gravam architecture.md também pedem critérios numerados e apontam a regra", () => {

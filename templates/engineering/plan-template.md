@@ -72,7 +72,7 @@
 
 ### 1.T Testes da Fase 1 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem}
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
 
 > 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
 
@@ -144,7 +144,7 @@
 
 ### 2.T Testes da Fase 2 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem}
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
 
 > 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
 
@@ -199,7 +199,7 @@
 
 ### 3.T Testes da Fase 3 [Não Iniciada ⏳]
 
-**Critérios:** {os CA-NN que os testes desta tarefa cobrem}
+**Critérios:** {os CA-NN que os testes desta tarefa cobrem} | nenhum (preparação: {o que prepara})
 
 > 🧪 **Obrigatório**: Toda fase deve incluir testes para o código implementado.
 

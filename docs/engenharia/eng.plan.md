@@ -14,7 +14,7 @@ Cada fase:
 
 - leva no máximo cerca de 1 hora
 - entrega algo testável sozinho e não quebra o sistema
-- tem tarefas específicas, com **o que**, **onde**, **como** e **como verificar**
+- tem tarefas específicas, com **o que**, **onde**, **como** e **como verificar**, e os **critérios** de aceite que cada uma atende
 - inclui uma tarefa de testes (`X.T`), baseada na estratégia do `architecture.md`
 
 ## Quando usar
