@@ -82,9 +82,9 @@ Passe a cada agente a `Branch base:` do `architecture.md` e, da rodada 2 em dian
 O `/eng.work` marca com `DESVIO-ARQ: {o quê} — {motivo}` o detalhe do código que diverge do `architecture.md`. Busque os marcadores em toda rodada, sem agente, nas linhas novas da branch inteira, inclusive as sem commit (no modo workspace, em cada repositório):
 
 ```bash
-git diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$(git merge-base {BRANCH_BASE} HEAD)" |
-  awk '/^\+\+\+ /{f=substr($0,7);sub(/\t$/,"",f);next} /^@@/{split($3,a,",");n=substr(a[1],2)+0;next} /^\+/{if(/DESVIO-ARQ[:]/&&!/DESVIO-ARQ[:] *[{]/)print f":"n":"substr($0,2);n++}'
-git ls-files --others --exclude-standard | while IFS= read -r f; do
+git -c core.quotePath=false diff -U0 --no-color --no-ext-diff --src-prefix=a/ --dst-prefix=b/ "$(git merge-base {BRANCH_BASE} HEAD)" |
+  awk '/^diff --git /{h=1} h&&/^\+\+\+ /{f=substr($0,7);sub(/\t$/,"",f);next} /^@@/{h=0;split($3,a,",");n=substr(a[1],2)+0;next} /^\+/{if(/DESVIO-ARQ[:]/&&!/DESVIO-ARQ[:] *[{]/)print f":"n":"substr($0,2);n++}'
+git -c core.quotePath=false ls-files --others --exclude-standard | while IFS= read -r f; do
   grep -nH 'DESVIO-ARQ[:]' "$f" | grep -v 'DESVIO-ARQ[:] *[{]'
 done
 true
@@ -92,8 +92,8 @@ true
 
 Procure também nos comentários de fase do `plan.md` da sessão, onde ficam os de arquivo que não aceita comentário.
 
-- **Com motivo:** entra na seção "Desvios da arquitetura" do relatório. Esses itens são informação: não pedem decisão nem contam como lacuna.
-- **Marcador sem motivo** (nada depois do `—`, ou sem ele; `-` também vale): lacuna 🟡 na área Código, terminando com "(busca DESVIO-ARQ)" no lugar do "(item N)". Ela é reavaliada em toda rodada, porque a busca sempre roda: some quando o marcador ganha o motivo ou sai.
+- **Todo marcador achado** entra na seção "Desvios da arquitetura" do relatório. A lista é informação: não pede decisão nem conta como lacuna.
+- **Marcador sem motivo** (nada depois do `—`, ou sem ele; `-` também vale): entra na lista com "sem motivo" e é também lacuna 🟡 na área Código, terminando com "(busca DESVIO-ARQ)" no lugar do "(item N)". Se um revisor apontar o mesmo marcador, fica só esta lacuna. Ela é reavaliada em toda rodada, porque a busca sempre roda: some quando o marcador ganha o motivo ou sai.
 
 ## Relatório: `gate-checklist.md` (obrigatório)
 
@@ -137,6 +137,7 @@ Da rodada 2 em diante, um gate roda só se o diff desde a rodada anterior tocar 
   | Segurança (8) | Segurança | algo que toque auth, sessions, inputs de usuário, CORS, CSP, permissões ou endpoints públicos |
   | Documentação do projeto (9) | Documentação do projeto | qualquer arquivo |
 
+- **Item 2 em duas áreas:** as lacunas de teste alterado que ele acha ficam na área Testes. Para marcar a área como não reavaliada ou com gate que falhou, ele conta nas duas.
 - **Escopo da revisão (itens 1, 2, 3 e 9):** o agente revisa só o diff incremental e as lacunas pendentes do item dele, sem revisar a branch de novo; pode ler qualquer arquivo para conferir quem é afetado. Passe a ele o `Commit:` da rodada anterior (no modo workspace, o de cada repositório; o repositório que não estava nele vai sem `Commit:` e é revisado contra a branch base), os arquivos do diff incremental e as lacunas pendentes do item: as da rodada anterior com `🔧 Corrigir` ou sem decisão (em relatório antigo, sem o item, as da área).
 - **Branch inteira (itens 1, 2, 3 e 9):** não passe o `Commit:` anterior, e o agente revisa a branch toda, quando: todos os gates rodam (abaixo); o `Commit:` anterior saiu do histórico (`git merge-base --is-ancestor {Commit da rodada anterior} HEAD` falha: rebase, amend); houve merge desde ele (`git log --merges {Commit da rodada anterior}..HEAD` não vazio, o que traz para o diff mudanças que não são da branch); o gate nunca rodou na sessão, ou falhou ou não respondeu na rodada anterior (ver "Evidências"); ou a pessoa pede. O gate que falhou ou não respondeu na rodada anterior roda nesta mesmo sem arquivo no escopo dele (inclusive com diff vazio ou só `docs/`). As lacunas pendentes continuam indo junto.
 - **Documento de referência alterado (item 1):** se o PRD, o FRD, a SPEC, o ARD, o RFC, o `architecture.md` da sessão ou um documento do Central docs ligado à tarefa for mais novo (data de modificação) que o relatório da rodada anterior, o item 1 roda, mesmo sem arquivo no diff incremental, e além do recorte confere só o documento alterado contra a branch (passe o caminho dele), sem revisar o resto de novo; no agente único, vai junto. Esses documentos ficam fora do git, então o diff não os mostra. Preencher a Decisão à mão renova a data do relatório e pode esconder a mudança: borda aceita.
@@ -176,7 +177,7 @@ Grave em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/gate-checklist.md`:
 Critério de parada: {atingido na rodada {N} (teto de {T} rodadas da urgência `{u}`{; escolha no teto: parar | mais uma rodada | só o relatório}{; rodadas {T+1} a {N} além do teto, por decisão da pessoa} | sem lacuna 🔴 ou 🟡 nova) | não atingido}
 
 ## Desvios da arquitetura
-{Um por linha: [`{arquivo}:{linha}`]({RAIZ}{repo}/{caminho}#L{linha}): {o quê} — {motivo}. Sem marcador com motivo: "Nenhum."}
+{Um por linha: [`{arquivo}:{linha}`]({RAIZ}{repo}/{caminho}#L{linha}): {o quê} — {motivo, ou "sem motivo (lacuna {#})"}. Sem marcador: "Nenhum."}
 
 ## Lacunas
 

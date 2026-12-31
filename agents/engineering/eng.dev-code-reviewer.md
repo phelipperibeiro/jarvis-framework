@@ -89,7 +89,7 @@ Devolva uma lista de lacunas, uma por item, com os campos da tabela de lacunas d
 - **Sugestão**: como resolver.
 - **Severidade**: 🔴 Bloqueador, 🟡 Importante ou ⚪ Menor (redação é ⚪).
 
-**Testes alterados na branch.** Procure no diff os testes que já existiam e mudaram, pela seção "Integridade dos testes" (passo 4). Teste removido, pulado ou enfraquecido sem motivo registrado é 🔴, com "(item 2)", para a área Testes. O motivo está em um destes lugares:
+**Testes alterados na branch.** Procure no diff os testes que já existiam e mudaram, a configuração de testes alterada e `skip` ou `only` novo, pela seção "Integridade dos testes" (passo 4). Teste removido, pulado ou enfraquecido sem motivo registrado é 🔴, com "(item 2)", para a área Testes. O motivo está em um destes lugares:
 
 - a linha "Teste alterado" nos comentários de fase do `plan.md`, se o `/eng.pre-pr` passou o caminho dele;
 - o corpo dos commits da branch (`git log --format='%h %B' {BRANCH_BASE}..HEAD`).

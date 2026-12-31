@@ -22,6 +22,8 @@ const ENGENHEIRO = "agents/engineering/qa/eng.qa.testing-engineer.md";
 const REVISOR = "agents/engineering/eng.dev-code-reviewer.md";
 const PRE_PR = "workflows/engineering/eng.pre-pr.md";
 const REGRA_PRE_PR = "rules-on-demand/engineering/eng.pre-pr-rules.md";
+const GUIA_WORK = "docs/engenharia/eng.work.md";
+const GUIA_PRE_PR = "docs/engenharia/eng.pre-pr.md";
 const TITULO = "Integridade dos testes";
 
 // Trecho de um título até o próximo título do mesmo nível ou acima. Dentro de um bloco de código, "# …" é comentário.
@@ -57,10 +59,10 @@ test("integridade: a regra lista o que nunca se faz com um teste", () => {
 
 test("integridade: teste existente vermelho corrige o código ou pergunta à pessoa", () => {
   exige(REGRA, regra(), [
-    /O código está errado \| Corrija o código/,
-    /a tarefa diz qual teste ou comportamento muda, ou o critério traz o valor novo/,
+    /O código está errado \| Corrija o código \|\n/,
+    /a tarefa diz qual teste ou comportamento muda, ou o critério traz o valor novo \| Mude o teste e registre o motivo, com o `CA-NN` quando houver \|/,
     /Pare, mostre o critério e o teste lado a lado e pergunte/,
-    /só com o Sim/,
+    /Mude o teste só com o Sim, e registre o motivo \|/,
     /Só a pessoa autoriza.*nunca o Advisor, nem com autonomia `alta`.*nem a escolha "Todas de uma vez"/,
     /Teste ainda sem commit.*trocar o valor que vem do critério pede a mesma pergunta/,
   ]);
@@ -82,11 +84,12 @@ test("integridade: as três perguntas vêm antes de cada commit", () => {
     /Três perguntas antes de cada commit/,
     /1\. \*\*Todo teste novo afirma algo\?\*\*/,
     /2\. \*\*Cada um aponta para um critério\?\*\*.*linha `Prova:`.*caso de borda ou de erro/,
-    /3\. \*\*A quantidade de testes caiu\?\*\*.*Leia primeiro o diff.*esconde a remoção/,
+    /3\. \*\*A quantidade de testes caiu\?\*\*.*Leia primeiro o diff.*esconde a remoção.*se caiu sem o diff explicar, ache o teste que deixou de rodar/,
+    /não commite e diga quais testes são\. Registre o motivo só se ele for um dos casos acima; senão, desfaça a mudança ou pergunte/,
   ]);
   for (const fase of ["3.3.3 Revalidar", "5.3 Commit da Fase ou da Tarefa"])
     exige(`${WORK} (${fase})`, secao(WORK, fase), [/três perguntas de "Integridade dos testes"/]);
-  exige(REGRA, secao(REGRA, "Checklist de Conclusão de Fase"), [/três perguntas de "Integridade dos testes"/]);
+  exige(REGRA, secao(REGRA, "Checklist de Conclusão de Fase"), [/três perguntas de "Integridade dos testes".*\(não vale com `Run: nenhum`\)/]);
 });
 
 test("integridade: com Run nenhum as três perguntas não são feitas", () => {
@@ -128,9 +131,11 @@ test("integridade: todo apontamento usa o título que existe na regra", () => {
 test("integridade: teste enfraquecido sem motivo é lacuna bloqueadora na área Testes", () => {
   exige(REVISOR, secao(REVISOR, "Quando chamado pelo `/eng.pre-pr`"), [
     /removido, pulado ou enfraquecido sem motivo registrado é 🔴.*"\(item 2\)".*área Testes/,
+    /testes que já existiam e mudaram, a configuração de testes alterada e `skip` ou `only` novo/,
   ]);
   exige(REVISOR, read(REVISOR), [/"Integridade dos testes" de `\$IDE\/rules-on-demand\/engineering\/eng\.work-rules\.md`/]);
   exige(`${PRE_PR} (Gates)`, secao(PRE_PR, "Gates (revisão)"), [/enfraquecido sem motivo registrado é lacuna 🔴 "\(item 2\)", gravada na área Testes/]);
+  exige(`${PRE_PR} (Rodada incremental)`, read(PRE_PR), [/\*\*Item 2 em duas áreas:\*\*.*ficam na área Testes.*ele conta nas duas/]);
 });
 
 test("integridade: o revisor procura o motivo no plan.md e no commit", () => {
@@ -138,6 +143,7 @@ test("integridade: o revisor procura o motivo no plan.md e no commit", () => {
     /"Teste alterado" nos comentários de fase do `plan\.md`/,
     /corpo dos commits da branch.*`git log --format='%h %B' \{BRANCH_BASE\}\.\.HEAD`/,
     /Com o motivo em um dos dois, não abra a lacuna/,
+    /Motivo que não explica a mudança.*conta como sem motivo/,
     /Refutação diz os dois lugares/,
   ]);
   exige(`${PRE_PR} (Gates)`, secao(PRE_PR, "Gates (revisão)"), [/Passe a ele o caminho do `plan\.md` da sessão, se existir/]);
@@ -164,16 +170,18 @@ test("desvio: o eng.pre-pr busca o marcador e lista arquivo, linha, o quê e mot
     /em toda rodada, sem agente/,
     /linhas novas da branch inteira/,
     /comentários de fase do `plan\.md`/,
-    /não pedem decisão/,
+    /\*\*Todo marcador achado\*\* entra na seção "Desvios da arquitetura"/,
+    /não pede decisão nem conta como lacuna/,
   ]);
-  exige(`${PRE_PR} (Modelo)`, read(PRE_PR), [/## Desvios da arquitetura\n\{Um por linha: \[`\{arquivo\}:\{linha\}`\].*\{o quê\} — \{motivo\}.*"Nenhum\."\}\n\n## Lacunas\n/]);
+  exige(`${PRE_PR} (Modelo)`, read(PRE_PR), [/## Desvios da arquitetura\n\{Um por linha: \[`\{arquivo\}:\{linha\}`\].*\{o quê\} — \{motivo, ou "sem motivo.*"Nenhum\."\}\n\n## Lacunas\n/]);
   exige(REGRA_PRE_PR, read(REGRA_PRE_PR), [/desvios da arquitetura \(`DESVIO-ARQ`\)/]);
 });
 
 test("desvio: marcador sem motivo é lacuna importante", () => {
   exige(PRE_PR, desvios(), [
-    /Marcador sem motivo.*lacuna 🟡 na área Código.*"\(busca DESVIO-ARQ\)"/,
+    /Marcador sem motivo\*\* \(nada depois do `—`, ou sem ele; `-` também vale\).*entra na lista com "sem motivo".*lacuna 🟡 na área Código.*"\(busca DESVIO-ARQ\)"/,
     /reavaliada em toda rodada/,
+    /Se um revisor apontar o mesmo marcador, fica só esta lacuna/,
   ]);
 });
 
@@ -197,17 +205,33 @@ test("desvio: a busca do eng.pre-pr acha só os marcadores novos, com arquivo e 
     git("checkout", "-q", "-b", "tarefa");
     grava("a.js", ["um", `// ${marca}antigo — já estava na base`, "tres", "quatro", `// ${marca}fila em memória — sem Redis no ambiente`]);
     grava("regra.md", [`Formato: ${marca}{o quê} — {motivo}`]);
-    git("add", "a.js", "regra.md");
+    grava("ação.js", ["++ i;", `// ${marca}nome com acento — motivo`]);
+    git("add", "a.js", "regra.md", "ação.js");
     git("commit", "-q", "-m", "tarefa");
     grava("a.js", ["um", `// ${marca}antigo — já estava na base`, "tres", "quatro", `// ${marca}fila em memória — sem Redis no ambiente`, `// ${marca}sem commit`]);
     grava("novo arquivo.js", ["x", `// ${marca}não rastreado — motivo`]);
+    grava("validação.js", [`// ${marca}acento e não rastreado — motivo`]);
     const saida = execFileSync("bash", ["-c", comando.replaceAll("{BRANCH_BASE}", "base")], { cwd: dir, encoding: "utf8" });
     assert.deepEqual(saida.trim().split("\n"), [
       `a.js:5:// ${marca}fila em memória — sem Redis no ambiente`,
       `a.js:6:// ${marca}sem commit`,
+      `ação.js:2:// ${marca}nome com acento — motivo`,
       `novo arquivo.js:2:// ${marca}não rastreado — motivo`,
+      `validação.js:1:// ${marca}acento e não rastreado — motivo`,
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("integridade: os guias explicam a regra e o marcador", () => {
+  exige(GUIA_WORK, secao(GUIA_WORK, "Regras que importam"), [
+    /\*\*Teste não muda só para passar\.\*\*.*corrige o código.*pergunta/,
+    /Só você autoriza/,
+    /`DESVIO-ARQ[:] \{o quê\} — \{motivo\}`/, // [:] para a busca não achar este arquivo
+  ]);
+  exige(GUIA_PRE_PR, secao(GUIA_PRE_PR, "O resultado"), [
+    /Teste removido, pulado ou enfraquecido sem motivo registrado é 🔴/,
+    /\*\*Desvios da arquitetura\*\*.*`DESVIO-ARQ`.*sem motivo.*🟡/,
+  ]);
 });
