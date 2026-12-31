@@ -148,7 +148,7 @@ O documento DEVE conter:
 | Critério                    | Descrição                                      |
 | --------------------------- | ---------------------------------------------- |
 | **Especificidade**          | Usa caminhos reais, não genéricos              |
-| **Completude**              | Todas as seções preenchidas                    |
+| **Completude**              | Todas as seções preenchidas (a 6.0 pode ser dispensada, com o motivo: "Nove assuntos") |
 | **Clareza**                 | Sem ambiguidades ou jargões indefinidos        |
 | **Rastreabilidade**         | Toda citação com lugar exato (requisito, documento, código, card, PR) é um link, no formato de `rules-on-demand/doc-links-rules.md`; vale para cada citação, não só na seção 9 |
 | **Decisões Justificadas**   | Cada decisão tem "por quê"                     |
@@ -182,6 +182,34 @@ Fonte única da regra dos critérios da seção 1.4 do `architecture.md`; os out
 1. O critério novo recebe o próximo número livre; número nunca é reaproveitado.
 2. O antigo fica no lugar, riscado: `- ~~**CA-02** — {texto antigo}~~ → substituído por CA-09 em {data}: {motivo}`.
 3. No `plan.md`, se já existir, as tarefas que citavam o antigo passam a citar o novo.
+
+### Nove assuntos
+
+Fonte única da regra da seção 6.0 do `architecture.md`, a tabela dos assuntos que quase ninguém escreve no card. Vale para o `eng.start`; os outros comandos que gravam `architecture.md` não a usam.
+
+**Quantas linhas entram**, pelo `rigor` do `context.md`:
+
+| `rigor` | O que a 6.0 traz |
+| ------- | ---------------- |
+| `alto` | As nove linhas, todas respondidas |
+| `padrão` | As linhas que a tarefa toca e, abaixo da tabela, a frase "Fora desta tarefa:", com o nome e o motivo de cada assunto que ficou de fora. Na dúvida, o assunto entra na tabela |
+| `mínimo` | Só a linha `Dispensada: rigor mínimo.`, no lugar da tabela |
+| Sem `context.md`, ou sem `rigor` nele | O mesmo que `padrão` |
+
+**Tarefa só de documentação**, em qualquer `rigor`: só a linha `Dispensada: tarefa só de documentação ({o que ela muda}).`, no lugar da tabela.
+
+**Respostas aceitas.** Nenhuma linha fica em branco, e só estas quatro valem:
+
+| Resposta | Quando usar |
+| -------- | ----------- |
+| `CA-NN` | A tarefa precisa cumprir algo novo. O critério é escrito na seção 1.4, e a tabela só cita o número dele |
+| `já coberto por {link do código}` | O código atual já resolve. Leia o trecho antes; sem o link do ponto exato, a resposta não vale |
+| `não se aplica: {motivo}` | O assunto não existe nesta tarefa. O motivo cita algo dela ("só lê dados", "não chama serviço de fora"); "não é relevante" não é motivo |
+| Link da questão na seção 8 | A resposta depende de decisão de produto que ninguém tomou. Não invente o critério |
+
+**Pergunta de duas partes:** junte as respostas na mesma linha, separadas por ponto e vírgula. Cada parte usa uma das quatro formas e diz a que se refere (ex.: `CA-02; quantas vezes: Q5`).
+
+**Questão respondida:** troque o link por uma das outras três respostas; se virou comportamento novo, o critério nasce na 1.4 com o próximo número livre.
 
 ---
 
@@ -270,6 +298,7 @@ Antes de considerar o `start` completo:
 - [ ] Template seguido corretamente
 - [ ] Todas as seções obrigatórias preenchidas
 - [ ] Critérios de aceite numerados (`CA-NN`), em um dos quatro formatos, com valor concreto e sem palavra vaga
+- [ ] Nove assuntos (seção 6.0) respondidos ou dispensados conforme o `rigor`, sem linha em branco
 - [ ] Decisões têm justificativas
 - [ ] Riscos têm mitigações
 - [ ] Componentes impactados listados com caminhos reais
