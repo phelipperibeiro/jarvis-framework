@@ -178,7 +178,7 @@ O texto do MR segue o template escolhido na Fase 4.1 do `eng.pr` (o do projeto, 
 
 Antes de considerar o PR completo:
 
-- [ ] Testes passando (os `Run` do `plan.md`), e cada linha da tabela "Camadas e testes" com ao menos um teste
+- [ ] Testes passando (os `Run` do `plan.md`), e cada linha da tabela "Camadas e testes" com ao menos um teste (com `Run: nenhum`, conferida à mão)
 - [ ] Lint OK
 - [ ] Build OK
 - [ ] Branch criada com o nome da skill `eng-global-branch`

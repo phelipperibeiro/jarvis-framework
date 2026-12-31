@@ -111,6 +111,7 @@
 **Como verificar:**
 - Executar `Run {nome}` do cabeçalho: todos os testes passando
 - Cada linha citada em "O que cobrir" tem ao menos um teste
+- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 1:
 
@@ -183,6 +184,7 @@
 **Como verificar:**
 - Executar `Run {nome}` do cabeçalho: todos os testes passando
 - Cada linha citada em "O que cobrir" tem ao menos um teste
+- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 2:
 
@@ -237,6 +239,7 @@
 **Como verificar:**
 - Executar `Run {nome}` do cabeçalho: todos os testes passando
 - Cada linha citada em "O que cobrir" tem ao menos um teste
+- _(Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual e pelo resultado esperado. Apague esta nota ao preencher.)_
 
 ### Comentários da Fase 3:
 

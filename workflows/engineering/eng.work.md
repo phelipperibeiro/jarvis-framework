@@ -209,7 +209,7 @@ Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada v
 
 - **Qualquer falha para aqui.** Não troque o comando por outro nem esconda a saída.
 - **`Run: nenhum (conferência manual)`:** mostre o que a tabela "Camadas e testes" manda conferir à mão e registre "sem testes automatizados"; não diga que os testes passaram. `Build: nenhum`: nada a rodar.
-- **`plan.md` ausente ou sem esses comandos** (anterior a eles): mostre o aviso abaixo, uma vez, e siga esta ordem: o bloco "Comandos do projeto" do `context.md`; a busca de `$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto"; a pergunta. Nunca invente o comando nem altere o plano antigo.
+- **`plan.md` ausente ou sem esses comandos** (anterior a eles): mostre o aviso abaixo, uma vez, e siga esta ordem: o bloco "Comandos do projeto" do `context.md`; a busca de `$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto"; a pergunta. Nunca invente o comando nem altere o plano antigo. Guarde a resposta da pessoa no bloco "Comandos do projeto" do `context.md` (crie o bloco se faltar), com a origem `informado pelo usuário`, para não perguntar de novo; sem `context.md`, ela vale só para esta execução.
 
 ```
 ℹ️ plan.md sem os comandos do projeto: procuro no context.md e nos arquivos do repositório; o que não achar, pergunto.
@@ -218,6 +218,8 @@ Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada v
 ### 3.3 Análise e Implementação de Testes
 
 Após implementar o código da fase (com **Tarefa a tarefa**, o código da tarefa), execute o ciclo de testes:
+
+> **Com `Run: nenhum (conferência manual)`**, a pessoa escolheu seguir sem testes automatizados: pule a 3.3.1 e a 3.3.2 e não crie testes. No lugar da 3.3.3, confira que cada linha da tabela "Camadas e testes" que a fase toca foi mostrada como conferência manual.
 
 #### 3.3.1 Identificar Gaps de Teste
 

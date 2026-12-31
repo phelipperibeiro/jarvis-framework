@@ -248,7 +248,7 @@ Novo fluxo:
 
 #### 6.5.5 Critérios de Aceite para Testes
 
-- [ ] Cada linha da 6.5.1 tem ao menos um teste que a prova
+- [ ] Cada linha da 6.5.1 tem ao menos um teste que a prova (ou a conferência manual, se o projeto segue sem testes automatizados)
 - [ ] Todos os cenários críticos cobertos por E2E
 - [ ] Testes de regressão passando
 - [ ] {Requisito específico de performance, se aplicável}

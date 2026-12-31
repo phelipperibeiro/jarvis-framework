@@ -120,7 +120,7 @@ test("eng.plan: a Fase 2 levanta os comandos pela busca do skill e pergunta o qu
   exige(`${PLAN} (Fase 2)`, secao(PLAN, "Fase 2: Pesquisa no Codebase"), [
     APONTA_BUSCA,
     /cada repositório que o plano toca/,
-    /confira cada comando no arquivo de origem/,
+    /parta do bloco "Comandos do projeto" do `context\.md` e confira cada comando no arquivo de origem/,
     /Sem o bloco \(ou com `ENABLE_CDD=false`\)/,
     /é perguntado, nunca inventado/,
     /de 5 a 10 testes existentes/,
@@ -187,7 +187,7 @@ const VALIDACOES = [
 test("eng.work e eng.pr: rodam os comandos do cabeçalho do plan.md", () => {
   for (const [arquivo, titulo] of VALIDACOES) {
     exige(`${arquivo} (${titulo})`, secao(arquivo, titulo), [
-      /Rode os comandos do cabeçalho do `plan\.md`.*um de cada vez, na pasta indicada/,
+      /Rode os comandos do cabeçalho do `plan\.md`.*um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`/,
       /Qualquer falha para aqui/,
       /`Run: nenhum \(conferência manual\)`.*não diga que os testes passaram/,
     ]);
@@ -202,7 +202,7 @@ test("eng.work e eng.pr: plano sem os comandos tem o mesmo aviso e a mesma ordem
     assert.ok(texto.includes(AVISO), `${arquivo} sem o aviso de plano sem comandos. ${DE_PROPOSITO}`);
     exige(`${arquivo} (${titulo})`, texto, [
       /ausente ou sem esses comandos.*`context\.md`; a busca de .*seção 2\.6 "Comandos do Projeto"; a pergunta/,
-      /Nunca invente o comando nem altere o plano antigo/,
+      /Nunca invente o comando nem altere o plano antigo\. Guarde a resposta da pessoa no bloco "Comandos do projeto" do `context\.md`/,
     ]);
   }
 });
@@ -227,4 +227,19 @@ test("eng.work e checklist do PR: a tabela por camada no lugar do percentual", (
   exige(WORK, secao(WORK, "3.3.2 Implementar Testes Faltantes"), [/Cobrir o que a tabela "Camadas e testes" do `plan\.md` pede/]);
   exige(REGRA_PR, secao(REGRA_PR, "Checklist de Conclusão"), [/cada linha da tabela "Camadas e testes" com ao menos um teste/]);
   for (const f of [WORK, REGRA_PR]) assert.doesNotMatch(read(f), /[Cc]obertura mínima|cobertura maior|test:coverage/, `${f} ainda pede percentual`);
+});
+
+test("a detecção tem ordem de gravar os comandos no context.md", () => {
+  exige(SKILL, secao(SKILL, "2.6 Comandos do Projeto"), [/A detecção a usa para gravar o `context\.md`/]);
+});
+
+test("conferência manual: ninguém exige nem cria teste, nem diz que passou", () => {
+  exige(WORK, secao(WORK, "3.3 Análise e Implementação de Testes"), [
+    /Com `Run: nenhum \(conferência manual\)`.*pule a 3\.3\.1 e a 3\.3\.2 e não crie testes/,
+  ]);
+  exige(REGRA_PR, secao(REGRA_PR, "Checklist de Conclusão"), [/com `Run: nenhum`, conferida à mão/]);
+  exige(PLANO, read(PLANO), [/Com `Run: nenhum`, troque as duas linhas acima pelo roteiro de conferência manual/]);
+  exige(ARCHITECTURE, secao(ARCHITECTURE, "6.5 Estratégia de Testes"), [/ou a conferência manual, se o projeto segue sem testes automatizados/]);
+  exige(SKILL_PR, read(SKILL_PR), [/não diga que os testes passaram/, /com `Run: nenhum`: conferência manual feita/]);
+  for (const f of [WORK, PR, SKILL_PR]) exige(f, read(f), [/Run: nenhum`.*"— sem testes automatizados/]);
 });

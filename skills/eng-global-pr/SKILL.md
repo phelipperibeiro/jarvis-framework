@@ -79,7 +79,7 @@ Use `/eng.work {TASK_MANAGER_KEY}` para implementar.
 
 Executar validações obrigatórias:
 
-Rode os comandos do cabeçalho do `plan.md` da sessão (`Run` e `Build`), um de cada vez, na pasta indicada, sem esconder a saída. Sem `plan.md`, ou sem esses comandos nele: procure no `context.md` da sessão, depois nos arquivos do projeto (`$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto") e pergunte o que não achar. Nunca invente o comando.
+Rode os comandos do cabeçalho do `plan.md` da sessão (`Run` e `Build`), um de cada vez, na pasta indicada, sem esconder a saída. Sem `plan.md`, ou sem esses comandos nele: procure no `context.md` da sessão, depois nos arquivos do projeto (`$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto") e pergunte o que não achar. Nunca invente o comando. Com `Run: nenhum (conferência manual)`, mostre o que a tabela "Camadas e testes" manda conferir à mão e não diga que os testes passaram; com `Build: nenhum`, nada a rodar.
 
 **Se qualquer validação falhar** → Corrigir antes de prosseguir.
 
@@ -89,7 +89,7 @@ Rode os comandos do cabeçalho do `plan.md` da sessão (`Run` e `Build`), um de 
 
 #### Checklist de Validação
 
-- [ ] Testes passando
+- [ ] Testes passando (com `Run: nenhum`: conferência manual feita)
 - [ ] Lint sem erros
 - [ ] Build sem erros
 
@@ -264,7 +264,7 @@ rm -rf $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 
 - [ ] ENV.md verificado
 - [ ] `/eng.pre-pr` executado com status Green (recomendado)
-- [ ] Testes passando
+- [ ] Testes passando (com `Run: nenhum`: conferência manual feita)
 - [ ] Lint OK
 - [ ] Build OK
 - [ ] Branch criada no padrão
@@ -290,9 +290,9 @@ rm -rf $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 - Card ({TASK_MANAGER}): {TASK_MANAGER_KEY} (mover para "In Review" é com a pessoa)
 
 📊 Validações:
-- Testes: ✅ Passando
-- Lint: ✅ OK
-- Build: ✅ OK
+- Testes: ✅ Passando   ← com `Run: nenhum`: "— sem testes automatizados (conferência manual)"
+- Lint: ✅ OK            ← sem o comando no projeto: "— não há"
+- Build: ✅ OK           ← idem
 
 📌 Próximos passos:
 1. 🧹 Limpar sessão (opcional): /pr cleanup
