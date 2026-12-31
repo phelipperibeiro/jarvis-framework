@@ -153,6 +153,7 @@ export function runCommand(command, { cwd, timeout, env = process.env, onLine })
     const finish = (error = null) => {
       if (done) return;
       done = true;
+      if (timedOut) killTree(child, "SIGKILL"); // filho que ignorou o SIGTERM
       for (const timer of timers) clearTimeout(timer);
       for (const signal of Object.keys(signals)) process.off(signal, onSignal);
       for (const reader of readers) reader.end();

@@ -109,10 +109,19 @@ function readRepos(header, errors) {
       repos.push(repo);
       continue;
     }
-    if (!repo) continue;
     const item = text.match(/^- (Run|Build)\b([^:`]*):\s*(.*)$/);
+    if (!repo) {
+      if (item)
+        errors.push({ line: number, message: `linha "${item[1]}" fora de um bloco de comandos` });
+      continue;
+    }
     if (!item) {
-      if (!text.startsWith("- ")) repo = null;
+      if (text.startsWith("- ")) {
+        errors.push({
+          line: number,
+          message: "linha do bloco de comandos que não é Run nem Build",
+        });
+      } else repo = null;
       continue;
     }
     const [, kind, rawName, value] = item;
@@ -172,6 +181,10 @@ function parseProof(body, repos) {
         "formato de prova desconhecido (use `run {nome} | {teste}`, um comando entre crases ou manual:)",
     };
   }
+  const rest = body.slice(span.end);
+  if (codeSpans(rest).some((s) => !s.inParens) || /CA-\d+/.test(rest)) {
+    return { error: "mais de uma prova na mesma linha (use uma linha para cada)" };
+  }
   const text = span.text.trim();
   if (!text || isPlaceholder(text)) return { error: "prova com o texto do template, sem comando" };
   if (repos.length === 0) {
@@ -220,6 +233,7 @@ export function parsePlan(text) {
   const errors = [];
   const lines = [];
   let fence = null;
+  let fenceLine = null;
   for (const [i, raw] of text.split(/\r?\n/).entries()) {
     const mark = raw.match(/^\s*(`{3,}|~{3,})/)?.[1];
     if (fence) {
@@ -228,10 +242,13 @@ export function parsePlan(text) {
     }
     if (mark) {
       fence = mark;
+      fenceLine = i + 1;
       continue;
     }
     lines.push({ text: raw.trimEnd(), number: i + 1 });
   }
+
+  if (fence) errors.push({ line: fenceLine, message: "bloco de código aberto e não fechado" });
 
   const body = lines.findIndex((l) => /^## /.test(l.text));
   const header = lines
@@ -245,10 +262,12 @@ export function parsePlan(text) {
   const items = [];
   let task = null;
   let inProof = false;
+  let proofEnded = false;
 
   for (const { text: line, number } of body === -1 ? [] : lines.slice(body)) {
     if (/^#{1,6} /.test(line)) {
       inProof = false;
+      proofEnded = false;
       const phase = line.match(/^## FASE (\d+)\b/i)?.[1];
       if (phase) phases.push(phase);
       const id = line.match(/^### (\d+\.(?:\d+|T))\b/)?.[1];
@@ -262,12 +281,27 @@ export function parsePlan(text) {
       if (field[1]) items.push({ task, text: field[1], line: number });
       continue;
     }
-    if (!inProof || !line.trim()) continue;
-    if (/^(\*\*|---)/.test(line)) {
+    if (/^\*{0,2}Provas?\*{0,2}:/i.test(line)) {
+      const message = task
+        ? "campo de prova fora do formato (use `**Prova:**`)"
+        : "Prova: fora de uma tarefa (o título da tarefa é `### 1.2 Nome`)";
+      errors.push({ line: number, message });
       inProof = false;
       continue;
     }
-    const item = line.match(/^[-*] (?:\[[ x]\] )?(.*)$/);
+    if (proofEnded && /^\s*[-*] /.test(line)) {
+      errors.push({
+        line: number,
+        message: "lista depois da Prova: (deixe a Prova: por último na tarefa)",
+      });
+    }
+    if (!inProof || !line.trim()) continue;
+    if (/^(\*\*|---)/.test(line)) {
+      inProof = false;
+      proofEnded = true;
+      continue;
+    }
+    const item = line.match(/^\s*[-*] (?:\[[ x]\] )?(.*)$/);
     if (item) items.push({ task, text: item[1], line: number });
     else if (/^\s/.test(line) && items.at(-1)?.task === task)
       items.at(-1).text += ` ${line.trim()}`;
@@ -276,7 +310,15 @@ export function parsePlan(text) {
 
   const proofs = [];
   for (const { task: owner, text: raw, line } of items) {
-    if (raw.startsWith("~~")) continue; // prova riscada: o critério foi substituído
+    if (raw.startsWith("~~")) {
+      // Prova riscada: o critério foi substituído, e a prova do substituto fica em outra linha.
+      const end = raw.indexOf("~~", 2);
+      const rest = raw.slice(end + 2);
+      if (end === -1 || codeSpans(rest).length || /CA-\d+\s*:/.test(rest)) {
+        errors.push({ line, message: "prova riscada junto de outra (use uma linha para cada)" });
+      }
+      continue;
+    }
     owner.hasProof = true;
     const criteria = raw.match(CRITERIA_RE)?.[1].split(/\s*,\s*/) ?? [];
     const { error, ...proof } = parseProof(raw.replace(CRITERIA_RE, "").trim(), repos);

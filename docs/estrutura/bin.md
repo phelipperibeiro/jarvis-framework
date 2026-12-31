@@ -29,13 +29,15 @@ bin/
 │   ├── untrack.js          # jarvis untrack AGENTS.md|CLAUDE.md (git rm --cached, sem commit; chamado pelo /jarvis-init upgrade depois do Sim, #227)
 │   ├── map.js              # jarvis map
 │   ├── fork.js             # jarvis fork (overlay de empresa, #199)
-│   └── daily-report.js     # jarvis daily-report
+│   ├── daily-report.js     # jarvis daily-report
+│   └── proofs.js           # jarvis proofs (provas do plan.md, #304)
 └── lib/
     ├── core/               # sync-engine (com o RuleResolver do overlay), scanner, profile-filter, token-report, env-upgrade, docs-migrate, git-exclude (exclude local do modo projeto, com `.playwright-mcp/` desde a #275, e untrack, #227), workspace-mode, repos-map (repositórios com `.git` fora do `CDD-MIND-MAP.md`, só lê, #225), mcp-config (lista de MCPs gravados pelo init: Context7 e Playwright), stale-skills (skills que saíram do framework, para o `init --upgrade`; fora os de `*_SPECIALIZATIONS`, as skills geradas dos workflows no Codex (`generated`) e os com o prefixo do perfil ativo ou de um perfil com pasta em `overlays/` (ou link para ela, mesmo quebrado); no Kiro, a remoção leva o steering do skill; e os itens de `*_SPECIALIZATIONS` sem skill instalado, `findOrphanSpecializations`, #219), session-scan, env-paths (`expandEnvPath`, `checkEnvPaths`, `EnvPathError`: caminhos do ENV.md com `$VAR`), company-profile (COMPANY_PROFILE e o default stark-industries), codex-assets (no Codex: skills dos workflows, `agents/openai.yaml`, `.toml` dos agents e o link `.agents/skills`, #279), ide-migrate (migração `jarvis init --from`, #279)
     ├── flow-map/           # índice, leitor das tabelas de chamadas, árvore e saída do jarvis map
     ├── config/             # IDEs, constants (SYNC_DIRS, LOCK_FILE)
     ├── vcs/                # GitHub/GitLab pela CLI (gh, glab)
     ├── tasks/              # comentários em boards
+    ├── proofs/             # plan-reader (lê o plan.md), run-command (shell, cor, segredo, tempo), run-proofs (agrupa e decide), report (proofs.md), #304
     ├── docs/               # scripts de sync/publish de docs
     ├── auth/               # session.js (resolveUser: identidade por ENV.md, git e SO)
     └── utils/              # paths, ui (banner), logger
@@ -57,6 +59,7 @@ bin/
 | `jarvis map <nome>` | Árvore em texto do que um workflow, skill ou agente chama (`--reverse`: quem o chama; `--depth N`) |
 | `jarvis fork <nome> [--candidate]` / `--list` / `<nome> --update [--diff]` / `<nome> --delete` | Overlay de empresa (#199): copia um artefato do core para `.$IDE/overlays/{COMPANY_PROFILE}/` com carimbo (`forked_from`, `forked_at`); lista o que está forkado em colunas (sem comparar); recarimba (e, com `--diff`, mostra o diff fork × core atual); remove (rule volta ao core na IDE). Confere por `realpath` que grava e apaga só dentro do overlay. A conversa é da skill `/jarvis-fork`; é o único comando que grava em `overlays/` |
 | `jarvis daily-report` | Junta os `daily.md` das sessões por dia, com alertas das sessões sem registro (`--days N`, `--json`; base do `/eng.daily-report`) |
+| `jarvis proofs <key>` | Roda as provas do `plan.md` da sessão e grava o `proofs.md` (`--fase N`, `--tarefa N.n`, `--timeout S`, `--dry-run`); saídas 0 passou, 1 falhou, 2 nada rodou. Guia: [comandos.md](../comandos.md#provas-do-plano-jarvis-proofs) |
 | `jarvis tasks comment <key> [msg] [--body-file]` | Comenta no card pela CLI do vendor (`gh`/`glab`/`acli`); lê o ENV.md (`--ide`/`--env`); saídas 0 ok, 1 uso, 3 indisponível (inclui `TASK_MANAGER_ACCESS` `manual` ou inválido e ENV.md ambíguo), 4 enviado com erro |
 | `jarvis vcs create-merge` / `create-issue` | Abre PR/MR (`gh pr create`/`glab mr create`, respeitando o `VERSION_CONTROL_ACCESS`; `--ide`/`--env` no `create-merge`) e issue (`JARVIS_PROJECT` com URL completa); mesmas saídas. `ACCESS` `manual` ou inválido e ENV.md ambíguo saem com 3 |
 | `jarvis --version` | Lê `package.json` |

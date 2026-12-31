@@ -42,6 +42,7 @@ O `work` atua **exclusivamente** em:
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 ├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:"
 ├── plan.md          → LEITURA + ESCRITA (progresso)
+├── proofs.md        → LEITURA; quem escreve é o `jarvis proofs`
 └── debug-report.md  → LEITURA, só na correção trivial sem plano; ESCRITA só da linha "Aprovado em:"
 ```
 
@@ -263,7 +264,7 @@ Antes de considerar uma fase completa:
 
 - [ ]  Todas as tarefas da fase foram implementadas
 - [ ]  Testes locais passando
-- [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`)
+- [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`); com o comando `jarvis proofs`, saída 0 na última execução, sem código alterado depois
 - [ ]  Lint/formatação OK
 - [ ]  Usuário validou o código
 - [ ]  `plan.md` atualizado com status

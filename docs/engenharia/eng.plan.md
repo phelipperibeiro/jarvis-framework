@@ -81,7 +81,9 @@ O campo `Prova:` diz o que mostra que a tarefa está pronta, critério por crit�
 | `{comando}` | O comando termina sem erro (bom para documentação, configuração e build) |
 | `manual: {o que conferir}` | Uma pessoa confere; só quando não há teste nem comando que sirva |
 
-No plano, o nome do teste é previsto. O [`eng.work`](./eng.work.md) escreve o teste junto do código, troca o nome pelo real e só completa a tarefa com a prova verde.
+No plano, o nome do teste é previsto. O [`eng.work`](./eng.work.md) escreve o teste junto do código, troca o nome pelo real e só completa a tarefa com a prova verde, conferida pelo [`jarvis proofs`](../comandos.md#provas-do-plano-jarvis-proofs).
+
+Com mais de um repositório no plano, o nome do repositório vai na frente: `run api: unit | cria a conta` ou `api: npm run build`.
 
 ### Calibração do plano
 

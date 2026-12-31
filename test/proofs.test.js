@@ -188,6 +188,37 @@ test("proofs: erro de formato, Run ou fase inexistente aponta a linha", () => {
   assert.match(selectProofs(p, { task: "1.9" }).error, /tarefa 1\.9 não existe/);
 });
 
+test("proofs: prova que o leitor não entende nunca some em silêncio", () => {
+  const recusa = (provas, erro, linha) => {
+    const texto = plano({ tarefas: { 1.1: ["- `true`", ...provas], 2.1: ["- `true`"] } });
+    const p = parsePlan(texto);
+    assert.match(mensagens(p), erro, provas.join(" / "));
+    if (linha) assert.equal(p.errors[0].line, texto.split("\n").indexOf(linha) + 1);
+  };
+  recusa(["- `true` e `false`"], /mais de uma prova na mesma linha/, "- `true` e `false`");
+  recusa(["  e `false`"], /mais de uma prova na mesma linha/);
+  recusa(["- ~~CA-01: `x`~~ CA-09: `false`"], /prova riscada junto/);
+  recusa(["**Obs:** nota", "- CA-02: `false`"], /lista depois da Prova/, "- CA-02: `false`");
+  recusa(["", "**Prova**:", "- `false`"], /campo de prova fora do formato/, "**Prova**:");
+  recusa(["", "### Tarefa 1.2", "", "**Prova:**", "- `false`"], /fora de uma tarefa/);
+  recusa(["", "```", "sem fim"], /bloco de código aberto/, "```");
+
+  const sub = parsePlan(plano({ tarefas: { 1.1: ["- CA-01: `true`", "  - CA-02: `false`"] } }));
+  assert.equal(mensagens(sub), "");
+  assert.deepEqual(
+    sub.proofs.map((x) => x.command),
+    ["true", "false"],
+    "o sub-item é outra prova"
+  );
+
+  const cabecalho = (linhas) =>
+    mensagens(parsePlan(plano({ blocos: linhas, tarefas: { 1.1: ["- manual: olhar"] } })));
+  const bloco = "**Comandos de `app`** (rodar em `app/`):";
+  assert.match(cabecalho([bloco, "- build: `x`"]), /não é Run nem Build/);
+  assert.match(cabecalho([bloco, "- Lint: `x`"]), /não é Run nem Build/);
+  assert.match(cabecalho([bloco, "- Run unit: `x`", "nota", "- Build: `y`"]), /fora de um bloco/);
+});
+
 test("proofs: plano sem Prova é recusado", () => {
   const p = parsePlan(plano({ tarefas: { 1.1: null } }));
   assert.match(mensagens(p), /nenhuma tarefa do plano tem o campo Prova/);
@@ -285,14 +316,25 @@ test(
   { skip: process.platform === "win32" },
   async () => {
     const r = await executar({
-      runs: { unit: "sleep 60 & echo $! > filho.pid; echo começou; wait" },
+      runs: {
+        unit: "(trap '' TERM; exec sleep 60 >/dev/null 2>&1) & echo $! > filho.pid; echo começou; wait",
+      },
       tarefas: { 1.1: ["- CA-08: `run unit | começou`"] },
       timeout: 0.5,
     });
     assert.equal(r.code, 1);
     assert.deepEqual(r.rotulos, ["falhou (tempo esgotado)"]);
     const pid = Number(readFileSync(join(r.root, "app/filho.pid"), "utf8"));
-    assert.throws(() => process.kill(pid, 0), /ESRCH/, "o filho continuou rodando");
+    // O sistema leva um instante para recolher o processo encerrado.
+    const vivo = () => {
+      try {
+        return process.kill(pid, 0);
+      } catch {
+        return false;
+      }
+    };
+    for (let i = 0; i < 100 && vivo(); i++) await new Promise((ok) => setTimeout(ok, 50));
+    assert.ok(!vivo(), "o filho continuou rodando");
   }
 );
 
@@ -394,6 +436,7 @@ test("proofs: linha de cada ferramenta que conta e que não conta", () => {
     "--- PASS: cria a conta (0.00s)",
     "tests/test_a.py::cria a conta PASSED [ 50%]",
     "test cria a conta ... ok",
+    "[gw0] [ 50%] PASSED tests/a.py::cria a conta",
     "ok 1 - cria a conta pending de aprovação",
   ];
   const naoConta = [
@@ -407,6 +450,7 @@ test("proofs: linha de cada ferramenta que conta e que não conta", () => {
     "--- SKIP: cria a conta (0.00s)",
     "tests/test_a.py::cria a conta SKIPPED (sem banco) [ 50%]",
     "test cria a conta ... ignored",
+    "[gw0] [ 50%] SKIPPED tests/a.py::cria a conta",
     "  cria a conta (PENDING: Not yet implemented)",
     "  Skipped cria a conta [1 ms]",
     "=== RUN   cria a conta",
@@ -725,7 +769,17 @@ test("proofs: o CLI sai com 0, 1 e 2 e grava o proofs.md", () => {
   assert.match(vermelho.stdout, /nenhum teste rodou.* · 2\.1 CA-02 · run unit \| outra/);
   assert.match(w.ler(), /\| 2\.1 \| CA-02 \| .* \| ❌ nenhum teste rodou \|/);
 
+  assert.match(
+    vermelho.stdout,
+    /app\/ \$ echo '✓ cria a conta'\n\S* {2}✓ cria a conta/,
+    "mostra o fim da saída"
+  );
+
   const antes = w.ler();
+  const seco = cli("42", "--tarefa", "1.1", "--dry-run");
+  assert.equal(seco.status, 0);
+  assert.match(seco.stdout, /tarefa 1\.1\); nada foi executado/);
+  assert.equal(w.ler(), antes, "o --dry-run não grava");
   for (const args of [["99"], ["42", "--fse", "1"], ["42", "--fase"], []]) {
     const r = cli(...args);
     assert.equal(r.status, 2, `${args}: ${r.stdout}${r.stderr}`);

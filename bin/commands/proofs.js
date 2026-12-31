@@ -14,6 +14,9 @@ const USAGE = "Uso: jarvis proofs {KEY} [--fase N | --tarefa N.n] [--timeout seg
 /** @constant {number} Limite do `setTimeout`, em segundos; acima dele o tempo esgotaria na hora. */
 const MAX_TIMEOUT = 2147483;
 
+/** @constant {number} Linhas do fim da saída mostradas no terminal quando algo falha. */
+const TERMINAL_TAIL = 10;
+
 /** Nada rodou: uso errado, plano que não dá para ler ou sem aprovação. */
 class NothingRan extends Error {}
 
@@ -148,6 +151,11 @@ export async function runProofs(
     }
     for (const e of run.executions.filter((x) => x.build)) {
       log(`${e.ok ? GREEN : RED}${e.label}${NC} · projeto · ${show(e)}`);
+    }
+    const failed = new Set(run.results.filter((r) => r.status === "failed").map((r) => r.proof));
+    for (const e of run.executions.filter((x) => !x.ok || x.proofs.some((p) => failed.has(p)))) {
+      log(`\n${show(e)}`);
+      for (const line of e.result.tail.slice(-TERMINAL_TAIL)) log(`${DIM}  ${line}${NC}`);
     }
     const report = join(session, "proofs.md");
     writeFileSync(report, buildReport({ key, scope, date: now, advisor, run, git }));

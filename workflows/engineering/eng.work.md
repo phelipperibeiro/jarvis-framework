@@ -214,6 +214,28 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
 
 Após implementar (com **Tarefa a tarefa**, a cada tarefa, antes da validação dela):
 
+**Primeiro, o comando `jarvis proofs`.** Confira uma vez, no início do `eng.work`, se `proofs` aparece na saída de `jarvis --help`. Se aparece e o `plan.md` tem `Prova:`:
+
+1. Troque no `plan.md` o nome previsto de cada teste pelo nome real do teste escrito na 3.1, **antes** de rodar (só o nome muda, como no item 4 de "Conferir as provas").
+2. Rode `jarvis proofs {TASK_MANAGER_KEY} --fase {N}`; com **Tarefa a tarefa**, `jarvis proofs {TASK_MANAGER_KEY} --tarefa {N.n}`. Ele roda uma vez cada comando das provas e do `Build` dos repositórios delas, procura o nome dos testes na saída e grava o `proofs.md` na sessão.
+3. Siga pelo código de saída. Nunca commite com saída diferente de 0:
+
+   | Saída | O que significa | O que fazer |
+   |---|---|---|
+   | 0 | Todas as provas automáticas e o `Build` passaram | Siga |
+   | 1 | Prova vermelha, teste não encontrado ou `Build` com falha | **Pare**, corrija pelo item 5 de "Conferir as provas" e rode de novo |
+   | 2 | Nada rodou: plano com erro de formato, sem aprovação ou opção errada | Corrija o que a mensagem aponta ou peça a aprovação que falta (Gate 0.4) e rode de novo |
+
+4. Complete à mão só o que o comando não faz: rode o `Run` de repositório tocado que nenhuma prova da fase usa e, no repositório tocado que só tem prova `manual:`, também o `Build`; quando a prova é um comando sozinho que roda testes, confira no fim da saída, no `proofs.md`, que ao menos um rodou; e trate as provas `manual:` pelo item 3 de "Conferir as provas".
+
+Se `proofs` não aparece, mostre o aviso abaixo, uma vez, e faça a conferência à mão descrita no resto desta seção. Sem `Prova:` no plano, ou sem `plan.md`, ela também vale, sem este aviso.
+
+```
+ℹ️ O jarvis instalado não tem o comando proofs (atualize o CLI): confiro as provas lendo a saída, como antes.
+```
+
+**Conferência à mão, sem o `jarvis proofs`:**
+
 Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, só os repositórios que a fase (ou a tarefa) tocou.
 
 - **Qualquer falha para aqui.** Não troque o comando por outro nem esconda a saída.
@@ -277,7 +299,7 @@ Se a estratégia de testes (definida pelo `test-architect` no `eng.start`) indic
 
 #### 3.3.3 Revalidar
 
-Após implementar os testes, rode de novo os comandos da 3.2, reconfira as provas nessa saída e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste. Teste acrescentado aqui que cobre um critério vira mais uma linha em `Prova:` da tarefa. O que a 3.3 acrescenta no fim da fase sai no commit da `{fase}.T`, como diz a 1.3.
+Se a 3.3 criou ou mudou algum arquivo, rode de novo os comandos da 3.2 (com o `jarvis proofs`, a mesma chamada), reconfira as provas nessa saída e confira que cada linha da tabela "Camadas e testes" que a fase toca tem ao menos um teste. Teste acrescentado aqui que cobre um critério vira mais uma linha em `Prova:` da tarefa. O que a 3.3 acrescenta no fim da fase sai no commit da `{fase}.T`, como diz a 1.3.
 
 > 💡 **Fluxo**: Implementa código → test-planner (gaps) → testing-engineer OU especialização de `QA_SPECIALIZATIONS` (implementa) → valida
 
@@ -305,6 +327,7 @@ Após implementar os testes, rode de novo os comandos da 3.2, reconfira as prova
 🔎 Provas: {n} verdes, {m} manuais ({k} a conferir)   ← plano sem `Prova:`: sem este bloco
 - {N.n} · {CA-NN}: {linha do resultado copiada da saída, ou o comando e o código de saída}
 - {N.n} · {CA-NN}: manual: {o que conferir}   ← prova sem critério: só `{N.n}:`
+- Relatório: {link do `proofs.md`}   ← só com o `jarvis proofs`
 
 📝 Decisões tomadas:
 - {decisão_1}: {justificativa}
@@ -418,7 +441,7 @@ git commit -m "TASK-123 feat(auth): criar AuthService com validação de email e
 Refs: TASK-123"
 ```
 
-> ⚠️ Se testes falham, ou se uma prova está vermelha ou não foi encontrada → **NÃO commitar**. Corrigir primeiro, depois commitar.
+> ⚠️ Se testes falham, ou se uma prova está vermelha ou não foi encontrada → **NÃO commitar**. Corrigir primeiro, depois commitar. Com o `jarvis proofs`, o commit só sai depois de uma execução com saída 0, e código alterado depois dela pede outra.
 ## Fase 6: Próximos Passos
 
 ### 6.1 Se Houver Mais Fases
@@ -447,13 +470,13 @@ Com **Tarefa a tarefa**, a pergunta é pela próxima tarefa (`{próxima}`): a {N
 
 ### 6.2 Se Todas as Fases Foram Concluídas
 
-Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação" e a escolha "Depois do work".
+Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação", as "Provas do plano inteiro" e a escolha "Depois do work".
 
 ```
 🎉 TODAS AS FASES CONCLUÍDAS!
 
 📁 Sessão: $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md` (atualizado, com comentários por fase; quantas fases concluídas) e, quando existir, `teste-manual.md` (com o resultado do teste no navegador), cada um com a nota de estado, mais os links do card/issue
+📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md` (atualizado, com comentários por fase; quantas fases concluídas) e, quando existirem, `proofs.md` (escopo e resultado da última execução) e `teste-manual.md` (com o resultado do teste no navegador), cada um com a nota de estado, mais os links do card/issue
 🌿 Branch: {NOME_DA_BRANCH} (git branch --show-current; nome da skill eng-global-branch) — {N} commits realizados
 
 📊 Resumo:
@@ -499,7 +522,14 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
   - **Sim, gerar ou atualizar agora** (padrão): use o skill `/eng-global-docs-write` para analisar o diff desde a base remota (`origin/{Branch base}`, a mesma da conferência acima) e propor a atualização do guia de uso do repositório (o que existe **hoje**; nunca histórico, nem "antes"/"passou a", nem funcionalidade removida — ela some do guia, não vira uma nota de descontinuação). Mostre a edição proposta e só grave com a aprovação. Comite em **commit próprio** (`{TASK_MANAGER_KEY} docs({escopo}): atualizar documentação da entrega`, `Refs: {TASK_MANAGER_KEY}`), fora da sequência de commits da entrega.
   - **Não, seguir sem atualizar (como hoje)**: segue direto para a escolha "Depois do work". A lacuna, se houver, é apontada depois pelo Gate 9 do `/eng.pre-pr` ("Documentação do projeto").
 
-Depois da oferta de documentação (com Sim ou Não), ou sem ela quando a documentação já foi atualizada, siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
+**Provas do plano inteiro (só com o comando `jarvis proofs` e com `Prova:` no plano; não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** Depois das ofertas, porque elas podem mudar o código ou a documentação, e logo antes da escolha "Depois do work", rode `jarvis proofs {TASK_MANAGER_KEY}`, sem `--fase` nem `--tarefa`. O `proofs.md` passa a valer pela entrega inteira, no último commit.
+
+- **Saída 0:** mostre a contagem e o link do `proofs.md` e siga.
+- **Saída 1: pare** e mostre o que falhou. A correção segue o ciclo normal (Fases 3 a 5) em **commit próprio**, e o comando roda de novo. Só siga para a escolha "Depois do work" com saída 0.
+- **Saída 2:** trate como na 3.2 e rode de novo.
+- **Sem o comando:** não há esta execução; siga.
+
+Depois das provas do plano inteiro (ou das ofertas, sem o comando), siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
 
 ## Regras Importantes
 

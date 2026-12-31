@@ -23,6 +23,9 @@ const SKIP_BEFORE_RE = new RegExp(
   "i"
 );
 
+/** Progresso antes do resultado: `[gw0] [ 50%] SKIPPED nome` (pytest-xdist). */
+const PROGRESS_RE = /^(?:\s*\[[^\]]*\])+\s*(?=\w)/;
+
 /** Depois do nome: `# SKIP` (TAP), `[skipped]`, `(PENDING: …)`, `... ignored` (Rust). */
 const SKIP_AFTER_RE = new RegExp(`(?:[#([]|\\.{3})\\s*(?:${SKIP_WORDS})\\b`, "i");
 
@@ -45,7 +48,7 @@ export function showsTestRan(line, name) {
     if (at === -1) continue;
     const after = candidate.slice(candidate.lastIndexOf(wanted) + wanted.length);
     return !(
-      SKIP_BEFORE_RE.test(candidate.slice(0, at)) ||
+      SKIP_BEFORE_RE.test(candidate.slice(0, at).replace(PROGRESS_RE, "")) ||
       SKIP_AFTER_RE.test(after) ||
       SKIP_UPPER_RE.test(after)
     );

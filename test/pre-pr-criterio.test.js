@@ -590,9 +590,9 @@ test("teste no navegador: a oferta do eng.work vem antes da de documentação, s
     /frontend/,
     `${TRANSITIONS}: a oferta de teste sem a condição de frontend. ${TESTE_NAVEGADOR}`
   );
-  // Regra 5: o teste-manual.md entra no consolidado de links logo depois do plan.md.
+  // Regra 5: o teste-manual.md entra no consolidado de links depois do plan.md e do proofs.md.
   assert.ok(
-    transicoes.includes("`plan.md`, `teste-manual.md`"),
+    /`plan\.md`, `proofs\.md`[^`]*(`[^`]+`[^`]*){0,2}, `teste-manual\.md`/.test(transicoes),
     `${TRANSITIONS}: a regra 5 sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
   );
 
@@ -666,7 +666,7 @@ test("teste no navegador: a oferta do eng.work vem antes da de documentação, s
     "rules-on-demand/warm-up-resume-rules.md",
   ]) {
     assert.ok(
-      read(arquivo).includes("`plan.md`, `teste-manual.md`"),
+      /`plan\.md`, `proofs\.md`[^`]*, `teste-manual\.md`/.test(read(arquivo)),
       `${arquivo} sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
     );
   }
