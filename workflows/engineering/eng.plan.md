@@ -35,6 +35,7 @@ Antes de executar este workflow:
 
 1. O arquivo `architecture.md` **DEVE existir** em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`
 2. Se não existir, peça ao usuário para executar o workflow `start` primeiro
+3. Ele **DEVE ter a aprovação gravada** (linha `Aprovado em:`). Sem ela, pare e peça-a pela Regra 0.4 do Gate 0 (`eng.gate0-rules.md`)
 
 > 📁 **Padrão de pasta**: o nome da pasta usa o `{TASK_MANAGER_KEY}` (ID do card) em **lowercase** (ex: `TASK-123` → `task-123`); a branch não: o nome vem da skill `eng-global-branch`
 
@@ -194,8 +195,8 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e prova; todo `CA-NN` não riscado aparece em ao menos uma prova; todo `run {nome}` tem o `Run {nome}` no cabeçalho; nenhum teste espera uma tarefa seguinte; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação ou que confere a fase (não vale para `architecture.md` sem `CA-NN`); todo comando do cabeçalho tem origem, e a origem o contém; a tabela "Camadas e testes" está preenchida, salvo em hotfix; dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
 1. **Apresentar** o plano ao humano, com o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`: `context.md`, `architecture.md` e o `plan.md` novo)
 2. **Discutir** ajustes necessários
-3. **Atualizar** `architecture.md` se houver mudanças arquiteturais; critério que muda segue "Mudança de critério" de `eng.start-rules.md` (número novo, o antigo riscado)
-4. **Confirmar** antes de prosseguir, com a pergunta de transição (`eng.transitions-rules.md`): **"O que fazer com o plano?"** (depois da mensagem em markdown com o consolidado de links) → **Aprovar e implementar agora** (chame o `/eng.work {TASK_MANAGER_KEY}`, ou mostre o comando) / **Aprovar e seguir manualmente (como hoje)** (o comando termina e o usuário chama o `/eng.work` quando quiser) / **Ajustar o plano** (o usuário diz o que mudar; atualize o `plan.md`, some 1 em "Ajustes antes da aprovação" no cabeçalho, refaça o passe crítico no que mudou e mostre de novo). As duas aprovações valem como a aprovação explícita do plano
+3. **Atualizar** `architecture.md` se houver mudanças arquiteturais; critério que muda segue "Mudança de critério" de `eng.start-rules.md` (número novo, o antigo riscado). Ele já está aprovado: a mudança passa por "Mudança depois da aprovação" de `eng.transitions-rules.md`, com uma pergunta só
+4. **Confirmar** antes de prosseguir, com a pergunta de transição (`eng.transitions-rules.md`): **"O que fazer com o plano?"** (depois da mensagem em markdown com o consolidado de links) → **Aprovar e implementar agora** (chame o `/eng.work {TASK_MANAGER_KEY}`, ou mostre o comando) / **Aprovar e seguir manualmente (como hoje)** (o comando termina e o usuário chama o `/eng.work` quando quiser) / **Ajustar o plano** (o usuário diz o que mudar; atualize o `plan.md`, some 1 em "Ajustes antes da aprovação" no cabeçalho, refaça o passe crítico no que mudou e mostre de novo). As duas aprovações valem como a aprovação explícita do plano: grave a linha `Aprovado em:` no cabeçalho do `plan.md` (`eng.transitions-rules.md`, "Aprovação gravada") antes de chamar o `/eng.work` ou de terminar
 
 ---
 

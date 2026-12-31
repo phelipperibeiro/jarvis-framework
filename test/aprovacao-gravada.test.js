@@ -103,3 +103,80 @@ test("os templates usam a forma da linha definida nas transições", () => {
     assert.equal(linha.trimEnd(), AGUARDANDO, `${arquivo}. ${DE_PROPOSITO}`);
   }
 });
+
+const GATE = "rules-on-demand/engineering/eng.gate0-rules.md";
+const START = "workflows/engineering/eng.start.md";
+const PLAN = "workflows/engineering/eng.plan.md";
+const REGRA_START = "rules-on-demand/engineering/eng.start-rules.md";
+const gate04 = () => secao(GATE, "Regra 0.4");
+
+test("Gate 0.4: eng.plan exige o architecture.md aprovado", () => {
+  exige(`${GATE} (0.4)`, gate04(), [
+    /Antes da Fase 0, leia a linha `Aprovado em:`/,
+    /\| `eng\.plan` \| `architecture\.md` \|/,
+    /Aguardar a resposta antes de prosseguir/,
+  ]);
+  exige(PLAN, secao(PLAN, "Pré-requisitos"), [/\*\*DEVE ter a aprovação gravada\*\*.*Regra 0\.4/]);
+});
+
+test("Gate 0.4: eng.work exige o plan.md aprovado", () => {
+  exige(`${GATE} (0.4)`, gate04(), [
+    /\| `eng\.work` \| `plan\.md` \|/,
+    /mostre o aviso, o resumo do documento e o link dele/,
+    /\*\*Aprovar e continuar:\*\* grave a linha e siga/,
+    /\*\*Parar aqui para revisar:\*\* nada é gravado e o comando termina/,
+  ]);
+});
+
+test("Gate 0.4: sessão antiga avisa, pergunta uma vez e grava", () => {
+  exige(`${GATE} (0.4)`, gate04(), [
+    /\*\*Não passa:\*\* sem a linha, com "—" ou com texto entre chaves.*mesmo com `Status: ✅ Aprovado`.*sessão criada antes desta regra/,
+    /⚠️ \{documento\} sem aprovação gravada/,
+    /Com ela gravada, a pergunta não se repete, nem numa retomada/,
+  ]);
+});
+
+test("Gate 0.4: aceita a linha do Advisor e avisa", () => {
+  exige(`${GATE} (0.4)`, gate04(), [
+    /Também passa `sem aprovação explícita \(autonomia alta, Advisor\)`, com um aviso: `ℹ️ \{documento\} seguiu sem aprovação explícita/,
+  ]);
+});
+
+test("Gate 0.4: sem plan.md, vale o documento que autorizou", () => {
+  exige(`${GATE} (0.4)`, gate04(), [
+    /\| `eng\.work` sem `plan\.md` \|.*`debug-report\.md` com próximo passo `\/eng\.work`.*`architecture\.md` com a seção "Robô"/,
+    /O documento não existe:\*\* esta regra não se aplica; vale o pré-requisito/,
+  ]);
+});
+
+test("eng.start e eng.plan gravam a aprovação antes do próximo comando", () => {
+  exige(START, secao(START, "5.2 Iteração"), [
+    /grave primeiro a linha `Aprovado em:`.*"Aprovação gravada"\); só depois, com "seguir", chame o `\/eng\.plan/,
+  ]);
+  exige(PLAN, secao(PLAN, "Fase 4: Validação"), [
+    /grave a linha `Aprovado em:` no cabeçalho do `plan\.md`.*antes de chamar o `\/eng\.work` ou de terminar/,
+  ]);
+  exige(REGRA_START, secao(REGRA_START, "Fase de Aprovação"), [/Gravar a linha `Aprovado em:`.*e só então informar/]);
+});
+
+test("eng.start: Advisor com autonomia alta grava a forma própria", () => {
+  exige(START, secao(START, "5.2 Iteração"), [
+    /Quando seguir sem perguntar, grave `sem aprovação explícita \(autonomia alta, Advisor\)` antes de chamar o `eng\.plan`: nunca um nome ou uma resposta que ninguém deu/,
+  ]);
+});
+
+test("eng.plan e mudança de critério pedem a nova aprovação", () => {
+  exige(PLAN, secao(PLAN, "Fase 4: Validação"), [/"Mudança depois da aprovação" de `eng\.transitions-rules\.md`, com uma pergunta só/]);
+  exige(REGRA_START, secao(REGRA_START, "Critérios de aceite"), [
+    /só com o ok do usuário, que é também a nova aprovação dos documentos que mudam e troca a linha `Aprovado em:`/,
+  ]);
+});
+
+test("só o eng.plan e o eng.work aplicam a Regra 0.4", () => {
+  const cita = (cmd) => /Gate 0[\s\S]*?0\.4/.test(read(`rules-on-demand/engineering/eng.${cmd}-rules.md`).split("\n---\n")[1]);
+  assert.deepEqual(["plan", "work", "pre-pr", "pr"].filter(cita), ["plan", "work"], DE_PROPOSITO);
+  exige(`${GATE} (0.4)`, gate04(), [/O `eng\.pre-pr` e o `eng\.pr` não aplicam esta regra/]);
+  exige(TRANSICOES, secao(TRANSICOES, "Transições"), [
+    /\| `eng\.plan`, `eng\.work` \| Início, só com o documento da etapa anterior sem aprovação gravada.*\| Aprovar e continuar · Parar aqui para revisar \|/,
+  ]);
+});

@@ -8,7 +8,7 @@ O workflow `work` tem como **único objetivo** implementar código seguindo o pl
 
 ## ⛔ Gate 0: Pré-requisitos Obrigatórios
 
-Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules.md` e aplique as Regras 0.1 (chave da tarefa), 0.2 (branch protegida) e 0.3 (a branch contém a chave, no padrão da skill `eng-global-branch`). Se qualquer condição falhar, o workflow para imediatamente.
+Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules.md` e aplique as Regras 0.1 (chave da tarefa), 0.2 (branch protegida), 0.3 (a branch contém a chave, no padrão da skill `eng-global-branch`) e 0.4 (`plan.md` com a aprovação gravada). Se qualquer condição falhar, o workflow para imediatamente.
 
 ---
 

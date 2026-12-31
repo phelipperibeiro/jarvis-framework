@@ -37,6 +37,7 @@ Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr
 |---|---|---|---|
 | `eng.start` | Início, só **sem Advisor** | "Como tratar as questões em aberto que surgirem?" | Tratar no architecture.md (como hoje) · Uma a uma, assim que surgirem |
 | `eng.start` | Fim, **sem Advisor**, ou com Advisor quando a aprovação é obrigatória (autonomia `média`/`baixa`, ou questão nova do passe crítico) | "Aprovar o architecture.md?" | Aprovar e parar aqui (como hoje) · Aprovar e seguir para o `/eng.plan` · Ajustar o documento |
+| `eng.plan`, `eng.work` | Início, só com o documento da etapa anterior sem aprovação gravada (Regra 0.4 do Gate 0) | "O {documento} não tem aprovação gravada. Aprovar?" | Aprovar e continuar · Parar aqui para revisar |
 | `eng.plan` | Fim | "O que fazer com o plano?" | Aprovar e implementar agora · Aprovar e seguir manualmente (como hoje) · Ajustar o plano |
 | `eng.work` | Início | Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite) |
 | `eng.work` | Início | Commits | Um por fase (como hoje) · Um por tarefa · Um commit só ao final |
@@ -103,5 +104,6 @@ Quando algo que conta precisa mudar num documento já aprovado:
 ## Referências
 
 - `workflows/engineering/eng.{start,plan,work,pre-pr,pr}.md`
+- `rules-on-demand/engineering/eng.gate0-rules.md` (Regra 0.4: a etapa seguinte exige a aprovação gravada)
 - `rules/engineering/eng-rules.md` (`MAX_AI_EXECUTION_PERCENTAGE`)
 - `rules/product/prod-rules.md` (formato sem `AskUserQuestion`)
