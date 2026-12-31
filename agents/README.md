@@ -18,14 +18,14 @@ agents/
 │   ├── eng.rpa.agent.md          # Automação RPA (ARACHNE)
 │   ├── eng.frontend.agent.md     # Especialista frontend (neutro de stack): UI, estado, a11y
 │   ├── eng.ux-designer.agent.md  # Especialista UX/UI: heurísticas, jornada, microcopy
-│   └── qa/                       # QA específico de engenharia (3 agents)
+│   └── qa/                       # QA específico de engenharia (4 agents)
 └── product/                      # 🎯 Agentes do domínio de Produto
     ├── prod.pm-checker.md        # Product Manager checker
     └── prod.discovery-interviewer.md  # Entrevistador de discovery
 ```
 
 **📊 Total: 15 agents**
-- Engineering: 12 (9 main + 3 QA)
+- Engineering: 13 (9 main + 4 QA)
 - Product: 2
 
 ---
@@ -74,7 +74,7 @@ Agentes específicos para fluxos e validações do domínio de Produto.
 | Domínio | Agentes | Uso |
 |---------|---------|-----|
 | ⚙️ **Engineering** (main) | 9 | Agent principal, advisor, bug hunter, code review, docs, docs consolidator, RPA, frontend, UX |
-| 🧪 **QA** (sub-eng) | 3 | Test planning, testing, test architect |
+| 🧪 **QA** (sub-eng) | 4 | Test planning, testing, test architect, test verifier |
 | 🎯 **Product** | 2 | PM checker, discovery interviewer |
 
 **Total: 15 agents**
@@ -196,4 +196,4 @@ Você também pode invocar agentes manualmente usando `@`:
 
 ---
 
-**Agents ativos:** 14 (Engineering: 9 main + 3 QA, Product: 2)
+**Agents ativos:** 15 (Engineering: 9 main + 4 QA, Product: 2)

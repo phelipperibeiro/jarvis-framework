@@ -57,6 +57,8 @@ test("verificador: tenta dois exemplos novos e só executa o que é local", () =
     /`executado`.*`lido`/s,
     /Resultado errado vira achado/,
   ]);
+  for (const arquivo of [AGENTE, TEMPLATE])
+    exige(arquivo, read(arquivo), [/^\| Exemplo \| Esperado \| Obtido \| Como \|$/m]);
 });
 
 test("verificador: não tem ferramenta de escrita e o pedido não leva a conversa nem os comentários", () => {
@@ -71,6 +73,27 @@ test("verificador: não tem ferramenta de escrita e o pedido não leva a convers
     /BASE E COMMIT:/,
     /TIPO: /,
   ]);
+  // Campo a mais no pedido (um resumo, uma justificativa) levaria ao verificador a visão de quem escreveu.
+  const linhas = pedido().split("```")[1].trim().split("\n").filter(Boolean);
+  assert.deepEqual(
+    linhas.map(
+      (l) =>
+        l.match(
+          /^(Siga|TIPO|BASE E COMMIT|PROOFS|CRITÉRIOS|PROVAS|\{as linhas CA-NN|\{o número)/
+        )?.[1] ?? l
+    ),
+    [
+      "Siga",
+      "TIPO",
+      "BASE E COMMIT",
+      "PROOFS",
+      "CRITÉRIOS",
+      "{as linhas CA-NN",
+      "PROVAS",
+      "{o número",
+    ],
+    DE_PROPOSITO
+  );
   exige(AGENTE, read(AGENTE), [
     /Não abra o `plan\.md`, o `architecture\.md`, outro arquivo da sessão nem as mensagens de commit/,
     /Não altere nada no repositório/,
@@ -176,7 +199,10 @@ test("eng.work: sem Prova ou sem CA-NN avisa e segue", () => {
 
 test("eng.work: IDE sem subagente registra quem escreveu o código", () => {
   exige(WORK, passo(), [
-    /IDE sem subagente.*"Feita por: quem escreveu o código".*mostre o Pedido 1 pronto para colar numa sessão nova/,
+    /IDE sem subagente.*"Feita por: quem escreveu o código" e o alerta do template.*mostre o Pedido 1 pronto para colar numa sessão nova/,
+  ]);
+  exige(TEMPLATE, read(TEMPLATE), [
+    /^> ⚠️ \*\*Atenção:\*\* verificação feita por quem escreveu o código/m,
   ]);
 });
 
@@ -214,7 +240,9 @@ test("eng.work: a análise por fase não chama o test-planner e o verificador li
     /Compare você mesmo o diff da fase.*com a tabela "Camadas e testes" do `plan\.md`/,
     /sem subagente e sem relatório/,
   ]);
-  exige(AGENTE, read(AGENTE), [/### 3\. Comportamento novo sem teste/]);
+  exige(AGENTE, entre(AGENTE, "### 3. Comportamento novo sem teste", "### Conforme o tipo"), [
+    /liste o que a entrega criou ou mudou e nenhum teste exercita/,
+  ]);
 });
 
 test("verificação: perguntas e opções iguais no eng.work e nas transições", () => {
@@ -279,4 +307,15 @@ test("o agente e o template novos estão nos índices", () => {
     assert.ok(read(arquivo).includes("eng.qa.test-verifier.md"), `${arquivo}. ${DE_PROPOSITO}`);
   for (const arquivo of ["templates/AGENTS.md", "docs/estrutura/templates.md"])
     assert.ok(read(arquivo).includes("verification-template.md"), `${arquivo}. ${DE_PROPOSITO}`);
+});
+
+test("verificador: a reconferência responde só pelos achados, com a asserção que decide", () => {
+  exige(
+    `${AGENTE} (pedido 2)`,
+    entre(AGENTE, "## Pedido 2: reconferência", "## Skills Disponíveis"),
+    [
+      /`\{Nº\}: fechado` ou `\{Nº\}: aberto`, com a asserção \(`arquivo:linha`\) que decide/,
+      /Não procure achado novo/,
+    ]
+  );
 });
