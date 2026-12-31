@@ -76,6 +76,12 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 2. **`architecture.md`** - Entender decisões arquiteturais
 3. **`plan.md`** - Identificar fase atual e tarefas
 
+**`architecture.md` sem `CA-NN`** (anterior aos critérios numerados): mostre o aviso abaixo, uma vez, e siga sem a linha `Critérios:` nos commits (5.3).
+
+```
+ℹ️ architecture.md sem critérios numerados (CA-NN): sigo como antes, sem a linha "Critérios".
+```
+
 ### 1.2 Identificar Fase Atual
 
 Procure no `plan.md`:
@@ -348,6 +354,7 @@ git commit -m "{TASK_MANAGER_KEY} {tipo}({escopo}): {descrição da fase}
 - {mudança 1}
 - {mudança 2}
 
+Critérios: {CA-NN fechados neste commit, separados por vírgula; nenhum fechado = sem esta linha}
 Refs: {TASK_MANAGER_KEY}"
 ```
 
@@ -356,6 +363,11 @@ Refs: {TASK_MANAGER_KEY}"
 - Uma fase = um commit (agrupar todas as mudanças da fase), com "Um por fase"; uma tarefa = um commit (só os arquivos dela, descrição da tarefa na mensagem), com "Um por tarefa"; com "Um commit só ao final", um commit depois da última fase, com todos os testes passando
 - Tipo: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`
 - **NUNCA** usar `git add .` — adicionar arquivos individualmente
+- **Linha `Critérios:`** — lista os critérios de aceite **fechados** no commit. Um critério fecha quando termina a última tarefa numerada do `plan.md` que o cita; a `{fase}.T` só conta quando é a única que o cita. Exemplo: CA-01 citado nas tarefas 1.1 e 2.1 sai só no commit que leva a 2.1
+  - Commit que reúne várias tarefas lista os critérios fechados por todas elas
+  - Tarefa que fecha um critério e não gera commit: o critério vai no próximo commit; sem próximo commit, só no resultado (4.1)
+  - `architecture.md` sem `CA-NN`, ou nenhum critério fechado: sem a linha
+- **Critério que muda durante a implementação:** siga "Mudança de critério" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` (ok do usuário, número novo, o antigo riscado, tarefas do `plan.md` atualizadas). É desvio do plano (5.2)
 
 **Exemplos:**
 
@@ -375,6 +387,7 @@ git commit -m "TASK-123 feat(auth): implementar endpoint POST /auth/register
 - Criar AuthController com endpoint de registro
 - Adicionar testes unitários do AuthService
 
+Critérios: CA-01, CA-03
 Refs: TASK-123"
 
 # Tarefa, com "Um por tarefa" (tarefa 2.1 do plan.md)

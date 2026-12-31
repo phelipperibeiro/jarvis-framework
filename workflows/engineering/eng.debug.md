@@ -112,7 +112,7 @@ Valem em todo o passo, sem exceção (skill):
 
 - `debug-report.md` sempre, com o veredito (`confirmado`, `provável` ou `inconclusivo`).
 - Correção trivial (um arquivo, sem alternativa, sem risco) → próximo: `/eng.work {TASK_MANAGER_KEY}`, dizendo que o `/eng.plan` foi pulado e por quê.
-- Correção com alternativas ou risco → grave também o `architecture.md` curto (tipo `bugfix`, alternativas como Questões em Aberto, com os itens da seção "Fase: eng.start" de `$IDE/rules-on-demand/engineering/eng.security-rules.md`) e indique `/eng.plan {TASK_MANAGER_KEY}`.
+- Correção com alternativas ou risco → grave também o `architecture.md` curto (tipo `bugfix`, critérios de aceite numerados `CA-NN` pela seção "Critérios de aceite" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`, alternativas como Questões em Aberto, com os itens da seção "Fase: eng.start" de `$IDE/rules-on-demand/engineering/eng.security-rules.md`) e indique `/eng.plan {TASK_MANAGER_KEY}`.
 - Inconclusivo → indique os dados que faltam e como obtê-los.
 
 **Varrer:**

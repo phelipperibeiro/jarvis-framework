@@ -169,6 +169,7 @@ O `architecture.md` de um robô RPA deve conter:
 | Seção | Conteúdo |
 |-------|---------|
 | **Contexto** | O que o robô resolve, card Jira, squad |
+| **Critérios de aceite** | Numerados (`CA-NN`), pela seção "Critérios de aceite" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` |
 | **Sistema-alvo** | URLs envolvidas em cada etapa do fluxo |
 | **Autenticação** | Tipo e fluxo de autenticação |
 | **Ferramenta** | Escolha (Puppeteer/Playwright/axios/etc.) e justificativa |
@@ -287,6 +288,7 @@ O `architecture.md` de uma manutenção de robô deve conter:
 | **Robô** | `{robot-tag}`, link para `{robot-tag}-robot.md` |
 | **Tipo de mudança** | `bugfix` / `novo-campo` / `novo-fluxo` / `refactor` |
 | **Descrição da mudança** | O que muda e por quê |
+| **Critérios de aceite** | Numerados (`CA-NN`), pela seção "Critérios de aceite" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` |
 | **Impacto no sistema-alvo** | Sim/não — se sim, o que foi inspecionado e o que mudou |
 | **Arquivos afetados** | Lista de arquivos que serão alterados |
 | **Variáveis de ambiente** | Novas env vars necessárias (se houver) |

@@ -48,7 +48,7 @@ Só com evidência razoável:
 
 **Vá direto ao `/eng.work`** só se **tudo** for verdade: uma única correção clara, impacto cirúrgico (um arquivo, uma função), sem risco de efeito colateral, correção trivial (ex.: valor errado, condição invertida). Diga ao usuário que o `/eng.plan` está sendo pulado e por quê.
 
-**Passe pelo `/eng.plan`** se **qualquer** um for verdade: mais de uma abordagem com trade-offs; mais de um componente ou serviço; risco de regressão; causa com decisão de arquitetura; mudança de infraestrutura, banco ou configuração; categoria `BUG-CRÍTICO` ou `SEGURANÇA`. Neste caso, grave também `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/architecture.md` no template `templates/engineering/architecture-template.md`, na forma curta do tipo `bugfix` (contexto, causa raiz, estado atual e proposto, componentes, riscos, testes) e com as alternativas de correção como **Questões em Aberto**. É esse arquivo que o `/eng.plan` exige.
+**Passe pelo `/eng.plan`** se **qualquer** um for verdade: mais de uma abordagem com trade-offs; mais de um componente ou serviço; risco de regressão; causa com decisão de arquitetura; mudança de infraestrutura, banco ou configuração; categoria `BUG-CRÍTICO` ou `SEGURANÇA`. Neste caso, grave também `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/architecture.md` no template `templates/engineering/architecture-template.md`, na forma curta do tipo `bugfix` (contexto, critérios de aceite numerados `CA-NN` pela seção "Critérios de aceite" de `rules-on-demand/engineering/eng.start-rules.md`, causa raiz, estado atual e proposto, componentes, riscos, testes) e com as alternativas de correção como **Questões em Aberto**. É esse arquivo que o `/eng.plan` exige.
 
 ## 7. Relatório
 

@@ -119,3 +119,31 @@ test("eng.plan-rules: o campo está no detalhe da tarefa e no checklist", () => 
   exige(REGRA_PLAN, secao(REGRA_PLAN, "Fase 4: Detalhamento de Tarefas"), [/\*\*Critérios\*\*: ao menos um `CA-NN`/]);
   exige(REGRA_PLAN, secao(REGRA_PLAN, "Checklist de Conclusão"), [/Toda tarefa cita ao menos um `CA-NN`/]);
 });
+
+const WORK = "workflows/engineering/eng.work.md";
+const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
+
+test("eng.work: o commit lista os critérios fechados, logo antes do Refs", () => {
+  const texto = secao(WORK, "5.3 Commit da Fase ou da Tarefa");
+  exige(`${WORK} (5.3)`, texto, [
+    /\nCritérios: \{CA-NN fechados neste commit[^\n]*\}\nRefs: \{TASK_MANAGER_KEY\}"/,
+    /\nCritérios: CA-01, CA-03\nRefs: TASK-123"/,
+    /fecha quando termina a última tarefa numerada do `plan\.md` que o cita; a `\{fase\}\.T` só conta quando é a única/,
+    /não gera commit: o critério vai no próximo commit/,
+    /"Mudança de critério" de `\$IDE\/rules-on-demand\/engineering\/eng\.start-rules\.md`/,
+  ]);
+  exige(REGRA_WORK, read(REGRA_WORK), [/architecture\.md +→ LEITURA \(referência\); ESCRITA só para .*critério que mudou \(seção 1\.4\)/]);
+  exige("docs/engenharia/eng.work.md", read("docs/engenharia/eng.work.md"), [/`Critérios: CA-01, CA-03`/]);
+});
+
+test("eng.work: avisa do documento antigo com o mesmo texto do eng.plan", () => {
+  assert.ok(secao(WORK, "1.1 Carregar Arquivos").includes(AVISO), `${WORK} sem o aviso do ${PLAN}. ${DE_PROPOSITO}`);
+});
+
+test("os outros comandos que gravam architecture.md também pedem critérios numerados e apontam a regra", () => {
+  const APONTA = /[Cc]ritérios de aceite.*`CA-NN`.*eng\.start-rules\.md/;
+  exige("eng.debug", read("workflows/engineering/eng.debug.md"), [APONTA]);
+  exige("caso-investigar", read("skills/eng-global-investigation/references/caso-investigar.md"), [APONTA]);
+  const ROBO = "workflows/engineering/eng.rpa.robot.md";
+  for (const fase of ["Fase N1.5", "Fase U2.5"]) exige(`${ROBO} (${fase})`, secao(ROBO, fase), [APONTA]);
+});
