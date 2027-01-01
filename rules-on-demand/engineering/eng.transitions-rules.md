@@ -22,7 +22,7 @@ Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr
    - A lista é **reimpressa inteira** a cada etapa, sem esconder os arquivos anteriores.
    - Logo abaixo, "🔗 Links" com o card/issue e, quando existir, o PR/MR.
    - **Antes de cada pergunta de transição**, escreva primeiro essa mensagem em markdown, com o resumo, e só então abra o `AskUserQuestion`. Isso vale também para as perguntas que não dependem de um arquivo: a lista é o mapa de onde a tarefa está no ponto de decisão. Na pergunta que depende de um arquivo (`architecture.md`, `plan.md`, `gate-checklist.md`, `pull-request.md`, `daily.md`), o resumo é o desse arquivo. A pergunta fica curta, só com a decisão e o nome do arquivo em texto simples; ela espera a resposta enquanto a pessoa abre e lê com calma. Não dependa do link dentro do `AskUserQuestion`.
-6. **Limites que nenhuma escolha dispensa:** `MAX_AI_EXECUTION_PERCENTAGE`, testes e lint passando, e a parada em questão nova em aberto.
+6. **Limites que nenhuma escolha dispensa:** `MAX_AI_EXECUTION_PERCENTAGE`, testes e lint passando, e a parada em questão nova em aberto ou em defeito que já existia.
 
 ### Proibido
 
@@ -89,9 +89,9 @@ Fonte única da linha `Aprovado em:`; os outros arquivos apontam para cá. A con
 
 | Documento | Conta | Não conta |
 |---|---|---|
-| `architecture.md` | Escopo, critérios de aceite, componentes, decisões e questões em aberto | Histórico, correção de link ou de português |
+| `architecture.md` | Escopo, critérios de aceite, componentes, decisões e questões em aberto | Linha em "Ideias adiadas", histórico, correção de link ou de português |
 | Passos do `architecture.md` (tarefa `pequeno`) | O mesmo que nas tarefas do `plan.md` | O mesmo que no `plan.md` |
-| `plan.md` | Criar, tirar ou reordenar fase ou tarefa; mudar o que, onde ou como fazer, os critérios, o tipo da prova ou o que ela confere | Status, comentários de fase, escolhas do início (`Execução:`, `Commits:`, `Depois do work:`), nome real do teste na prova, variante detalhada do `Run`, `(a conferir)`, histórico, correção de link ou de português |
+| `plan.md` | Criar, tirar ou reordenar fase ou tarefa; mudar o que, onde ou como fazer, os critérios, o tipo da prova ou o que ela confere | Status, comentários de fase, linha em "Ideias adiadas", escolhas do início (`Execução:`, `Commits:`, `Depois do work:`), nome real do teste na prova, variante detalhada do `Run`, `(a conferir)`, histórico, correção de link ou de português |
 | `debug-report.md` | A correção proposta | O resto |
 
 Quando algo que conta precisa mudar num documento já aprovado:

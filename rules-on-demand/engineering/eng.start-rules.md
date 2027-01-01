@@ -70,10 +70,10 @@ O workflow **só é considerado completo** após:
    - Ler documentação relacionada
    - Analisar código existente (LEITURA APENAS)
 
-4. **Fazer perguntas de clarificação**
-   - Mínimo 3, máximo 5 perguntas
-   - Aguardar respostas antes de prosseguir
-   - Iterar até ter compreensão sólida
+4. **Perguntar só o que é decisão**
+   - Ler antes de perguntar, e separar fato de decisão ("Fato ou decisão")
+   - Aguardar a resposta do que foi perguntado
+   - Sem decisão para a pessoa, seguir sem perguntar
 
 ### Fase de Documentação
 
@@ -155,6 +155,7 @@ Fonte única do que o `architecture.md` traz em cada `tamanho` e de onde ficam a
 
 - **Seções do `pequeno`:** são as que o template não marca. Os nove assuntos ficam dispensados, e a 1.3 termina com a frase `Sem superfície de segurança nova.`; se ela não for verdade, o tamanho é `médio`.
 - **Passos:** o título é `### Passo {N}: {nome} [Não Iniciada ⏳]`, com os mesmos status do `plan.md`. Abaixo dele vêm até três frases, `**Critérios:**` e, por último, `**Prova:**`.
+- **Ideias adiadas:** ficam no `plan.md`; no `pequeno`, na seção "Ideias adiadas" do `architecture.md`, depois dos passos, que só existe quando há uma ideia.
 - **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
 - **O que não muda em nenhum tamanho:** uma prova por critério, a aprovação gravada e a pergunta antes de publicar.
 
@@ -295,21 +296,44 @@ Fonte única da chamada do `jarvis validate`, usada pelo `eng.start` (Fase 4.4) 
 
 ## Interação com Usuário
 
-### Perguntas de Clarificação
+### Fato ou decisão
 
-Sempre pergunte sobre:
+Fonte única do que o `eng.start` pergunta. Não há quantidade certa de perguntas: pode ser nenhuma.
 
-1. **Escopo** - O que definitivamente NÃO está incluído?
-2. **Prioridade** - Qual parte é mais crítica?
-3. **Dependências** - Algo bloqueia esta implementação?
-4. **Restrições** - Há limitações técnicas conhecidas?
-5. **Validação** - Como saberemos que está funcionando?
+| | O que é | O que fazer |
+| - | ------- | ----------- |
+| **Fato** | A resposta está no código, no `ENV.md`, no card ou no Central docs | Leia e escreva no documento, com o link. Não pergunte, nem para confirmar |
+| **Decisão** | A resposta depende da vontade da pessoa | Pergunte, com a sua sugestão e o motivo dela |
+
+**Só quatro assuntos são decisão:** escopo, prioridade, comportamento de produto e troca entre alternativas (ganhar uma coisa e perder outra).
+
+- **O código e o card se contradizem:** é decisão. Mostre os dois lados, com o link de cada um, e pergunte qual vale.
+- **Defeito que já existia, e que o card não cita:** é decisão de escopo. Pergunte se ele entra nesta tarefa ou fica fora.
+- **Procurou e não achou:** diga onde procurou e pergunte. Não presuma.
+- **Na dúvida entre fato e decisão**, é decisão.
+- **Não é pergunta sobre a tarefa**, e continua sendo feita: Advisor, modo das questões, branch base, nome da branch e aprovação.
+
+### Status das questões
+
+Fonte única do status de cada questão, na seção 8 do `architecture.md` e em "Decisões Pendentes" do `plan.md`.
+
+| Status | Quando | Opções na lista | Coluna da decisão |
+| ------ | ------ | --------------- | ----------------- |
+| `🔄 Aberta` | Ninguém respondeu ainda | ✅ "(assumida)", demais 🔄 | `— (aguardando)` |
+| `✅ Decidida` | A pessoa escolheu uma opção, ou o Advisor decidiu | ✅ "(escolhida)", demais ❌ | `✅ {n} — {nome curto}` |
+| `🤝 Delegada` | A pessoa respondeu "você decide" | ✅ "(escolhida)", demais ❌ | `✅ {n} — {nome curto}`, e o motivo em "Decisão adotada" |
+| `⏸️ Adiada` | A pessoa não quis decidir agora | ✅ "(assumida)", demais 🔄 | `⏸️ {n} — {nome curto}`, e a suposição em "Decisão adotada" |
+
+- **`🤝 Delegada` e `⏸️ Adiada` só nascem de uma resposta da pessoa**, nunca do silêncio nem da aprovação do documento.
+- **A decisão do Advisor é `✅ Decidida`**, nunca `🤝 Delegada`.
+- **A `⏸️ Adiada` não trava a tarefa:** o trabalho segue com a suposição, e o PR a mostra. A "Comparação" fica "—", e o critério que depende dela termina com `(suposição da Qn)`.
+- **Respondida depois da aprovação**, ela conta como mudança do documento ("Mudança depois da aprovação" de `eng.transitions-rules.md`).
 
 ### Comunicação
 
 - **Seja claro** sobre o que é fato vs. suposição
 - **Declare incertezas** explicitamente
-- **Não assuma** - sempre pergunte
+- **Não presuma** - leia o que dá para ler e pergunte o que é decisão
 - **Aguarde respostas** antes de prosseguir
 
 ---
@@ -383,6 +407,8 @@ Antes de considerar o `start` completo:
 - [ ] Critérios de aceite numerados (`CA-NN`), em um dos quatro formatos, com valor concreto e sem palavra vaga
 - [ ] Nove assuntos (seção 6.0) respondidos ou dispensados conforme o `rigor`, sem linha em branco
 - [ ] Cobertura do card (seção 2.5) conferida: todo requisito com um destino e `n = k + m + q`
+- [ ] Só decisão foi perguntada, e todo fato tem o link
+- [ ] Nenhuma questão `🔄 Aberta` no documento aprovado
 - [ ] Decisões têm justificativas
 - [ ] Riscos têm mitigações
 - [ ] Componentes impactados listados com caminhos reais

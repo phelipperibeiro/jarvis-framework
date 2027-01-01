@@ -282,11 +282,21 @@ FASE 1
 
 ### Decisões Pendentes
 
-> Sem decisões pendentes, escreva "Nenhuma" e o motivo em uma frase. Enquanto aberta, a coluna "Assumido ou decidido" lista a opção assumida (✅) e as alternativas (🔄); decidida, a escolhida (✅) e as demais (❌). Decisão que veio do `architecture.md` usa o mesmo ID da seção 8; decisão nova entra primeiro na seção 8 e volta aqui com o ID dela.
+> Sem decisões pendentes, escreva "Nenhuma" e o motivo em uma frase. Enquanto aberta, a coluna "Assumido ou decidido" lista a opção assumida (✅) e as alternativas (🔄); decidida ou delegada, a escolhida (✅) e as demais (❌); adiada, a suposição (⏸️) e as alternativas (🔄). Decisão que veio do `architecture.md` usa o mesmo ID da seção 8; decisão nova entra primeiro na seção 8 e volta aqui com o ID dela.
 
 | ID | Status | Questão | Quem responde | Assumido ou decidido |
 | -- | ------ | ------- | ------------- | -------------------- |
-| Q1 | {✅ Decidida \| 🔄 Aberta} | {decisão que precisa ser tomada} | {nome} | ✅ {assumida} · 🔄 {alternativa 1} · 🔄 {alternativa 2} |
+| Q1 | {✅ Decidida \| 🤝 Delegada \| ⏸️ Adiada \| 🔄 Aberta} | {decisão que precisa ser tomada} | {nome} | ✅ {assumida} · 🔄 {alternativa 1} · 🔄 {alternativa 2} |
+
+---
+
+## Ideias adiadas
+
+> O que apareceu na execução e não está no plano, e o que a pessoa deixou para depois no `eng.start`. Uma linha por ideia, no lugar de "Nenhuma.":
+> `| Ideia | Tipo | Surgiu em | Por que ficou fora |`
+> Tipo é `melhoria` ou `defeito`; "Surgiu em" é o número da tarefa ou a `Qn`. Regra: `rules-on-demand/engineering/eng.work-rules.md`, "Fora do plano". Apague esta nota ao preencher.
+
+Nenhuma.
 
 ---
 

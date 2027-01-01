@@ -20,7 +20,7 @@ O Central docs é, portanto, um **snapshot de cada funcionalidade implementada, 
 
 | Documento | Onde fica no Central docs | O que tem |
 |---|---|---|
-| Funcionalidade | `{SQUAD}/{produto}/{funcionalidade}/{funcionalidade}.md` | Estado atual completo: comportamento, decisões, onde está no código, operação do dia a dia, o que mudou em relação ao especificado, limitações, histórico de entregas |
+| Funcionalidade | `{SQUAD}/{produto}/{funcionalidade}/{funcionalidade}.md` | Estado atual completo: comportamento, decisões, onde está no código, operação do dia a dia, o que mudou em relação ao especificado, limitações e ideias adiadas (a que foi implementada sai da lista), histórico de entregas |
 | Entrega | `{SQUAD}/{produto}/{funcionalidade}/deliveries/delivery-{data}-{card}.md` | O que o PR fez, decisões, commits com autor, arquivos, follow-ups, testes |
 | Produto (se houver conteúdo transversal) | `{SQUAD}/{produto}/{produto}.md` | O que não é de uma funcionalidade só |
 | Documento de trabalho ligado | `{SQUAD}/{produto}/{funcionalidade}/decisions/` | Cópia do original (ou, se cobrir mais de uma funcionalidade, uma parte por funcionalidade) |

@@ -149,11 +149,7 @@ echo "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" > $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/.
 
 ### 2.1 Coleta de Informações
 
-Solicite ao usuário os dados de entrada:
-
-- Card do Jira (ID ou conteúdo)
-- Git Issues relacionadas
-- Contexto adicional
+Leia o card pela CLI do vendor (ação `view` de `eng.integrations-rules.md`): descrição, comentários e issues ligadas a ele. Peça à pessoa só o que a CLI não leu: o card colado, sem acesso ao board, ou a descrição da tarefa, sem card (freelance).
 
 ### 2.2 Buscar Documentação Central (condicional)
 
@@ -195,19 +191,23 @@ Examine os cards, seus pais e filhos, e desenvolva compreensão do que deve ser 
 - **Dependências**: Quais são?
 - **Limitações**: Quais existem?
 
-### 2.3 Perguntas de Clarificação
+### 2.4 Leitura Rápida
 
-Formule **3-5 perguntas críticas** para concluir a tarefa.
+Antes de qualquer pergunta sobre a tarefa, procure a resposta. Leia o `ENV.md`, o que a 2.2 trouxe do Central docs e, no código, os arquivos que o card cita ou que uma busca pelos termos dele encontra. É só o bastante para separar fato de decisão; a investigação completa continua na Fase 3.
 
-Apresente ao usuário:
+**Commit base:** antes de ler o código, já na branch de trabalho, anote o commit que você vai ler: `git rev-parse --short HEAD` (no modo workspace, `git -C {repo} rev-parse --short HEAD` em cada repositório que será investigado, como `{repo}@{sha}`). Ele vai para a linha `Commit base:` do cabeçalho do `architecture.md` e é a base das linhas citadas nos links (`doc-links-rules.md`, regra 2). Se `git status --porcelain` mostrar mudança não commitada, avise: as linhas lidas podem não estar nesse commit. O `Branch base:` continua só com o nome da branch.
 
-1. Sua compreensão da tarefa
-2. Suas propostas iniciais
-3. As perguntas de clarificação
+### 2.5 Decisões da Pessoa
 
-**Aguarde respostas antes de prosseguir.**
+Separe o que falta saber pela seção "Fato ou decisão" de `eng.start-rules.md`. Mostre, em poucas linhas:
 
-Se precisar de mais clarificações, continue o diálogo até ter compreensão sólida.
+1. O que você entendeu da tarefa
+2. Os fatos que achou, cada um com o link
+3. As decisões que só a pessoa pode tomar, se houver
+
+**Pergunte agora só a decisão que muda o rumo da investigação** (o que será lido depende da resposta), com `AskUserQuestion`, e aguarde. Ela entra na seção 8 já respondida, com o status de "Status das questões", e não é perguntada de novo. As outras seguem o modo escolhido na Fase 0.5 ou, com Advisor, a Fase 4.3.
+
+**Nenhuma decisão muda o rumo?** Siga para a Fase 3 sem perguntar. Não há número certo de perguntas: não invente uma.
 
 ---
 
@@ -215,9 +215,7 @@ Se precisar de mais clarificações, continue o diálogo até ter compreensão s
 
 ### 3.1 Análise do Codebase
 
-**Commit base:** antes de ler o código, já na branch de trabalho, anote o commit que você vai ler: `git rev-parse --short HEAD` (no modo workspace, `git -C {repo} rev-parse --short HEAD` em cada repositório que será investigado, como `{repo}@{sha}`). Ele vai para a linha `Commit base:` do cabeçalho do `architecture.md` e é a base das linhas citadas nos links (`doc-links-rules.md`, regra 2). Se `git status --porcelain` mostrar mudança não commitada, avise: as linhas lidas podem não estar nesse commit. O `Branch base:` continua só com o nome da branch.
-
-Use ferramentas de busca para entender o código existente:
+Complete a leitura rápida da 2.4, no mesmo commit base. Use ferramentas de busca para entender o código existente:
 
 - **Glob**: Encontrar arquivos relacionados
 - **Grep**: Buscar padrões e implementações similares
@@ -354,6 +352,8 @@ Levante na seção 8 **tudo** que for diferente do código ou ambíguo no card, 
 
 **Sem Advisor:** com "Tratar no architecture.md (como hoje)", apresente as questões ao usuário, como sempre; com "Uma a uma", elas já foram respondidas ao surgir (registre as respostas e escreva só as que surgirem na escrita do documento).
 
+**Status de cada questão:** "Status das questões" de `eng.start-rules.md`. "Você decide" vira `🤝 Delegada`, e "não quero decidir agora" vira `⏸️ Adiada`.
+
 ### 4.4 Passe Crítico
 
 Antes de apresentar o documento, faça um passe contra ele e registre-o na seção 2.5 ("Premissas e Passe Crítico") do `architecture.md`. Parecido com o `Reflection` (um passe contra a própria conclusão), como o "Crítico antes de concluir" da skill `eng-global-investigation` (ver #171).
@@ -392,6 +392,12 @@ Se o usuário tiver feedback:
 - Refaça o passe crítico (4.4) no que mudou
 - Apresente novamente
 - Continue até aprovação explícita
+
+**Questão ainda `🔄 Aberta`:** se a pessoa escolher uma das duas aprovações, pergunte cada uma antes de gravar a linha `Aprovado em:`, com `AskUserQuestion`: a opção assumida, a melhor alternativa, **Você decide** e **Não quero decidir agora** (as demais opções entram em "Outro"). Grave o status de cada resposta ("Status das questões" de `eng.start-rules.md`).
+
+- **Nenhuma resposta muda a opção assumida:** escreva ou complete os critérios que só dependiam dela, grave a aprovação e siga o que a pessoa escolheu, sem perguntar de novo.
+- **Alguma muda:** ajuste o documento, some 1 em "Ajustes antes da aprovação", refaça o passe crítico no que mudou e faça a pergunta de aprovação de novo.
+- **Questão sem resposta:** não grave a aprovação. Silêncio não vira `⏸️ Adiada`.
 
 **Sem Advisor**, a aprovação é a pergunta de transição (`eng.transitions-rules.md`): **"Aprovar o architecture.md?"** (depois da mensagem em markdown com o link clicável do arquivo) → **Aprovar e parar aqui (como hoje)** / **Aprovar e seguir para o `/eng.plan`** / **Ajustar o documento**. Com uma das duas aprovações, grave primeiro a linha `Aprovado em:` no cabeçalho (`eng.transitions-rules.md`, "Aprovação gravada"); só depois, com "seguir", chame o `/eng.plan {TASK_MANAGER_KEY}` (ou mostre o comando).
 **Com Advisor**, o gate segue a autonomia do `context.md` (CDD): `alta` → apresente o resumo e siga para o `eng.plan` sem aguardar, salvo se o passe crítico (Fase 4.4) abriu questão nova; `média` ou `baixa` → aguarde a aprovação explícita. Sem `context.md`, use a tabela 3.2 do `jarvis-context-detect`, por `MAX_AI_EXECUTION_PERCENTAGE`. **Sempre que a aprovação explícita for obrigatória com Advisor** (`média` ou `baixa`, ou questão nova do passe crítico), peça-a com a mesma pergunta de transição de quem não usa Advisor: a pergunta "Aprovar o architecture.md?", com as mesmas opções e a mesma gravação da linha. Quando seguir sem perguntar, grave `sem aprovação explícita (autonomia alta, Advisor)` antes de chamar o `eng.plan`: nunca um nome ou uma resposta que ninguém deu. Sem Advisor, nada muda.
@@ -449,7 +455,7 @@ Quando o usuário aprovar, informe:
 - ✅ Criar o diretório `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`
 - ✅ Criar o arquivo `architecture.md`
 - ✅ Investigar e analisar o codebase (leitura apenas)
-- ✅ Dialogar com o usuário para clarificações
+- ✅ Perguntar à pessoa só o que é decisão dela
 
 ---
 
@@ -461,8 +467,8 @@ Quando o usuário aprovar, informe:
 
 ### Se faltar informações críticas:
 
-→ Liste o que falta
-→ Pergunte ao usuário antes de prosseguir
+→ Procure no código, no `ENV.md` e no Central docs
+→ O que não achar, liste e pergunte ao usuário antes de prosseguir
 
 ### Se houver dúvidas sobre a arquitetura:
 

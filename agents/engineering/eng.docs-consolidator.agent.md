@@ -45,8 +45,8 @@ Por isso o texto tem de ser **completo, autossuficiente e sem ambiguidade**.
 
 ## Fontes (nesta ordem)
 
-1. `architecture.md` da sessão, **se existir**: `Branch base:`, contexto, decisões, Questões em Aberto respondidas.
-2. `plan.md` da sessão, se existir: fases e comentários (mudanças de direção).
+1. `architecture.md` da sessão, **se existir**: `Branch base:`, contexto, decisões, Questões em Aberto respondidas, delegadas e adiadas (com a suposição adotada); na tarefa pequena, também "Ideias adiadas".
+2. `plan.md` da sessão, se existir: fases, comentários (mudanças de direção) e "Ideias adiadas".
 3. Documentos de trabalho em `$PROD_DOCS` e `$ENG_DOCS` ligados à tarefa (PRD, FRD, épicos, histórias, ARD, RFC, SPEC, swagger, QA).
 4. `git log {base}..HEAD --format='%h|%an|%ad|%s' --date=short` e `git diff --stat {base}...HEAD`.
 5. O código alterado, só leitura, para confirmar o comportamento real.
@@ -58,7 +58,7 @@ Por isso o texto tem de ser **completo, autossuficiente e sem ambiguidade**.
 ## O que você produz
 
 Na pasta da sessão, em `consolidation/`:
-- **`feature-{slug}.md`**, no template `$IDE/templates/engineering/central-feature-template.md` (12 seções, inclusive "Operação do dia a dia"). Na atualização, parta do documento atual do Central docs: reescreva as seções afetadas para o estado atual (não acumule "antes/depois") e acrescente a linha no Histórico de entregas.
+- **`feature-{slug}.md`**, no template `$IDE/templates/engineering/central-feature-template.md` (12 seções, inclusive "Operação do dia a dia"). Na atualização, parta do documento atual do Central docs: reescreva as seções afetadas para o estado atual (não acumule "antes/depois") e acrescente a linha no Histórico de entregas. Na seção 9, acrescente as "Ideias adiadas" da sessão, cada uma com o tipo e o card de origem, na página da funcionalidade a que ela se refere (a que não é de nenhuma em especial fica na página principal desta entrega), e tire a que esta entrega implementou, confirmada no código.
 - **`delivery-{AAAA-MM-DD}-{task_key}.md`**, no template `$IDE/templates/engineering/central-delivery-template.md`. No modo `--inicial` não há entrega: só o `feature-*` com a linha "Consolidação inicial a partir de {documentos}" no histórico.
 - **Se houver conteúdo transversal** (decisão ou visão que não é de uma funcionalidade só): um rascunho de **`{produto}.md`**, no template `central-product-template.md`, com esse conteúdo e links para as funcionalidades.
 - **A página-índice da sessão**, `session-{card}.md`, no template `$IDE/templates/engineering/central-session-template.md` (publicada como `history/{card}/{card}.md`): resumo do que foi feito, funcionalidades tocadas, tabela de artefatos (arquivo, tipo, onde está, versão, fonte), anexos que não são Markdown e **artefatos ausentes com as fontes consultadas**. Não repete o conteúdo dos artefatos: liga a eles.
@@ -88,6 +88,7 @@ Todas as seções obrigatórias do template, preenchidas ou com "Nenhum(a)" e o 
 - [ ] Artefatos ausentes registrados (`absent` e seção 5); nenhuma lacuna preenchida com palpite
 - [ ] Links da página-índice, do `delivery-*` e da funcionalidade relativos ao Central docs e apontando de ida e de volta
 - [ ] As 12 seções da funcionalidade e as 7 da entrega preenchidas
+- [ ] Toda linha de "Ideias adiadas" da sessão está na seção 9 da página certa, e nenhuma ideia já implementada continua lá
 - [ ] Card e PR/MR com URL (ou o número de controle no freelance)
 - [ ] Commits com autor (nome, sem e-mail) e data
 - [ ] Nada de segredos, e-mails ou valores de variáveis

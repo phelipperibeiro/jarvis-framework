@@ -152,7 +152,7 @@ Mostre a lista final, uma linha por item: `{arquivo} — {origem do vínculo} �
 ## Passo 5: Escrever na sessão
 
 O agente gera em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/consolidation/` (no `--inicial`, em `$SESSIONS_DIR/eng/inicial-{AAAA-MM-DD}/consolidation/`):
-- **`feature-{slug}.md`**, por funcionalidade do Passo 3: as 12 seções do template, com o estado atual e a linha nova no Histórico de entregas, que linka o `delivery-*` e (na seção 4) os documentos de `decisions/`;
+- **`feature-{slug}.md`**, por funcionalidade do Passo 3: as 12 seções do template, com o estado atual, as "Ideias adiadas" da sessão na seção 9 (a que esta entrega implementou sai de lá) e a linha nova no Histórico de entregas, que linka o `delivery-*` e (na seção 4) os documentos de `decisions/`;
 - **`delivery-{AAAA-MM-DD}-{task_key}[-{slug}].md`**, por funcionalidade (o sufixo `-{slug}` só quando a entrega tocar mais de uma): as 7 seções (não existe no `--inicial`); a seção 7 (Referências) linka a página-índice da sessão e os documentos de `decisions/`;
 - **`product-{produto}.md`**, só se o Passo 3.5 identificou conteúdo transversal, no template `central-product-template.md`;
 - **`session-{card}.md`**, a **página-índice da sessão**, no template `$IDE/templates/engineering/central-session-template.md`: resumo do que foi feito, funcionalidades tocadas (links), tabela de artefatos (arquivo, tipo, onde está, versão, fonte), anexos que não são Markdown e **artefatos ausentes com as fontes consultadas**. Só fontes reais; o que faltou vira "não informado" e entra em `absent` no frontmatter. Os links dela são **relativos ao Central docs** (`../../{slug}/…`), nunca ao workspace;
