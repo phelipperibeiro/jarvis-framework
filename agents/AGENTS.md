@@ -53,7 +53,7 @@ agents/
 
 Todo arquivo de agente deve conter:
 
-1. **Cabecalho** - Nome e descricao curta
+1. **Cabecalho** - Nome, descricao curta e `model:` (`opus`, `sonnet` ou `haiku`), pelo criterio de `rules-on-demand/engineering/eng.models-rules.md`; sem `model:`, o texto diz por que nao tem, com a frase da regra
 2. **Persona** - Quem e o agente (expertise, postura)
 3. **Objetivo** - O que o agente faz
 4. **Quando Usar** - Cenarios de ativacao
