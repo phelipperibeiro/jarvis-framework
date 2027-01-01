@@ -84,6 +84,7 @@ CONTEXT_PROFILE:
   tipo: [hotfix|bugfix|feature|refactor]
   urgencia: [normal|alta|baixa]
   rigor: [mínimo|padrão|alto]
+  tamanho: [a definir|pequeno|médio|grande]
   comunicacao: [didático|equilibrado|direto]
   autonomia: [baixa|média|alta]
 ```
@@ -98,6 +99,12 @@ CONTEXT_PROFILE:
 | `bugfix` | 2-3 fases, incluir fase de teste que reproduz o bug |
 | `feature` | Fases completas (~1h cada), todas as validações |
 | `refactor` | Fase 0 obrigatória de testes antes de qualquer mudança |
+
+**Por `tamanho`** (`context.md`; a regra é a de `$IDE/skills/jarvis-context-detect/SKILL.md`, "Tamanho da Tarefa"). Ele define o número de fases e prevalece sobre a tabela acima:
+
+- **`grande`, ausente ou `a definir`:** as fases de que a tarefa precisar.
+- **`médio`:** uma fase só, com a tarefa `1.T`. Em `refactor`, as primeiras tarefas dela são os testes que vêm antes da mudança. Se não couber em cerca de 1 hora, avise e pergunte com `AskUserQuestion` se o tamanho passa a `grande`; com o Sim, grave `grande (confirmado)` e o motivo no `context.md`.
+- **`pequeno`:** chamar este comando transforma a tarefa em média. Avise em uma linha, crie o `plan.md` com uma fase a partir dos passos do `architecture.md` (cada passo vira uma tarefa, com os critérios, a prova e o status que tinha; o que a tarefa ganhou depois entra como tarefa nova, `[Não Iniciada ⏳]` mesmo com o código já escrito; a fase com algum passo pronto começa `[Em Progresso ⏰]`. Aqui o checklist de status iniciais ⏳ não vale) e grave `tamanho: médio (confirmado)` no `context.md`, com o motivo. O `architecture.md` aprovado não muda: com o `plan.md`, os passos dele deixam de valer.
 
 #### 0.3 Granularidade por senioridade da área
 

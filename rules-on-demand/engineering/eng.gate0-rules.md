@@ -61,6 +61,7 @@ O `eng.pre-pr` e o `eng.pr` não aplicam esta regra. Antes da Fase 0, leia a lin
 |---|---|
 | `eng.plan` | `architecture.md` |
 | `eng.work` | `plan.md` |
+| `eng.work` numa tarefa `pequeno` (`tamanho` do `context.md`) sem `plan.md` | `architecture.md`, que traz os passos |
 | `eng.work` sem `plan.md`, ou com ele já concluído | O documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) ou o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`) |
 
 - **Passa:** a linha com data, nome e resposta. Também passa `sem aprovação explícita (autonomia alta, Advisor)`, com um aviso: `ℹ️ {documento} seguiu sem aprovação explícita (autonomia alta, Advisor).`

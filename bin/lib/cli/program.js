@@ -317,7 +317,7 @@ export function buildProgram() {
 
   const proofsCmd = cmd(program, "proofs")
     .description(
-      "Roda as provas do plan.md de uma tarefa e grava o proofs.md (0 ok, 1 falhou, 2 nada rodou)"
+      "Roda as provas do plan.md de uma tarefa (na pequena, dos passos do architecture.md) e grava o proofs.md (0 ok, 1 falhou, 2 nada rodou)"
     )
     .argument("[key]", "Chave da tarefa (pasta da sessão)")
     .option("--fase <n>", "Só as provas das tarefas da fase")
@@ -332,7 +332,7 @@ export function buildProgram() {
 
   const validateCmd = cmd(program, "validate")
     .description(
-      "Confere a forma do architecture.md ou do plan.md de uma tarefa, só lendo (0 ok, 1 tem problema, 2 nada conferido)"
+      "Confere a forma do architecture.md ou do plan.md de uma tarefa (na pequena, dos passos), só lendo (0 ok, 1 tem problema, 2 nada conferido)"
     )
     .argument("[documento]", "architecture ou plan")
     .argument("[key]", "Chave da tarefa (pasta da sessão)")

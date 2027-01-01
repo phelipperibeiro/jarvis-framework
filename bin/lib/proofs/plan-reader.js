@@ -279,6 +279,9 @@ function readRequired(line) {
   return [...numbers];
 }
 
+/** Linhas do cabeçalho sem a marca de citação. */
+const unquote = (lines) => lines.map((l) => ({ ...l, text: l.text.replace(/^>\s?/, "").trim() }));
+
 /**
  * Lê o plano inteiro. `errors` vazio = dá para executar.
  * @param {string} text - Conteúdo do `plan.md`
@@ -295,12 +298,74 @@ export function parsePlan(text) {
   if (openFence) errors.push({ line: openFence, message: "bloco de código aberto e não fechado" });
 
   const body = lines.findIndex((l) => /^## /.test(l.text));
-  const header = lines
-    .slice(0, body === -1 ? undefined : body)
-    .map((l) => ({ ...l, text: l.text.replace(/^>\s?/, "").trim() }));
+  const header = unquote(lines.slice(0, body === -1 ? undefined : body));
 
   const approval = readApproval(header);
   const repos = readRepos(header, errors);
+  const found = readTasks(body === -1 ? [] : lines.slice(body), repos, errors, {
+    taskId: (line) => line.match(/^### (\d+\.(?:\d+|T))\b/)?.[1],
+    outside: "Prova: fora de uma tarefa (o título da tarefa é `### 1.2 Nome`)",
+    none: "nenhuma tarefa do plano tem o campo Prova:",
+  });
+  return { approval, repos, ...found, errors };
+}
+
+/** Título da seção "Passos" do `architecture.md`, com ou sem número. */
+export const isStepsHeading = (line) => /^## (?:\d+\.\s*)?Passos\b/i.test(line);
+
+/**
+ * Lê os passos da tarefa pequena (#311), na seção "Passos" do `architecture.md`, e devolve o mesmo
+ * formato de `parsePlan`: o passo 2 é a tarefa `1.2`. Só essa seção é lida, porque o resto do
+ * documento tem títulos numerados e exemplos que pareceriam tarefas.
+ * @param {string} text - Conteúdo do `architecture.md`
+ * @returns {ReturnType<typeof parsePlan> & { section: number|null }} `section`: linha da seção
+ */
+export function parseSteps(text) {
+  const errors = [];
+  const { lines, openFence } = readLines(text);
+  if (openFence) errors.push({ line: openFence, message: "bloco de código aberto e não fechado" });
+
+  const body = lines.findIndex((l) => /^## /.test(l.text));
+  const approval = readApproval(unquote(lines.slice(0, body === -1 ? undefined : body)));
+  const start = lines.findIndex((l) => isStepsHeading(l.text));
+  if (start === -1) {
+    errors.push({ line: null, message: 'falta a seção "## Passos"' });
+    const empty = { phases: [], phaseTitles: [], dependencies: [], tasks: [], proofs: [] };
+    return { approval, repos: [], ...empty, errors, section: null };
+  }
+  const length = lines.slice(start + 1).findIndex((l) => /^##? /.test(l.text));
+  const own = lines.slice(start + 1, length === -1 ? undefined : start + 1 + length);
+  const first = own.findIndex((l) => /^#{3,6} /.test(l.text));
+  const repos = readRepos(unquote(own.slice(0, first === -1 ? undefined : first)), errors);
+  const found = readTasks(first === -1 ? [] : own.slice(first), repos, errors, {
+    taskId: (line) => line.match(/^### Passo (\d+)\b/i)?.[1].replace(/^/, "1."),
+    outside: "Prova: fora de um passo (o título do passo é `### Passo 1: Nome`)",
+    none: "nenhum passo tem o campo Prova:",
+  });
+  const seen = new Set();
+  for (const { id, line } of found.tasks) {
+    if (seen.has(id)) errors.push({ line, message: `dois passos com o número ${id.slice(2)}` });
+    seen.add(id);
+  }
+  return {
+    approval,
+    repos,
+    ...found,
+    phases: found.tasks.length ? ["1"] : [],
+    errors,
+    section: lines[start].number,
+  };
+}
+
+/**
+ * Fases, tarefas e provas do corpo de um documento. Os erros entram em `errors`.
+ * @param {Array<{ text: string, number: number }>} lines
+ * @param {RepoCommands[]} repos
+ * @param {Array<{ line: number|null, message: string }>} errors
+ * @param {{ taskId: (line: string) => string|undefined, outside: string, none: string }} format -
+ *   Como o título de uma tarefa é escrito, e as mensagens de prova fora dela e de nenhuma prova
+ */
+function readTasks(lines, repos, errors, { taskId, outside, none }) {
   const phases = [];
   const phaseTitles = [];
   const dependencies = [];
@@ -311,7 +376,7 @@ export function parsePlan(text) {
   let proofEnded = false;
   let inCriteria = false;
 
-  for (const { text: line, number } of body === -1 ? [] : lines.slice(body)) {
+  for (const { text: line, number } of lines) {
     if (/^#{1,6} /.test(line)) {
       inProof = false;
       proofEnded = false;
@@ -321,7 +386,7 @@ export function parsePlan(text) {
         phases.push(phase);
         phaseTitles.push({ id: phase, line: number });
       }
-      const id = line.match(/^### (\d+\.(?:\d+|T))\b/)?.[1];
+      const id = taskId(line);
       task = id
         ? { id, phase: id.split(".")[0], line: number, hasProof: false, criteria: null }
         : null;
@@ -348,9 +413,7 @@ export function parsePlan(text) {
       continue;
     }
     if (/^\*{0,2}Provas?\*{0,2}:/i.test(line)) {
-      const message = task
-        ? "campo de prova fora do formato (use `**Prova:**`)"
-        : "Prova: fora de uma tarefa (o título da tarefa é `### 1.2 Nome`)";
+      const message = task ? "campo de prova fora do formato (use `**Prova:**`)" : outside;
       errors.push({ line: number, message });
       inProof = false;
       continue;
@@ -392,9 +455,9 @@ export function parsePlan(text) {
     else proofs.push({ task: owner.id, criteria, ...proof, line });
   }
   if (items.length === 0 && errors.length === 0) {
-    errors.push({ line: null, message: "nenhuma tarefa do plano tem o campo Prova:" });
+    errors.push({ line: null, message: none });
   }
-  return { approval, repos, phases, phaseTitles, dependencies, tasks, proofs, errors };
+  return { phases, phaseTitles, dependencies, tasks, proofs };
 }
 
 /**

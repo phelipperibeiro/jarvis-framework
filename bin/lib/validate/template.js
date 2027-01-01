@@ -87,12 +87,32 @@ export function heading(line) {
   return m ? { level: m[1].length, title: m[2] } : null;
 }
 
-/** Títulos `##` e `###` obrigatórios: sem chaves (nome livre) e sem "(se aplicável)". */
-export function requiredHeadings(templateText) {
-  return readLines(templateText)
-    .lines.map(({ text }) => heading(text))
-    .filter((h) => h && (h.level === 2 || h.level === 3))
-    .filter(({ title }) => !PLACEHOLDER_RE.test(title) && !/\(se aplicável\)/i.test(title));
+/** `<!-- tamanho: grande -->` abaixo de um título: a partir de que tamanho a seção é exigida (#311). */
+const SIZE_MARK_RE = /^<!--\s*tamanho:\s*(\p{L}+)\s*-->$/iu;
+const SIZES = ["pequeno", "medio", "grande"];
+
+/** O template diz a partir de que tamanho cada seção é exigida? Um fork antigo pode não dizer. */
+export const hasSizeMarks = (templateText) =>
+  readLines(templateText).lines.some(({ text }) => SIZE_MARK_RE.test(text.trim()));
+
+/**
+ * Títulos `##` e `###` obrigatórios: sem chaves (nome livre), sem "(se aplicável)" e, pela marca de
+ * tamanho, exigidos no tamanho pedido. A marca vale só para o título dela, não para os de dentro.
+ * @param {string} templateText
+ * @param {import("../core/task-document.js").TaskSize} [size]
+ * @returns {Array<{ level: number, title: string, from: string }>} `from`: tamanho da marca
+ */
+export function requiredHeadings(templateText, size = "grande") {
+  const lines = readLines(templateText).lines.filter(({ text }) => text.trim());
+  return lines
+    .map(({ text }, i) => {
+      const mark = lines[i + 1]?.text.trim().match(SIZE_MARK_RE)?.[1];
+      const from = normalize(mark ?? "pequeno");
+      return { ...heading(text), from: SIZES.includes(from) ? from : "pequeno" };
+    })
+    .filter((h) => h.level === 2 || h.level === 3)
+    .filter(({ title }) => !PLACEHOLDER_RE.test(title) && !/\(se aplicável\)/i.test(title))
+    .filter(({ from }) => SIZES.indexOf(from) <= SIZES.indexOf(normalize(size)));
 }
 
 /**

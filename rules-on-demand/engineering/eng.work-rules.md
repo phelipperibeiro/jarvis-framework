@@ -49,6 +49,8 @@ $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 
 E no **código do projeto** conforme definido no `plan.md`.
 
+**Tarefa `pequeno` sem `plan.md`:** o plano são os passos do `architecture.md`, e a escrita nele inclui o status e o nome real do teste de cada passo ("Tarefa `pequeno`" do workflow). Onde estas regras dizem `plan.md`, vale a seção "Passos". O limite de execução da `eng-rules.md` conta os passos, com mínimo de um.
+
 ### 3. Ciclo de Trabalho
 
 O workflow segue um ciclo rígido:

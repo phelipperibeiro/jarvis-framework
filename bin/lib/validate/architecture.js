@@ -5,9 +5,10 @@
  * @module validate/architecture
  */
 
-import { codeSpans, readLines } from "../proofs/plan-reader.js";
+import { codeSpans, isStepsHeading, readLines } from "../proofs/plan-reader.js";
 import {
   checkPlaceholders,
+  hasSizeMarks,
   heading,
   lastLine,
   normalize,
@@ -430,14 +431,39 @@ function checkCoverage(lines, { template, old, isTemplateLine }, add) {
   }
 }
 
-function checkHeadings(lines, { template, rigor, old }, add) {
+function checkHeadings(lines, { template, rigor, old, size }, add) {
   const key = ({ level, title }) => `${level} ${normalize(title)}`;
   const present = new Map();
   for (const { text, number } of lines) {
     const h = heading(text);
     if (h && !present.has(key(h))) present.set(key(h), number);
   }
-  const required = requiredHeadings(template);
+  const required = requiredHeadings(template, size);
+  if (size !== "grande" && !hasSizeMarks(template)) {
+    // Template de antes dos tamanhos: não dá para saber o que é opcional. Critério nunca é.
+    const absent = required.filter((h) => !present.has(key(h)));
+    const optional = absent.filter((h) => !isCriteriaSection(h));
+    if (optional.length) {
+      add(
+        "secao-ausente",
+        lastLine(lines),
+        `o template em uso não diz o que o tamanho ${size} exige, e faltam ${optional.length} seções dele: ${optional.map((h) => h.title).join("; ")}`,
+        "confira se alguma faz falta e acrescente as marcas de tamanho ao template",
+        { level: "warning" }
+      );
+    }
+    for (const h of absent.filter(isCriteriaSection)) {
+      add(
+        "secao-ausente",
+        lastLine(lines),
+        `falta a seção "### ${h.title}"`,
+        "acrescente-a no documento"
+      );
+    }
+    return;
+  }
+  // Documento que nasceu curto e virou médio: a pessoa já o aprovou sem essas seções.
+  const grown = size === "médio" && lines.some(({ text }) => isStepsHeading(text));
   for (const [i, h] of required.entries()) {
     if (present.has(key(h))) continue;
     // Seção que falta não tem linha: vale a da próxima seção que existe.
@@ -449,7 +475,7 @@ function checkHeadings(lines, { template, rigor, old }, add) {
       next ? present.get(key(next)) : lastLine(lines),
       `falta a seção "${"#".repeat(h.level)} ${h.title}"`,
       next ? "acrescente-a antes desta linha" : "acrescente-a no fim do documento",
-      light || (old && isNew) ? { level: "warning" } : {}
+      light || (old && isNew) || (grown && h.from === "medio") ? { level: "warning" } : {}
     );
   }
 }
@@ -462,17 +488,19 @@ export function readRigor(contextText = "") {
 
 /**
  * @param {string} raw - Conteúdo do `architecture.md`
- * @param {{ template: string, rigor?: "mínimo"|"padrão"|"alto" }} options
+ * @param {{ template: string, rigor?: "mínimo"|"padrão"|"alto",
+ *   size?: import("../core/task-document.js").TaskSize }} options
  * @returns {import("./template.js").Problem[]}
  */
-export function validateArchitecture(raw, { template, rigor = "padrão" }) {
+export function validateArchitecture(raw, { template, rigor = "padrão", size = "grande" }) {
   const { problems, add } = problemList(ARCHITECTURE_RULES);
   const text = raw.normalize("NFC");
   const { lines, openFence } = readLines(text);
   const criteria = readCriteriaSection(text);
   const isTemplateLine = templateLineTest(template);
-  const old = !criteria.anyId;
-  const context = { template, rigor, criteria, old, isTemplateLine };
+  // O tamanho pequeno é mais novo que os critérios numerados: não há documento antigo para tolerar.
+  const old = !criteria.anyId && size !== "pequeno";
+  const context = { template, rigor, criteria, old, isTemplateLine, size };
 
   if (openFence) {
     add("bloco-aberto", openFence, "bloco de código aberto e não fechado", "feche o bloco");
@@ -484,7 +512,7 @@ export function validateArchitecture(raw, { template, rigor = "padrão" }) {
     old,
     add
   );
-  checkTopics(lines, context, add);
+  if (size !== "pequeno") checkTopics(lines, context, add);
   checkCoverage(lines, context, add);
   return problems;
 }

@@ -302,6 +302,14 @@ Documente:
 
 Documente a estratégia de testes no `architecture.md` na seção apropriada.
 
+### 3.5 Tamanho da Tarefa
+
+Só com `context.md`; sem ele, a tarefa segue como `grande`, e esta fase não se aplica.
+
+Com a lista de arquivos da investigação, sugira o `tamanho` pela seção "Tamanho da Tarefa" de `$IDE/skills/jarvis-context-detect/SKILL.md` e grave-o no `context.md`, com o `motivo_tamanho` em uma linha. Valor já `(confirmado)` é mantido.
+
+**`pequeno` pedido em tarefa de tema sensível** (autenticação ou permissão, dinheiro, dado pessoal, migração de banco): não o use. Explique em uma frase qual tema apareceu e pergunte com `AskUserQuestion` **"Esta tarefa toca {tema}. Qual tamanho usar?"** → **Médio** / **Grande** / **O tema foi detectado por engano** (segue como `pequeno`, e o engano entra no motivo).
+
 ---
 
 ## Fase 4: Criação do Architecture.md
@@ -314,11 +322,11 @@ Crie o arquivo `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/architecture.md` usando o t
 .$IDE/templates/engineering/architecture-template.md
 ```
 
-Copie a estrutura do template e preencha com as informações coletadas.
+Copie a estrutura do template e preencha com as informações coletadas. Com `tamanho` `pequeno` ou `médio`, copie só as partes desse tamanho: "Documento por tamanho" de `eng.start-rules.md`.
 
 ### 4.2 Preenchimento
 
-Preencha **TODAS** as seções com as informações coletadas nas fases anteriores.
+Preencha **TODAS** as seções do tamanho da tarefa com as informações coletadas nas fases anteriores.
 
 **Seja específico:**
 
@@ -329,6 +337,8 @@ Preencha **TODAS** as seções com as informações coletadas nas fases anterior
 **Critérios de aceite (seção 1.4):** escreva-os pela seção "Critérios de aceite" de `eng.start-rules.md`: número `CA-NN`, um dos quatro formatos e valor concreto. Quando o critério vem de um requisito do FRD, termine a linha com o link do `RQT-n`.
 
 **Nove assuntos (seção 6.0):** responda a tabela pela seção "Nove assuntos" de `eng.start-rules.md`, que diz quais linhas entram conforme o `rigor` do `context.md` e quando a tabela é dispensada (a exceção ao "TODAS" acima). A resposta que pede comportamento novo vira um `CA-NN` na 1.4; a que depende de decisão de produto vira questão na seção 8.
+
+**Passos (só no `pequeno`):** escreva de 1 a 5 passos na seção "Passos", cada um com `**Critérios:**` e `**Prova:**`, no formato de "Prova da tarefa" de `eng.plan-rules.md` (leia só essa seção). Os comandos do início da seção vêm do bloco "Comandos do projeto" do `context.md`, conferidos no arquivo de origem; o que faltar é perguntado, nunca inventado. Não coube em 5 passos: o tamanho é `médio`.
 
 **🔗 Links clicáveis:** antes de escrever, leia `$IDE/rules-on-demand/doc-links-rules.md` e siga-a. Toda citação com lugar exato (requisito, documento, código, card, PR) vira um link relativo ao `architecture.md`, que abre o ponto exato no VS Code. Vale para cada citação, e não só para a seção 9.
 
@@ -347,6 +357,8 @@ Levante na seção 8 **tudo** que for diferente do código ou ambíguo no card, 
 ### 4.4 Passe Crítico
 
 Antes de apresentar o documento, faça um passe contra ele e registre-o na seção 2.5 ("Premissas e Passe Crítico") do `architecture.md`. Parecido com o `Reflection` (um passe contra a própria conclusão), como o "Crítico antes de concluir" da skill `eng-global-investigation` (ver #171).
+
+**No `pequeno`**, a 2.5 traz só a linha da cobertura: as premissas são conferidas do mesmo jeito (itens 1 a 4), sem a tabela, e a presumida que mudaria um passo vira leitura ou questão. O item 6 não se aplica.
 
 1. Liste as premissas em que o documento se apoia e que mudariam o plano se estivessem erradas (até cerca de 10).
 2. Para cada uma, separe o que foi **lido** (com o link `arquivo:linha` do que foi lido nas Fases 2 e 3) do que foi **presumido**, e escreva o que a derrubaria e como conferir.
@@ -368,6 +380,7 @@ Apresente:
 1. Resumo do que foi documentado
 2. Principais decisões arquiteturais
 3. Riscos identificados
+   - **Tamanho:** `{tamanho}`, o motivo e o que vem depois (`/eng.plan` ou, no `pequeno`, `/eng.work`). Aprovar o documento confirma o tamanho
 4. Consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`): `context.md` (novo; tipo e autonomia) e `architecture.md` (novo; quantas questões em aberto) e o aquecimento consumido, se houver, cada um com a nota de estado, mais os links do card/issue
 
 ### 5.2 Iteração
@@ -382,6 +395,13 @@ Se o usuário tiver feedback:
 
 **Sem Advisor**, a aprovação é a pergunta de transição (`eng.transitions-rules.md`): **"Aprovar o architecture.md?"** (depois da mensagem em markdown com o link clicável do arquivo) → **Aprovar e parar aqui (como hoje)** / **Aprovar e seguir para o `/eng.plan`** / **Ajustar o documento**. Com uma das duas aprovações, grave primeiro a linha `Aprovado em:` no cabeçalho (`eng.transitions-rules.md`, "Aprovação gravada"); só depois, com "seguir", chame o `/eng.plan {TASK_MANAGER_KEY}` (ou mostre o comando).
 **Com Advisor**, o gate segue a autonomia do `context.md` (CDD): `alta` → apresente o resumo e siga para o `eng.plan` sem aguardar, salvo se o passe crítico (Fase 4.4) abriu questão nova; `média` ou `baixa` → aguarde a aprovação explícita. Sem `context.md`, use a tabela 3.2 do `jarvis-context-detect`, por `MAX_AI_EXECUTION_PERCENTAGE`. **Sempre que a aprovação explícita for obrigatória com Advisor** (`média` ou `baixa`, ou questão nova do passe crítico), peça-a com a mesma pergunta de transição de quem não usa Advisor: a pergunta "Aprovar o architecture.md?", com as mesmas opções e a mesma gravação da linha. Quando seguir sem perguntar, grave `sem aprovação explícita (autonomia alta, Advisor)` antes de chamar o `eng.plan`: nunca um nome ou uma resposta que ninguém deu. Sem Advisor, nada muda.
+
+**Por tamanho**, na mesma pergunta (só com `tamanho` no `context.md`):
+
+- **Uma opção a mais, "Mudar o tamanho":** pergunte qual dos outros dois, grave-o com `(confirmado)` e o motivo "escolha da pessoa", refaça o documento nas partes desse tamanho, some 1 em "Ajustes antes da aprovação", refaça o passe crítico e pergunte de novo. Em tema sensível, `pequeno` segue a Fase 3.5.
+- **No `pequeno`, "seguir" chama o `/eng.work {TASK_MANAGER_KEY}`**, e a opção diz isso: não há `plan.md`.
+- **No `pequeno`, a pergunta é sempre feita**, mesmo com Advisor e autonomia `alta`: é a única aprovação antes do código.
+- **Aprovou:** grave `(confirmado)` no `tamanho` do `context.md`, junto com a linha `Aprovado em:`.
 
 ### 5.3 Atualizar Board
 
@@ -402,7 +422,7 @@ Quando o usuário aprovar, informe:
 🔄 Board: mova o card para "Em progresso" no seu board de tarefas.
 
 📌 Próximos passos:
-1. Execute `eng.plan` para criar o plano detalhado de execução
+1. Execute `eng.plan` para criar o plano detalhado de execução (tarefa pequena: pule, os passos já estão no documento)
 2. Execute `eng.work` para implementar (commita automaticamente ao final de cada fase)
 3. Execute `eng.pr` para abrir o MR para {BRANCH_BASE}
 

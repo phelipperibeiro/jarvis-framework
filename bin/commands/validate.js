@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { findTaskDocument, sessionSize } from "../lib/core/task-document.js";
 import { TaskSessionError, findTaskSession, parseTaskKey } from "../lib/core/task-session.js";
 import { readRigor, validateArchitecture } from "../lib/validate/architecture.js";
 import { validatePlan } from "../lib/validate/plan.js";
+import { validateSteps } from "../lib/validate/steps.js";
 import { resolveTemplate } from "../lib/validate/template.js";
 import { configureFromFlags, logger } from "../lib/utils/logger.js";
 import { GREEN, YELLOW, RED, NC } from "../lib/utils/ui.js";
@@ -36,14 +38,25 @@ function readOptions([document, rawKey, ...extra] = []) {
 export function runValidate(flags = {}, cwd = process.cwd(), { log = () => {} } = {}) {
   try {
     const { document, key } = readOptions(flags._);
-    const file = `${document}.md`;
-    const { session, envPath } = findTaskSession(flags, cwd, key, file);
-    const { text: template, warnings } = resolveTemplate(`${document}-template.md`, envPath);
+    // Na tarefa pequena sem plan.md, o plano são os passos do architecture.md.
+    const { session, envPath, file } =
+      document === "plan"
+        ? findTaskDocument(flags, cwd, key)
+        : { ...findTaskSession(flags, cwd, key, "architecture.md"), file: "architecture.md" };
+    const { text: template, warnings } = resolveTemplate(
+      file.replace(/\.md$/, "-template.md"),
+      envPath
+    );
 
     let problems;
     if (document === "architecture") {
       const context = existsSync(join(session, "context.md")) ? read(session, "context.md") : "";
-      problems = validateArchitecture(read(session, file), { template, rigor: readRigor(context) });
+      const size = sessionSize(session);
+      const text = read(session, file);
+      problems = validateArchitecture(text, { template, rigor: readRigor(context), size });
+      if (size === "pequeno") problems.push(...validateSteps(text, { template, alone: false }));
+    } else if (file === "architecture.md") {
+      problems = validateSteps(read(session, file), { template });
     } else {
       // Os CA-NN vêm dele: conferir só o plano pareceria aprovação.
       if (!existsSync(join(session, "architecture.md"))) {
@@ -63,10 +76,11 @@ export function runValidate(flags = {}, cwd = process.cwd(), { log = () => {} } 
     const notices = sorted.filter((p) => p.level === "warning");
     const show = (p) => `linha ${p.line}${p.file ? ` do ${p.file}` : ""}: ${p.message} → ${p.fix}`;
 
+    const shown = document === "plan" && file !== "plan.md" ? `passos do ${file}` : file;
     for (const warning of warnings) log(`${YELLOW}⚠️  ${warning}${NC}`);
     const total = errors.length ? count(errors.length, "problema", "problemas") : "nenhum problema";
     const noted = notices.length ? ` e ${count(notices.length, "aviso", "avisos")}` : "";
-    log(`${errors.length ? `${RED}❌` : `${GREEN}✅`} ${file}: ${total}${noted}${NC}`);
+    log(`${errors.length ? `${RED}❌` : `${GREEN}✅`} ${shown}: ${total}${noted}${NC}`);
     for (const p of errors) log(`  ${show(p)}`);
     for (const p of notices) log(`  ${YELLOW}⚠️  ${show(p)}${NC}`);
     return { code: errors.length ? 1 : 0, problems: [...errors, ...notices] };
