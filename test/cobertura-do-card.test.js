@@ -16,6 +16,7 @@ const DE_PROPOSITO =
 const TEMPLATE = "templates/engineering/architecture-template.md";
 const REGRA = "rules-on-demand/engineering/eng.start-rules.md";
 const START = "workflows/engineering/eng.start.md";
+const GUIA = "docs/engenharia/eng.start.md";
 
 const LINHA = "Cobertura do card: {n} requisitos, {k} em critérios, {m} fora do escopo, {q} em questões";
 
@@ -138,4 +139,15 @@ test("cobertura do card: a 4.4 corrige pedido sem destino e conta que não bate"
     /Requisito sem destino é corrigido agora: critério na 1\.4, item de "Não incluído" com o motivo ou questão na seção 8, que segue o item 4/,
     /Não apresente o documento com `n` diferente de `k \+ m \+ q`/,
   ]);
+});
+
+test("cobertura do card: o guia traz um exemplo em que a soma bate", () => {
+  const texto = secao(GUIA, "Cobertura do card");
+  const conta = texto.match(/^Cobertura do card: (\d+) requisitos, (\d+) em critérios, (\d+) fora do escopo, (\d+) em questões$/m);
+  assert.ok(conta, `${GUIA} sem a linha da conta no formato do template. ${DE_PROPOSITO}`);
+  const [n, k, m, q] = conta.slice(1).map(Number);
+  assert.equal(n, k + m + q, `${GUIA}: a soma do exemplo não bate. ${DE_PROPOSITO}`);
+  const foraDosCriterios = texto.match(/^- .+ → .+$/gm) ?? [];
+  assert.equal(foraDosCriterios.length, m + q, `${GUIA}: a lista do exemplo não tem ${m + q} itens. ${DE_PROPOSITO}`);
+  exige(GUIA, texto, [/um critério da 1\.4, um item de "Não incluído" com o motivo ou uma questão em aberto/]);
 });
