@@ -57,8 +57,8 @@ test("cobertura do card: a lista traz só o que não virou critério, com o dest
 });
 
 test("cobertura do card: instruções de entrega ficam listadas, fora da conta", () => {
-  exige(TEMPLATE, premissas(), [/^Instruções de entrega \(fora da conta\): \{.+\}/m]);
-  exige(REGRA, regra(), [/Instrução de entrega\*\* \(branch, PR, crédito, comandos de validação\).*fica fora da conta, na linha `Instruções de entrega \(fora da conta\):`/]);
+  exige(TEMPLATE, premissas(), [/^Instruções de entrega: \{.+\} _\(só quando houver; fora da conta\)_$/m]);
+  exige(REGRA, regra(), [/Instrução de entrega\*\* \(branch, PR, crédito, comandos de validação\).*fica fora da conta, na linha `Instruções de entrega:`/]);
 });
 
 test("cobertura do card: cada pedido tem um só destino entre os três", () => {

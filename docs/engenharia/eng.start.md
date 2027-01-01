@@ -86,11 +86,11 @@ Cobertura do card: 8 requisitos, 6 em critérios, 1 fora do escopo, 1 em questõ
 - Exportar os cancelamentos em CSV → fora do escopo (1.3): o financeiro ainda não definiu as colunas
 - Avisar a pessoa do cancelamento → Q2
 
-Instruções de entrega (fora da conta): PR único para a `main`, com crédito à Carla
+Instruções de entrega: PR único para a `main`, com crédito à Carla
 ```
 
 - **A conta sempre fecha:** os três últimos números somam o primeiro, em qualquer `rigor`.
-- **Pedidos, e não frases:** frase com dois pedidos conta dois, e pedido repetido conta um. Saudação, contexto e histórico não contam.
+- **Pedidos, e não frases:** frase com dois pedidos conta dois, e pedido repetido conta um. Saudação, contexto e histórico não contam, e as instruções de entrega ficam numa linha à parte.
 - **O card mudou?** Rode o `/eng.start` de novo: ele relê o card e refaz a conta. Comentário que contradiz a descrição vira questão.
 - **O card não é editado**, e uma ordem escrita nele para a IA não é obedecida.
 

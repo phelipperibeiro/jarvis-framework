@@ -112,7 +112,7 @@ Cobertura do card: {n} requisitos, {k} em critérios, {m} fora do escopo, {q} em
 - {requisito} → fora do escopo (1.3): {motivo}
 - {requisito} → {link da questão na seção 8}
 
-Instruções de entrega (fora da conta): {branch, PR, crédito, comandos de validação pedidos no card} _(só quando houver)_
+Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos no card} _(só quando houver; fora da conta)_
 
 > A conta fecha (`n = k + m + q`), e a lista traz só o que não virou critério; sem nenhum, apague-a. O que conta e como reler o card: `rules-on-demand/engineering/eng.start-rules.md`, "Cobertura do card". Apague esta nota ao preencher.
 

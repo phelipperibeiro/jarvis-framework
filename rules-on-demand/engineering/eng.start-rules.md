@@ -221,7 +221,7 @@ Fonte única da linha de cobertura da seção 2.5 do `architecture.md`, que most
 
 - **Conte pedidos, e não frases:** frase com dois pedidos conta dois, e pedido repetido conta um. Pedido com uma parte decidida e outra em aberto vira dois.
 - **Não contam:** saudação, contexto e histórico. Um pedido no meio de um parágrafo de contexto conta.
-- **Instrução de entrega** (branch, PR, crédito, comandos de validação) não diz o que o sistema faz: fica fora da conta, na linha `Instruções de entrega (fora da conta):`.
+- **Instrução de entrega** (branch, PR, crédito, comandos de validação) não diz o que o sistema faz: fica fora da conta, na linha `Instruções de entrega:`.
 
 **Destinos.** Cada requisito tem exatamente um destino; vários podem apontar para o mesmo critério:
 
