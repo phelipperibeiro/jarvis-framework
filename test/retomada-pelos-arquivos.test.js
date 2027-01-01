@@ -3,6 +3,7 @@
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -125,6 +126,8 @@ test("retomada: a conferência de git existe só na regra comum", () => {
   for (const [onde, texto] of [
     [WORK, secao(WORK, "Fase 1: Leitura da Sessão")],
     [REGRA_WORK, secao(REGRA_WORK, "Interação com Usuário")],
+    [PRE_PR, secao(PRE_PR, "Conferência com o git")],
+    [PR, read(PR).match(/^\*\*Conferência com o git\.\*\*.+$/m)[0]],
     [WARM_UP, read(WARM_UP).match(/^3\. .+$/m)[0]],
   ]) {
     assert.doesNotMatch(texto, /git (status|log|merge-base)/, `${onde} repete a conferência. ${DE_PROPOSITO}`);
@@ -140,8 +143,23 @@ test("retomada: fase completada sem commit nem código para e pergunta", () => {
 });
 
 test("retomada: o warm-up mantém os 9 itens e grava só o context.md", () => {
-  const itens = read(WARM_UP).match(/^\d\. \*\*[^*]+\*\*/gm).map((l) => Number(l[0]));
-  assert.deepEqual(itens, [1, 2, 3, 4, 5, 6, 7, 8, 9], DE_PROPOSITO);
+  const itens = read(WARM_UP).match(/^\d\. \*\*[^*]+\*\*/gm);
+  assert.deepEqual(itens, [
+    "1. **Sessão.**",
+    "2. **Card e PR, só leitura.**",
+    "3. **Código.**",
+    "4. **Repositórios e áreas, sem perguntar.**",
+    "5. **Central docs.**",
+    "6. **O que mudou depois.**",
+    "7. **Versões.**",
+    "8. **Gravação, sem apelido nem `warm-ups/`.**",
+    "9. **Resumo**",
+  ], DE_PROPOSITO);
+  assert.doesNotMatch(
+    read(WARM_UP),
+    /grav[^.|\n]*`(plan|architecture|proofs|verification|daily)\.md`/i,
+    `${WARM_UP} manda gravar outro arquivo da sessão. ${DE_PROPOSITO}`
+  );
   exige(WARM_UP, read(WARM_UP), [
     /só o `context\.md` é gravado/,
     /um único `## Retomada \(\{AAAA-MM-DD\}\)` no `context\.md` da sessão/,
@@ -188,7 +206,8 @@ test("retomada: a resposta é gravada antes do próximo passo", () => {
 
 test("retomada: subagente é gravado antes de ser enviado, nos três pontos", () => {
   exige(REGRA_WORK, registro(), [
-    /grave a linha com `enviado` \*\*antes\*\* de enviá-lo, e troque por `voltou` quando a resposta chegar\. Vale para todo subagente do `eng\.work`/,
+    /^> - eng\.qa\.testing-engineer, 1\.2: voltou$/m,
+    /grave a linha com o nome dele, a tarefa ou etapa e `enviado` \*\*antes\*\* de enviá-lo, e troque por `voltou` quando a resposta chegar\. Vale para todo subagente do `eng\.work`/,
   ]);
   exige(WORK, secao(WORK, "3.1 Implementar Código"), [/registre o envio \("Registro da execução" da `eng\.work-rules\.md`\) e consulte `eng\.advisor\.agent`/]);
   exige(WORK, secao(WORK, "3.3.2"), [/Registre o envio \("Registro da execução" da `eng\.work-rules\.md`\) e invoque o agente/]);
@@ -210,13 +229,14 @@ test("retomada: a tarefa pequena grava no cabeçalho do architecture.md", () => 
 });
 
 test("retomada: dado sensível na resposta vira [removido]", () => {
-  exige(REGRA_WORK, registro(), [/E-mail, senha ou token na resposta vira `\[removido\]`\./]);
+  exige(REGRA_WORK, registro(), [/E-mail, senha ou token na resposta vira `\[removido\]`, em qualquer lugar onde ela for gravada\./]);
 });
 
 test("retomada: resposta gravada é usada sem nova pergunta", () => {
   exige(WORK, secao(WORK, "1.1 Carregar Arquivos"), [
     /\*\*O que já foi respondido não é perguntado de novo\.\*\* Antes de qualquer pergunta deste comando, veja `Respondido durante a execução:`/,
     /use-a e diga em uma linha que a usou/,
+    /\(na tarefa `pequeno`, no do `architecture\.md`\)/,
   ]);
 });
 
@@ -232,6 +252,13 @@ test("retomada: o eng.work confere depois do Gate 0", () => {
   const texto = secao(WORK, "1.1 Carregar Arquivos");
   exige(WORK, texto, [/Com os arquivos lidos, e antes da 1\.2, leia `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md` e siga-a\./]);
   exige(REGRA, secao(REGRA, "Quando conferir"), [/\*\*No início do comando\*\*, depois do Gate 0/]);
+  // As três leituras que os três comandos fazem; sem uma delas, a conferência fica cega para aquele ponto.
+  exige(REGRA, secao(REGRA, "O que ler"), [
+    /^\| Branch atual e a gravada .+ \| `git branch --show-current` \|$/m,
+    /^\| Mudanças sem commit \| `git status --porcelain --untracked-files=all` \|$/m,
+    /^\| Commits da entrega sobre a `Branch base:` \| `git log --oneline origin\/\{Branch base\}\.\.HEAD` \(sem a remota, a base local\) \|$/m,
+    /Na correção do `debug-report\.md` e na manutenção de robô, .+ confira só a branch e as mudanças sem commit\./,
+  ]);
 });
 
 test("retomada: conversa resumida pede a releitura do plano e a conferência", () => {
@@ -299,6 +326,12 @@ test("retomada: a Fase 7.2 do eng.pr continua igual", () => {
       assert.ok(!texto.includes(campo), `${onde}: o daily.md não usa "${campo}". ${DE_PROPOSITO}`);
     }
   }
+  // O texto inteiro da 7.2. Mudou de propósito, em outra tarefa? Troque o hash pelo que a falha mostra.
+  assert.equal(
+    createHash("sha256").update(secao(PR, "7.2 Registrar o esforço").trim()).digest("hex").slice(0, 12),
+    "2c0c3f6f02ea",
+    `${PR}: a Fase 7.2 (daily.md) mudou. ${DE_PROPOSITO}`
+  );
   exige(PR, secao(PR, "7.2 Registrar o esforço"), [/\*\*só na sessão, nunca publicado\*\*/, /\*\*Gere sempre\*\*, com ou sem PR publicado/]);
 });
 

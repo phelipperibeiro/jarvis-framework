@@ -78,7 +78,7 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 
 **Conferência com o git.** Com os arquivos lidos, e antes da 1.2, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md` e siga-a. Ela vale no início de toda execução e **sempre que a conversa for resumida**: nesse caso, releia o `plan.md` e confira de novo antes do próximo passo.
 
-**O que já foi respondido não é perguntado de novo.** Antes de qualquer pergunta deste comando, veja `Respondido durante a execução:` no cabeçalho do `plan.md`: se a resposta sobre o mesmo ponto está lá, use-a e diga em uma linha que a usou.
+**O que já foi respondido não é perguntado de novo.** Antes de qualquer pergunta deste comando, veja `Respondido durante a execução:` no cabeçalho do `plan.md` (na tarefa `pequeno`, no do `architecture.md`): se a resposta sobre o mesmo ponto está lá, use-a e diga em uma linha que a usou.
 
 **Sem `plan.md`, ou com ele já concluído e uma correção nova por implementar** (Regra 0.4 do Gate 0): veja "Se faltar o plan.md" (Tratamento de Situações) antes de seguir. Nos dois casos em que o plano é dispensado, a 1.2, a 1.3 e os avisos sobre o `plan.md` não se aplicam.
 

@@ -236,8 +236,8 @@ Fonte única dos três campos que o `eng.work` mantém no cabeçalho do `plan.md
 > **Último commit:** `api@1a2b3c4` "TASK-123 feat(auth): criar AuthService"
 ```
 
-- **Resposta da pessoa:** grave a linha (data, tarefa ou etapa, assunto e a resposta tal como foi dada) assim que ela chegar, antes do próximo passo. E-mail, senha ou token na resposta vira `[removido]`.
-- **Subagente:** grave a linha com `enviado` **antes** de enviá-lo, e troque por `voltou` quando a resposta chegar. Vale para todo subagente do `eng.work`, inclusive a reconferência da verificação.
+- **Resposta da pessoa:** grave a linha (data, tarefa ou etapa, assunto e a resposta tal como foi dada) assim que ela chegar, antes do próximo passo. E-mail, senha ou token na resposta vira `[removido]`, em qualquer lugar onde ela for gravada.
+- **Subagente:** grave a linha com o nome dele, a tarefa ou etapa e `enviado` **antes** de enviá-lo, e troque por `voltou` quando a resposta chegar. Vale para todo subagente do `eng.work`, inclusive a reconferência da verificação.
 - **Último commit:** atualize logo depois de cada commit, com o sha curto e o título; um por repositório.
 - **Campo que falta** (plano antigo): crie-o abaixo da linha `Execução:`, quando houver o que gravar.
 - **Nada disso muda o que foi aprovado:** a linha `Aprovado em:` fica como está.
