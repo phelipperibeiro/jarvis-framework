@@ -108,7 +108,7 @@ No início, três perguntas (a primeira opção de cada é o fluxo de sempre); a
 
 | Pergunta | Opções |
 |---|---|
-| Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite da IA) |
+| Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite da IA) · Todas de uma vez, em lotes ({K} lotes), só em plano com mais de 8 tarefas |
 | Commits | Um por fase (como hoje) · Um por tarefa ("até N commits") · Um commit só ao final |
 | Depois do work | Rodar o `/eng.pre-pr` · Rodar o `/eng.pr` · Fluxo normal (como hoje: você segue os próximos comandos manualmente) |
 

@@ -391,7 +391,8 @@ test("a oferta de documentação do eng.work tem o \"Sim\" primeiro e só aparec
   }
 });
 
-// As escolhas do início do eng.work (#268): "Execução das fases" e "Commits" têm 3 opções cada, com as de
+// As escolhas do início do eng.work (#268): "Execução das fases" tem 4 opções (a quarta, em lotes, é da #310) e
+// "Commits" tem 3, com as de
 // "tarefa a tarefa" no meio e o padrão (como hoje) em primeiro, iguais na tabela, no workflow e no plan-template.
 const ESCOLHAS_INICIO =
   "As escolhas do início do eng.work são guardadas de propósito (#268): ao mudá-las, atualize a eng.transitions-rules.md, o workflows/engineering/eng.work.md (Fase 1.3 e o ciclo por tarefa), a eng.work-rules.md, o guia docs/engenharia/eng.work.md, o templates/engineering/plan-template.md e este teste junto.";
@@ -405,7 +406,7 @@ test("as escolhas do início do eng.work oferecem tarefa a tarefa e um por taref
       tabela: "| `eng.work` | Início | Execução |",
       workflow: "| **Execução das fases** |",
       noGuia: "| Execução |",
-      rotulos: ["Fase a fase, com aprovação (como hoje)", "Tarefa a tarefa, com aprovação", "Todas de uma vez"],
+      rotulos: ["Fase a fase, com aprovação (como hoje)", "Tarefa a tarefa, com aprovação", "Todas de uma vez", "Todas de uma vez, em lotes ({K} lotes)"],
     },
     {
       tabela: "| `eng.work` | Início | Commits |",

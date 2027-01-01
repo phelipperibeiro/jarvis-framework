@@ -41,7 +41,7 @@ Lida pelos workflows `eng.start`, `eng.plan`, `eng.work`, `eng.pre-pr` e `eng.pr
 | `eng.plan`, `eng.work` | Início, só com o documento da etapa anterior sem aprovação gravada (Regra 0.4 do Gate 0) | "O {documento} não tem aprovação gravada. Aprovar?" | Aprovar e continuar · Parar aqui para revisar |
 | `eng.debug` | Fim, só na correção trivial (a que segue sem plano) | "Aprovar a correção?" | Aprovar a correção e parar aqui (como hoje) · Aprovar e seguir para o `/eng.work` · Ajustar a correção |
 | `eng.plan` | Fim | "O que fazer com o plano?" | Aprovar e implementar agora · Aprovar e seguir manualmente (como hoje) · Ajustar o plano |
-| `eng.work` | Início | Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite) |
+| `eng.work` | Início | Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite) · Todas de uma vez, em lotes ({K} lotes), só com mais de 8 tarefas e IDE com subagente ("Lotes", 1.4 do `eng.work`) |
 | `eng.work` | Início | Commits | Um por fase (como hoje) · Um por tarefa · Um commit só ao final |
 | `eng.work` | Início | Depois do work | Rodar o `/eng.pre-pr` · Rodar o `/eng.pr` · Fluxo normal (como hoje: o usuário segue os próximos comandos manualmente) |
 | `eng.work` | Antes do commit, só na tarefa `pequeno` que passou do limite de arquivos ou de passos, ou que tocou um tema sensível | "A tarefa cresceu: {motivo}. Como seguir?" | Rodar o `/eng.plan` · Voltar ao tamanho aprovado · Parar aqui |
