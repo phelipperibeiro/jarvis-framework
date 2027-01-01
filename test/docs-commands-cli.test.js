@@ -252,6 +252,20 @@ test("docsPublish --manifest: grava no manifesto e mostra o número de cada deci
   assert.equal(saved.publishedAs, "CORE/loja/decisoes.md");
 });
 
+test("docsPublish --manifest: mostra qual decisão foi substituída", async (t) => {
+  const { ws, page, publish } = decisionManifestFixture("fila");
+  assert.equal(await publish(), 0);
+  const local = join(ws, "consolidation/decisoes.md");
+  const next = readFileSync(local, "utf-8")
+    .replace("DEC-NOVA — fila", "DEC-NOVA — evento")
+    .replace("- **Status:**", "- **Substitui:** DEC-001\n- **Status:**");
+  write(local, next);
+  const output = await captureOutput(t, async () => assert.equal(await publish(), 0));
+  assert.match(output, /DEC-002 — evento$/m);
+  assert.match(output, /Substituída\(s\): DEC-001$/m);
+  assert.match(readFileSync(page, "utf-8"), /^- \*\*Status:\*\* substituída por DEC-002$/m);
+});
+
 test("docsPublish --manifest: publicar de novo não repete a decisão", async (t) => {
   const { manifest, page, publish } = decisionManifestFixture("fila");
   assert.equal(await publish(), 0);

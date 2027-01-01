@@ -105,6 +105,10 @@ test("decisões: juntar de novo devolve a mesma página", () => {
   assert.deepEqual(twice.decisions, [{ id: "DEC-002", title: "B", added: false }]);
   assert.deepEqual(twice.superseded, []);
 
+  // Maiúscula e espaço a mais no título não fazem dela outra decisão.
+  const respelled = mergeDecisions(once.text, session(entry("DEC-NOVA", "b ")));
+  assert.equal(respelled.text, once.text);
+
   // Mesmo título em outro card é outra decisão.
   const other = mergeDecisions(once.text, session(entry("DEC-NOVA", "B", { Card: "#299" })));
   assert.deepEqual(other.decisions, [{ id: "DEC-003", title: "B", added: true }]);
@@ -139,6 +143,11 @@ test("decisões: página com número repetido ou entrada fora do formato é recu
     [page(entry("DEC-001", "A"), entry("DEC-001", "B")), "DEC-001 — B", "DEC-001 repetido"],
     [page(entry("DEC-1", "A")), "## DEC-1", "não segue"],
     [page("## Observações\n"), "## Observações", "não segue"],
+    [page(`#${entry("DEC-001", "A")}`), "### DEC-001", "não segue"],
+    [page(entry("DEC-005", "A").replace("## ", "##"), entry("DEC-001", "C")), "##DEC-005", "não segue"],
+    [page(entry("DEC-001", "A"), `#${entry("DEC-002", "B")}`), "### DEC-002", "não segue"],
+    [page(entry("DEC-001", "A").replace("## ", " ## ")), " ## DEC-001", "não segue"],
+    [page(entry("DEC-001", "A").replace(/^## .*$/m, "**DEC-001 — A**")), "**Decisão:**", 'campo "Decisão" fora de uma decisão'],
     [page(entry("DEC-001", "A", { Motivo: null })), "## DEC-001", 'sem o campo "Motivo"'],
     [page(entry("DEC-001", "A", { Status: "talvez" })), "Status", 'status "talvez"'],
     [page(`${entry("DEC-001", "A")}- **Motivo:** outro\n`), "outro", 'repete o campo "Motivo"'],
@@ -157,8 +166,17 @@ test("decisões: arquivo da sessão vazio, com número à mão, repetido ou já 
   const merge = (...entries) => () => mergeDecisions(null, session(...entries));
   assert.throws(merge(), /nenhuma decisão no arquivo/);
   assert.throws(merge(entry("DEC-004", "A")), /DEC-004 "A" já traz número/);
+  // Sem a recusa, a decisão do título errado se perderia e a outra seria publicada com sucesso.
+  assert.throws(merge(`#${entry("DEC-NOVA", "X")}`, entry("DEC-NOVA", "Y")), /"### DEC-NOVA — X" não segue/);
   assert.throws(merge(entry("DEC-NOVA", "A"), entry("DEC-NOVA", "A")), /"A" aparece duas vezes/);
   assert.throws(merge(entry("DEC-NOVA", "A", { Status: "substituída por DEC-001" })), /precisa do status "ativa"/);
+});
+
+test("decisões: subtítulo e item em negrito dentro da entrada são texto livre", () => {
+  const withText = `${entry("DEC-001", "A")}\n### Contexto\n\n- **Observação:** ver o card\n`;
+  const merged = mergeDecisions(page(withText), session(entry("DEC-NOVA", "B")));
+  assert.equal(merged.decisions[0].id, "DEC-002");
+  assert.ok(merged.text.includes(withText));
 });
 
 test("decisões: bloco de código e fim de linha do Windows não atrapalham a leitura", () => {

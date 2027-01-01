@@ -24,6 +24,8 @@ export const DECISION_FIELDS = Object.freeze([
 
 const NEW_ID = "DEC-NOVA";
 const HEADING = /^## (DEC-NOVA|DEC-\d{3,}) [—–-] (\S.*)$/;
+// Título de outro nível é texto livre, salvo o que começa por "DEC-": é uma decisão mal escrita.
+const SECTION = /^##(\s|$)|^\s*#+\s*DEC-/i;
 const FIELD = /^- \*\*([^*:]+):\*\*(.*)$/;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const SUPERSEDES = /^DEC-\d{3,}(\s*,\s*DEC-\d{3,})*$/;
@@ -32,7 +34,8 @@ const ACTIVE = "ativa";
 
 /**
  * Lê as entradas de uma página de decisões (publicada ou da sessão).
- * Todo `## ` fora de um bloco de código precisa ser uma entrada; texto livre dentro dela é aceito.
+ * Fora de um bloco de código, todo `## ` e todo título que começa por `DEC-` precisam ser uma
+ * entrada, e todo campo precisa estar dentro de uma; texto livre dentro dela é aceito.
  * @param {string} text
  * @returns {{ entries: Array<{ id: string, title: string, line: number, start: number, end: number, fields: Record<string, string>, statusIndex: number }>, problems: string[] }}
  *   `line` conta a partir de 1; `start`, `end` (exclusivo) e `statusIndex` são índices das linhas.
@@ -42,9 +45,14 @@ export function parseDecisions(text) {
   const entries = [];
   const problems = [];
   let current = null;
+  let broken = false; // dentro de um título já recusado: os campos dele não viram outro problema
   let fence = null; // { mark, line } do bloco de código aberto
 
+  // O frontmatter não é corpo: um comentário dele ("# DEC-NOVA…") não é título.
+  const bodyStart = lines[0].trimEnd() === "---" ? lines.findIndex((l, i) => i > 0 && l.trimEnd() === "---") + 1 : 0;
+
   lines.forEach((raw, i) => {
+    if (i < bodyStart) return;
     const line = raw.trimEnd();
     const mark = line.match(FENCE)?.[1];
     if (fence) {
@@ -57,10 +65,11 @@ export function parseDecisions(text) {
       return;
     }
 
-    if (/^##(\s|$)/.test(line)) {
+    if (SECTION.test(line)) {
       if (current) current.end = i;
       current = null;
       const heading = line.match(HEADING);
+      broken = !heading;
       if (!heading) {
         problems.push(`linha ${i + 1}: "${line}" não segue "## DEC-NNN — título"`);
         return;
@@ -78,9 +87,15 @@ export function parseDecisions(text) {
       return;
     }
 
-    const field = current && line.match(FIELD);
+    const field = line.match(FIELD);
     if (!field) return;
     const name = field[1].trim();
+    if (!current) {
+      if (!broken && DECISION_FIELDS.includes(name)) {
+        problems.push(`linha ${i + 1}: campo "${name}" fora de uma decisão (falta o título "## DEC-NNN — título")`);
+      }
+      return;
+    }
     if (name in current.fields) {
       problems.push(`linha ${i + 1}: ${label(current)} repete o campo "${name}"`);
       return;
