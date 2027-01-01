@@ -358,3 +358,29 @@ test("retomada: o guia do eng.pr explica a pergunta antes do commit", () => {
   ]);
   exige(GUIA_PR, secao(GUIA_PR, "Como funciona"), [/Em outra branch, para e pergunta, antes mesmo dos testes; não troca sozinho/]);
 });
+
+// Pontos que o ensaio da 3.1 mostrou ambíguos: o agente parou ou seguiu certo, mas sem apoio do texto.
+test("retomada: as listas de paradas citam a diferença com o git", () => {
+  exige(WORK, secao(WORK, "1.3 Escolhas do início"), [/uma diferença com o git que a conferência da 1\.1 manda perguntar e um defeito que já existia \*\*param\*\* a execução/]);
+  exige(REGRA_WORK, secao(REGRA_WORK, "Interação com Usuário"), [/uma diferença com o git que a `eng\.reconcile-rules\.md` manda perguntar\./]);
+});
+
+test("retomada: incluir o arquivo na tarefa já é a aprovação da mudança", () => {
+  exige(REGRA, secao(REGRA, "Mudança que casa"), [
+    /"Fazem parte da tarefa" já é a aprovação dessa mudança: acrescente os arquivos ao "Onde fazer" da tarefa e troque a linha `Aprovado em:`/,
+    /Sem resposta, não siga\./,
+  ]);
+});
+
+test("retomada: sha que não existe conta como fora da branch, e campo atrasado é atualizado", () => {
+  exige(REGRA, read(REGRA), [
+    /saída diferente de 0, inclusive o erro de sha que não existe: não está mais na branch/,
+    /\*\*`Último commit:` atrasado\*\* .+ não é desacordo por si só: no `eng\.work`, atualize o campo com o commit mais recente\./,
+    /Resolvida a diferença, feche com a mesma linha/,
+    /Registre nos comentários da fase: `- \*\*Atenção\*\*: já estava no commit \{sha\}/,
+  ]);
+});
+
+test("retomada: a fase começada fica em progresso em qualquer execução", () => {
+  exige(WORK, secao(WORK, "1.2 Identificar Fase Atual"), [/Ao começar uma fase, em qualquer execução, marque-a `\[Em Progresso ⏰\]`/]);
+});
