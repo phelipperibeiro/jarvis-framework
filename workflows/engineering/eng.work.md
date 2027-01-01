@@ -156,7 +156,7 @@ Antes do primeiro, mostre a divisão: `📦 Lote 1: fases 1 e 2 (7 tarefas) · L
 2. Abra um subagente novo, de uso geral, nunca `fork`, com o pedido abaixo e nada mais da conversa. Use caminhos absolutos.
 3. Com o retorno, troque por `voltou` e **confira** antes de qualquer outro passo, sem rodar os testes de novo:
    - o `plan.md`, relido: as tarefas do lote estão `[Completada ✅]`;
-   - o git, pela `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md`: cada fase completada tem o seu commit, salvo a que não mudou arquivo;
+   - o git, pela `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md`: cada fase completada tem o seu commit, salvo a que não mudou arquivo (com **Um commit só ao final**, o código dela está no diretório de trabalho, sem commit);
    - o `proofs.md`: é da última fase (ou tarefa) do lote e passou. Sem o comando `jarvis proofs`, vale o campo "Provas" do retorno.
 4. Tudo certo: mostre o resumo em poucas linhas, trate os desvios (5.2), pergunte o que voltou "a confirmar" e só então comece o lote seguinte. Depois do último, siga para a 6.2.
 

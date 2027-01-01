@@ -187,7 +187,7 @@ test("lotes: questão dentro do lote volta sem decisão", () => {
   ]);
   exige(WORK, passos(), [/pergunte o que voltou "a confirmar" e só então comece/]);
   exige(WORK, parada(), [
-    /\*\*Parou numa pergunta\*\*.*O Advisor, se habilitado, é consultado pela conversa\. Com a resposta gravada, o resto do lote vai para um subagente novo, sem outra pergunta; se a resposta foi parar, pare\./,
+    /^- \*\*Parou numa pergunta\*\* \(questão nova, defeito que já existia, teste que parece errado ou mudança no que foi aprovado\): trate-a pela regra de cada caso \(3\.1, 5\.2 e `eng\.work-rules\.md`\)\. O Advisor, se habilitado, é consultado pela conversa\. Com a resposta gravada, o resto do lote vai para um subagente novo, sem outra pergunta; se a resposta foi parar, pare\.$/m,
   ]);
 });
 
@@ -202,8 +202,8 @@ test("lotes: a conversa confere plano, git e proofs.md antes do próximo", () =>
   exige(WORK, passos(), [
     /sem rodar os testes de novo:$/m,
     /^ {3}- o `plan\.md`, relido: as tarefas do lote estão `\[Completada ✅\]`;$/m,
-    /^ {3}- o git, pela `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md`: cada fase completada tem o seu commit, salvo a que não mudou arquivo;$/m,
-    /^ {3}- o `proofs\.md`: é da última fase \(ou tarefa\) do lote e passou\./m,
+    /^ {3}- o git, pela `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md`: cada fase completada tem o seu commit, salvo a que não mudou arquivo \(com \*\*Um commit só ao final\*\*, o código dela está no diretório de trabalho, sem commit\);$/m,
+    /^ {3}- o `proofs\.md`: é da última fase \(ou tarefa\) do lote e passou\. Sem o comando `jarvis proofs`, vale o campo "Provas" do retorno\.$/m,
   ]);
 });
 
@@ -234,6 +234,13 @@ test("lotes: a pergunta da falha está na tabela de transições, com as mesmas 
 test("lotes: as regras existem só na seção do eng.work", () => {
   // As três citações da eng.work-rules.md dão o nome da seção.
   assert.equal(read(REGRA_WORK).split('("Lotes", 1.4 do workflow)').length - 1, 3, `${REGRA_WORK}: faltam ou sobram citações. ${DE_PROPOSITO}`);
+  // Nas transições, a opção e a pergunta da falha apontam para a seção.
+  for (const comeco of ["| `eng.work` | Início | Execução |", "| `eng.work` | Durante a execução em lotes, só quando um lote falha"]) {
+    assert.ok(linha(TRANSICOES, comeco).includes('("Lotes", 1.4 do `eng.work`)'), `${TRANSICOES}: "${comeco}" não aponta para a seção. ${DE_PROPOSITO}`);
+  }
+  // Regra reescrita com outras palavras também conta: cada menção a lote nas regras é uma das três citações.
+  const mencoes = read(REGRA_WORK).match(/[^.;]*\blotes?\b[^.;]*/gi) ?? [];
+  assert.equal(mencoes.length, 3, `${REGRA_WORK}: há ${mencoes.length} trechos sobre lotes, e não 3. ${DE_PROPOSITO}`);
   // Nem o agrupamento, nem o texto do pedido, nem a conferência se repetem nas regras e nas transições.
   for (const arquivo of [REGRA_WORK, TRANSICOES]) {
     for (const copia of [/junte a fase seguinte/i, /até 8 tarefas/, /Execute o lote/, /cinco campos/, /nunca `fork`/, /proofs\.md`: é da última fase/]) {
