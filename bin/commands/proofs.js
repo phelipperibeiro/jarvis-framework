@@ -1,7 +1,8 @@
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
-import { TaskSessionError, findTaskSession, parseTaskKey } from "../lib/core/task-session.js";
-import { parsePlan, selectProofs } from "../lib/proofs/plan-reader.js";
+import { findTaskDocument } from "../lib/core/task-document.js";
+import { TaskSessionError, parseTaskKey } from "../lib/core/task-session.js";
+import { parsePlan, parseSteps, selectProofs } from "../lib/proofs/plan-reader.js";
 import { executeProofs, planExecutions } from "../lib/proofs/run-proofs.js";
 import { hideSecret } from "../lib/proofs/run-command.js";
 import { buildReport, gitState, summary } from "../lib/proofs/report.js";
@@ -62,7 +63,8 @@ function checkFolders(executions, root) {
 }
 
 /**
- * Roda as provas do `plan.md` e grava o `proofs.md`. Separado de `proofs` para ser testável.
+ * Roda as provas do `plan.md` (na tarefa pequena, dos passos do `architecture.md`) e grava o
+ * `proofs.md`. Separado de `proofs` para ser testável.
  * Tudo é conferido antes do primeiro comando: com código 2, nada rodou e o `proofs.md` não mudou.
  * @param {Record<string, unknown>} flags - `_`, `fase`, `tarefa`, `timeout`, `dryRun`, `ide`, `env`
  * @param {string} [cwd]
@@ -76,17 +78,20 @@ export async function runProofs(
 ) {
   try {
     const { key, phase, task, timeout } = readOptions(flags);
-    const { root, session } = findTaskSession(flags, cwd, key, "plan.md");
-    const plan = parsePlan(readFileSync(join(session, "plan.md"), "utf8"));
+    const { root, session, file } = findTaskDocument(flags, cwd, key);
+    const steps = file === "architecture.md";
+    const plan = (steps ? parseSteps : parsePlan)(readFileSync(join(session, file), "utf8"));
 
     if (plan.errors.length) {
       const list = plan.errors.map((e) => (e.line ? `linha ${e.line}: ${e.message}` : e.message));
-      throw new NothingRan(`o plan.md não pode ser executado:\n  ${list.join("\n  ")}`);
+      throw new NothingRan(`o ${file} não pode ser executado:\n  ${list.join("\n  ")}`);
     }
     const approved = plan.approval.status !== "missing";
     if (!approved && !flags.dryRun) {
       throw new NothingRan(
-        "o plan.md não tem a aprovação gravada (linha `Aprovado em:`); aprove o plano no /eng.plan ou no /eng.work"
+        `o ${file} não tem a aprovação gravada (linha \`Aprovado em:\`); ${
+          steps ? "aprove o documento no /eng.start" : "aprove o plano no /eng.plan"
+        } ou no /eng.work`
       );
     }
     const { proofs, error } = selectProofs(plan, { phase, task });
@@ -96,13 +101,21 @@ export async function runProofs(
 
     const advisor = plan.approval.status === "advisor";
     if (advisor) log(`${YELLOW}⚠️  Plano sem aprovação explícita (autonomia alta, Advisor)${NC}`);
-    const scope = task ? `tarefa ${task}` : phase ? `fase ${phase}` : "plano inteiro";
+    const scope = task
+      ? `tarefa ${task}`
+      : phase
+        ? `fase ${phase}`
+        : steps
+          ? "todos os passos"
+          : "plano inteiro";
     const show = (e) => `${e.repo.folder} $ ${hideSecret(e.command)}`;
 
     if (flags.dryRun) {
       log(`Provas de ${key} (${scope}); nada foi executado:`);
       if (!approved)
-        log(`${YELLOW}⚠️  Sem a aprovação gravada: o comando não roda este plano${NC}`);
+        log(
+          `${YELLOW}⚠️  Sem a aprovação gravada: o comando não roda este ${steps ? "documento" : "plano"}${NC}`
+        );
       for (const e of executions) {
         const uses = [e.proofs.length && `${e.proofs.length} prova(s)`, e.build && "projeto"];
         log(`  ${show(e)} ${DIM}(${uses.filter(Boolean).join(", ")})${NC}`);
