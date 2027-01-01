@@ -86,4 +86,32 @@ jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 se
 - O `proofs.md` guarda só a última execução: o escopo, o commit, se havia mudança sem commit, o resultado de cada prova e as 40 últimas linhas de cada comando. Linha que parece ter senha ou token (valor com 16 caracteres ou mais) é removida; valor mais curto não é reconhecido.
 - O `Build` roda nos repositórios que têm prova automática. Se a fase só tem prova `manual:`, o comando não roda nada.
 
+### Forma dos documentos: `jarvis validate`
+
+Comando do terminal, usado pelo [`/eng.start`](./engenharia/eng.start.md) e pelo [`/eng.plan`](./engenharia/eng.plan.md) antes de mostrar o documento a você. Ele só lê: não grava nada e não roda as provas.
+
+```bash
+jarvis validate architecture TASK-123    # confere o architecture.md da sessão
+jarvis validate plan TASK-123            # confere o plan.md contra o architecture.md
+```
+
+```
+❌ architecture.md: 2 problemas e 1 aviso
+  linha 61: CA-04 fora dos quatro formatos → use "QUANDO … ENTÃO … DEVE …", "SE … ENTÃO … DEVE …", "ENQUANTO … DEVE …" ou "O sistema DEVE …"
+  linha 131: a cobertura não fecha: 8 requisitos, mas 6 + 1 + 0 = 7 → releia o card e dê um destino a cada requisito
+  ⚠️  linha 90: texto entre chaves fora de código: {n} → preencha, ou ponha entre crases se for proposital
+```
+
+| Saída | Significado | O que fazer |
+|---|---|---|
+| 0 | A forma está certa; pode haver avisos | Seguir. O aviso não reprova: veja se é texto do template que sobrou |
+| 1 | Há problemas | Corrigir cada linha apontada. Se o texto está certo, deixe como está |
+| 2 | Nada foi conferido: arquivo que não existe, chave inválida ou opção errada | Corrigir o que a mensagem aponta |
+
+- **O que ele confere no `architecture.md`:** seções do template, texto que sobrou dele, critérios `CA-NN`, a tabela dos nove assuntos e a conta da cobertura do card.
+- **O que ele confere no `plan.md`:** critérios e prova de cada tarefa, `Run` citado que não está no cabeçalho, critério sem tarefa, fase sem a tarefa de testes (`X.T`) e dependência entre fases.
+- **O que ele não confere:** se o conteúdo faz sentido. Um critério vago no formato certo passa, e a sua revisão continua necessária.
+- As seções obrigatórias vêm do template em uso: o do overlay da empresa ou, sem ele, o instalado na pasta da IDE. Depois de atualizar o CLI, rode `jarvis init --upgrade` para os dois ficarem na mesma versão.
+- Num documento antigo, sem nenhum `CA-NN`, a falta dos campos novos sai como aviso.
+
 **Overlay de empresa:** `/jarvis-fork {artefato}` ajusta um comando do core a uma empresa sem editar o core (fork para `$IDE/overlays/{COMPANY_PROFILE}/`), com `--list`, `--update` e `--delete`. Guia: [overlay-de-empresa.md](./overlay-de-empresa.md).

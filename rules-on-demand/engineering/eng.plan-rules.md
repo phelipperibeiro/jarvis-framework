@@ -20,7 +20,7 @@ Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules
 > - ❌ Escrever código
 > - ❌ Criar arquivos de código (.ts, .js, .py, etc.)
 > - ❌ Modificar arquivos existentes do projeto
-> - ❌ Executar comandos de build/test
+> - ❌ Executar comandos de build/test (o `jarvis validate plan` só lê e é permitido)
 > - ❌ Fazer commits ou criar branches
 > - ❌ Iniciar implementação
 >
@@ -292,6 +292,7 @@ Antes de considerar o plano completo:
 - [ ] Status iniciais definidos (todos ⏳)
 - [ ] Conteúdo em português (pt-BR)
 - [ ] Passe crítico executado (este checklist conferido item a item) e "Ajustes antes da aprovação" atualizado no cabeçalho a cada "Ajustar o plano"
+- [ ] `jarvis validate plan` com saída 0, ou o que sobrou mostrado à pessoa ("Conferência de forma" de `eng.start-rules.md`); sem o comando, o aviso mostrado
 - [ ] Validado com o humano, e a linha `Aprovado em:` gravada no cabeçalho
 - [ ] `plan.md` criado em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`
 
