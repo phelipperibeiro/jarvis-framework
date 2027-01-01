@@ -134,7 +134,7 @@ test("tamanho: proofs roda os passos da tarefa pequena e grava o proofs.md", asy
   const r = await runProofs({ _: ["EX-1"] }, dir, { env: ENV, log: (l) => linhas.push(l) });
   assert.equal(r.code, 0, `${r.error}\n${linhas.join("\n")}`);
   const relatorio = readFileSync(join(dir, SESSAO, "proofs.md"), "utf8");
-  assert.match(relatorio, /\*\*Escopo:\*\* todos os passos/);
+  assert.match(relatorio, /\*\*Escopo:\*\* plano inteiro/);
   assert.match(relatorio, /\| 1\.1 \| CA-01 \|.*✅/);
   assert.match(relatorio, /\| 1\.2 \| CA-02 \|.*✅/);
 

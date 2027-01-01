@@ -17,7 +17,7 @@ Escreve o código e os testes, fase por fase, seguindo o `plan.md`, sempre pedin
 
 ## Quando **não** usar
 
-- Não existe `plan.md` → o comando não prossegue; rode [`eng.plan`](./eng.plan.md). As exceções são a correção trivial do [`eng.debug`](./eng.debug.md) e a manutenção de robô, já aprovadas
+- Não existe `plan.md` → o comando não prossegue; rode [`eng.plan`](./eng.plan.md). As exceções são a tarefa pequena, a correção trivial do [`eng.debug`](./eng.debug.md) e a manutenção de robô, já aprovadas
 - Você está em `main`, `master`, `develop`, `staging` ou `homolog` → o comando bloqueia; use uma branch de feature (o [`eng.start`](./eng.start.md) cria)
 - Abrir MR ou dar push → [`eng.pr`](./eng.pr.md)
 
@@ -35,6 +35,8 @@ Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa
 6. **Atualiza o `plan.md`:** marca as tarefas como completadas e registra comentários; se houver mudança de direção (desvio do plano), prepara também um comentário para o card, que só sai depois da pergunta (regra de ouro)
 7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa numerada que o cita (a `X.T`, de testes, só conta quando nenhuma numerada o cita). Para achar onde ele foi entregue, busque pela tarefa e pelo critério, porque a numeração recomeça em cada tarefa: `git log --all-match --grep="TASK-123" --grep="CA-01"`
 8. **Pergunta** se você quer iniciar a próxima fase (ou a próxima tarefa) e espera a resposta
+
+**Na tarefa pequena** ([tamanhos de tarefa](./README.md#três-tamanhos-de-tarefa)), o plano são os passos do `architecture.md`. Ele não faz as três perguntas do início: executa os passos de uma vez, roda as provas, espera a sua validação e faz um commit só. O limite da IA conta os passos, com mínimo de um. Se a mudança passa de 3 arquivos, pede um sexto passo ou toca um tema sensível, ele para antes do commit e pergunta: **Rodar o `/eng.plan`**, **Voltar ao tamanho aprovado** ou **Parar aqui**.
 
 Com "Tarefa a tarefa", a última tarefa de cada fase é a `X.T` (testes que cruzam tarefas), que roda depois das tarefas numeradas e olha a fase inteira. Numa retomada, ele segue da tarefa em andamento (ou da primeira não iniciada da fase).
 
@@ -96,7 +98,7 @@ Em qualquer escolha, ele para no limite da IA, com um teste falhando ou diante d
 
 ## Regras que importam
 
-- **Só começa com o plano aprovado.** Ele lê a linha `Aprovado em:` do `plan.md`; sem ela, mostra o resumo e pergunta uma vez ([como funciona](./eng.start.md#a-aprovação-fica-gravada)). Na correção trivial do [`eng.debug`](./eng.debug.md) e na manutenção de robô não há plano: vale a aprovação gravada no `debug-report.md` ou no `architecture.md`
+- **Só começa com o plano aprovado.** Ele lê a linha `Aprovado em:` do `plan.md`; sem ela, mostra o resumo e pergunta uma vez ([como funciona](./eng.start.md#a-aprovação-fica-gravada)). Na tarefa pequena, na correção trivial do [`eng.debug`](./eng.debug.md) e na manutenção de robô não há plano: vale a aprovação gravada no `debug-report.md` ou no `architecture.md`
 - **Mudou o que você aprovou?** Criar, tirar ou refazer uma tarefa, ou mudar um critério, para e pede a nova aprovação, mesmo com "Todas de uma vez". Marcar tarefa e escrever comentário não contam
 - **Não faz push nem abre PR** (isso é do `eng.pr`)
 - **Nunca usa `git add .`** e nunca commita sem sua aprovação da fase (ou da tarefa, com "Tarefa a tarefa") nem com testes falhando

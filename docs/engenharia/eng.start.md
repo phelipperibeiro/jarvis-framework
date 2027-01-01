@@ -20,7 +20,7 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 
 ## Quando **não** usar
 
-- Você quer implementar direto → [`eng.work`](./eng.work.md) (exige `plan.md`, que exige `architecture.md`; só a correção trivial do `eng.debug` e a manutenção de robô dispensam o plano)
+- Você quer implementar direto → [`eng.work`](./eng.work.md) (exige `plan.md`, que exige `architecture.md`; só a tarefa pequena, a correção trivial do `eng.debug` e a manutenção de robô dispensam o plano)
 - Bug em produção que precisa de diagnóstico → [`eng.debug`](./eng.debug.md)
 
 ## Como funciona
@@ -29,7 +29,7 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 2. **Calibra o contexto** (CDD) e confirma com você; em seguida pergunta se você quer usar o **Advisor** nas questões em aberto e, se sim, com qual modelo (lista `ADVISOR_MODELS` do `ENV.md`)
 3. **Prepara o ambiente:** branch de feature e pasta da sessão
 4. **Entende a tarefa:** coleta informações, busca documentação central se estiver configurada e faz de 3 a 5 perguntas de clarificação
-5. **Investiga o código** (somente leitura): padrões, documentação existente e estratégia de testes
+5. **Investiga o código** (somente leitura): padrões, documentação existente e estratégia de testes. Com a lista de arquivos em mãos, sugere o tamanho da tarefa, que decide quanto do documento é escrito ([tamanhos de tarefa](./README.md#três-tamanhos-de-tarefa))
 6. **Escreve o `architecture.md`** pelo template, com critérios de aceite numerados (veja abaixo), componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`✅ Decidida` ou `🔄 Aberta`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
 7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto, confere os nove assuntos da seção 6.0 e relê o card para ver se algum pedido se perdeu. Por fim, o [`jarvis validate`](../comandos.md#forma-dos-documentos-jarvis-validate) confere a forma do documento; o que continuar depois de três correções aparece para você
 8. **Apresenta e itera** até você aprovar de forma explícita (com Advisor e autonomia alta no CDD, apresenta o resumo e segue para o `eng.plan`, salvo se o passe crítico abrir uma questão nova, que espera a sua aprovação)
@@ -99,8 +99,8 @@ Instruções de entrega: PR único para a `main`, com crédito à Carla
 ## Perguntas que ele faz
 
 - **Sem Advisor, no início:** "Como tratar as questões em aberto que surgirem?" → **Tratar no architecture.md (como hoje)**, para você responder ao revisar o documento, ou **Uma a uma, assim que surgirem**, para responder na hora.
-- **Sem Advisor, no fim:** "Aprovar o architecture.md?" → **Aprovar e parar aqui (como hoje)**, **Aprovar e seguir para o `/eng.plan`** ou **Ajustar o documento**. A resposta já é a sua aprovação.
-- **Com Advisor:** o Advisor decide as questões e o fim segue a autonomia; a exceção é uma questão nova aberta pelo passe crítico, que espera a sua aprovação. Sempre que a sua aprovação for obrigatória com Advisor (autonomia média ou baixa, ou essa questão nova), ela vem pela mesma pergunta "Aprovar o architecture.md?".
+- **Sem Advisor, no fim:** "Aprovar o architecture.md?" → **Aprovar e parar aqui (como hoje)**, **Aprovar e seguir para o `/eng.plan`** (na tarefa pequena, para o `/eng.work`), **Ajustar o documento** ou **Mudar o tamanho**. A resposta já é a sua aprovação, e confirma o tamanho mostrado antes dela.
+- **Com Advisor:** o Advisor decide as questões e o fim segue a autonomia; a exceção é uma questão nova aberta pelo passe crítico, que espera a sua aprovação. Sempre que a sua aprovação for obrigatória com Advisor (autonomia média ou baixa, essa questão nova ou tarefa pequena), ela vem pela mesma pergunta "Aprovar o architecture.md?".
 
 ## A aprovação fica gravada
 
@@ -110,7 +110,7 @@ A sua resposta vira uma linha no cabeçalho do `architecture.md`, com a data, o 
 > **Aprovado em:** 2026-12-31 por ana.souza: "Aprovar e seguir para o `/eng.plan`"
 ```
 
-Assim ela não se perde quando a conversa é resumida ou a tarefa continua outro dia. O `/eng.plan` lê essa linha antes de começar, e o `/eng.work` faz o mesmo com o `plan.md`.
+Assim ela não se perde quando a conversa é resumida ou a tarefa continua outro dia. O `/eng.plan` lê essa linha antes de começar, e o `/eng.work` faz o mesmo com o `plan.md` (na tarefa pequena, com o próprio `architecture.md`).
 
 - **Sem a linha** (por exemplo, numa sessão criada antes desta regra): o comando avisa, mostra o resumo e pergunta uma vez, com **Aprovar e continuar** ou **Parar aqui para revisar**. O `Status: ✅ Aprovado` sozinho não basta.
 - **Com Advisor e autonomia alta**, ninguém perguntou nada a você, e a linha diz isso: `sem aprovação explícita (autonomia alta, Advisor)`. O comando seguinte avisa e segue.
@@ -122,7 +122,7 @@ Assim ela não se perde quando a conversa é resumida ou a tarefa continua outro
 
 - **Só planejamento:** não escreve código, não executa, não commita
 - **Sempre pergunta a branch base** (não presume `dev` nem `main`) e a grava no `architecture.md`; o `/eng.pr` abre o PR para ela
-- **Nunca avança sozinho:** só termina com aprovação explícita do documento, exceto com o Advisor habilitado e autonomia alta no CDD (e, mesmo assim, espera quando o passe crítico abre uma questão nova)
+- **Nunca avança sozinho:** só termina com aprovação explícita do documento, exceto com o Advisor habilitado e autonomia alta no CDD (e, mesmo assim, espera quando o passe crítico abre uma questão nova ou a tarefa é pequena)
 - **Advisor (opcional):** um subagente (`eng.advisor.agent`) com o modelo que você escolher, consultado só nas questões em aberto; os prompts e o modelo de auditoria ficam em `templates/engineering/advisor-template.md`. A lista de modelos oferecidos vem de `ADVISOR_MODELS` no `ENV.md`; no Claude Code só a família do modelo é respeitada
 - **No card, só eventos relevantes:** auditoria do Advisor (quando usado), e mesmo ela só depois de mostrar o texto e perguntar (regra de ouro); sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`; nada de comentário de início ou fim
 - **Não assume requisitos:** distingue fato de suposição e pergunta; o passe crítico (seção 2.5) registra essa separação antes da aprovação
@@ -133,4 +133,4 @@ Assim ela não se perde quando a conversa é resumida ou a tarefa continua outro
 
 ## Próximo passo típico
 
-[`eng.plan`](./eng.plan.md) → [`eng.work`](./eng.work.md)
+[`eng.plan`](./eng.plan.md) → [`eng.work`](./eng.work.md) (na tarefa pequena, direto para o `eng.work`)

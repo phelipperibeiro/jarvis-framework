@@ -78,6 +78,8 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 
 **Sem `plan.md`, ou com ele já concluído e uma correção nova por implementar** (Regra 0.4 do Gate 0): veja "Se faltar o plan.md" (Tratamento de Situações) antes de seguir. Nos dois casos em que o plano é dispensado, a 1.2, a 1.3 e os avisos sobre o `plan.md` não se aplicam.
 
+**Tarefa `pequeno` sem `plan.md`** (`tamanho` do `context.md`): o plano são os passos do `architecture.md`. Siga "Tarefa `pequeno`" (Tratamento de Situações), que diz o que muda neste comando.
+
 **`architecture.md` sem `CA-NN`** (anterior aos critérios numerados): mostre o aviso abaixo, uma vez, e siga sem a linha `Critérios:` nos commits (5.3).
 
 ```
@@ -541,7 +543,7 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
 **Verificação independente (não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** As provas mostram que os testes passaram; aqui, quem não escreveu o código julga se eles falhariam com o critério falso. O julgamento e os textos dos pedidos estão em [eng.qa.test-verifier]($IDE/agents/engineering/qa/eng.qa.test-verifier.md). O resultado vai para `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/verification.md`, pelo `$IDE/templates/engineering/verification-template.md`.
 
 1. **Veja se há o que julgar.**
-   - Sem `Prova:` no plano ou sem `CA-NN` no `architecture.md` (ou sem `plan.md`): mostre o aviso abaixo e siga para "Depois do work".
+   - Sem `Prova:` no plano ou sem `CA-NN` no `architecture.md` (ou sem `plan.md`, fora da tarefa `pequeno`): mostre o aviso abaixo e siga para "Depois do work".
    - Só provas `manual:`: não abra subagente; grave a variante "não há o que julgar" do template, com os critérios sem teste, e siga.
 
    ```
@@ -597,6 +599,20 @@ Depois da verificação independente, siga a escolha **Depois do work**: chamar 
 
 → Há dois casos em que o plano é dispensado, e o Gate 0.4 (`eng.gate0-rules.md`) confere a aprovação no documento que autorizou a mudança: o `debug-report.md` com próximo passo `/eng.work` (correção trivial do `eng.debug`) e o `architecture.md` com a seção "Robô" (manutenção do `eng.rpa.robot`). Siga a correção ou a mudança descrita nele como uma tarefa só, num commit só: sem `plan.md`, não há fase a marcar nem escolha a perguntar ou gravar. A aprovação gravada vale como a da 2.2; a validação da 4.1, antes do commit, continua. Vale o mesmo com o `plan.md` já concluído e a correção por implementar: o plano antigo não muda
 → Fora deles, não prossiga sem o plano: indique o `/eng.plan {TASK_MANAGER_KEY}`
+
+### Tarefa `pequeno`:
+
+Vale com `tamanho: pequeno` no `context.md` e sem `plan.md`. Os passos da seção "Passos" do `architecture.md` são o plano ("Documento por tamanho" de `eng.start-rules.md`): onde este comando diz plano ou `plan.md`, leia essa seção, e o passo 2 é a tarefa `1.2`. Tudo o que não está abaixo continua igual, inclusive as provas, a verificação independente e "Integridade dos testes". Com `plan.md` na sessão, esta seção não se aplica.
+
+1. **Aprovação:** a do `architecture.md` (Gate 0.4). Ela vale como a da 2.2.
+2. **Sem as perguntas da 1.3:** os passos são feitos de uma vez, com um commit só no fim, e o "Depois do work" é o fluxo normal. Não grave essas escolhas.
+3. **Limite de execução:** conta os passos, com mínimo de um: `max(1, floor(passos × MAX_AI_EXECUTION_PERCENTAGE / 100))`. Ao atingi-lo, pare e reporte como sempre.
+4. **Provas:** rode `jarvis proofs {TASK_MANAGER_KEY}`, sem `--fase`. O nome real do teste e o status são escritos no próprio passo; isso não muda o que foi aprovado.
+5. **Ainda é pequena?** Confira depois das provas, antes de mostrar o resultado, e de novo antes de cada commit. Conte os arquivos da entrega (`git diff --name-only origin/{Branch base}...HEAD`, ou a base local sem remoto, e `git status --porcelain --untracked-files=all`) pela regra de "Tamanho da Tarefa" do skill `jarvis-context-detect`, sem os que já estavam alterados por outro motivo; na dúvida, o arquivo conta. **Pare** se passou de 3 arquivos, se falta um sexto passo ou se apareceu um tema sensível: não faça o commit, deixe o código como está e liste o que cresceu. Pergunte com `AskUserQuestion` **"A tarefa cresceu: {motivo}. Como seguir?"**
+   - **Rodar o `/eng.plan`** (recomendada): cria o `plan.md` a partir dos passos, e a tarefa passa a `médio`.
+   - **Voltar ao tamanho aprovado:** a pessoa diz o que sai da entrega; só ela decide o que desfazer.
+   - **Parar aqui:** o código fica sem commit para a retomada.
+6. **Validação e commit:** mostre o resultado (4.1) e espere a validação da pessoa. O commit leva todos os critérios, e o motivo de um teste alterado vai só no corpo dele.
 
 ### Se houver bloqueio técnico:
 

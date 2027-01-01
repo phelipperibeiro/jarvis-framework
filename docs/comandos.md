@@ -82,6 +82,7 @@ jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 se
 | 1 | Uma prova ou um comando do `Build` falhou, ou o teste não apareceu na saída ("nenhum teste rodou") | Ver o fim da saída no `proofs.md` e corrigir |
 | 2 | Nada rodou: plano sem aprovação gravada, linha fora do formato, fase que não existe ou opção errada | Corrigir o que a mensagem aponta |
 
+- **Tarefa pequena:** sem `plan.md` e com `tamanho: pequeno` no `context.md`, ele lê os passos do `architecture.md`. O passo 2 é a tarefa `1.2`. Nos outros tamanhos, a falta do `plan.md` sai com 2.
 - **O plano é a autorização.** Os comandos rodam no seu terminal como estão no `plan.md`. Em plano que você não escreveu, veja antes o que ele roda com `--dry-run`.
 - O `proofs.md` guarda só a última execução: o escopo, o commit, se havia mudança sem commit, o resultado de cada prova e as 40 últimas linhas de cada comando. Linha que parece ter senha ou token (valor com 16 caracteres ou mais) é removida; valor mais curto não é reconhecido.
 - O `Build` roda nos repositórios que têm prova automática. Se a fase só tem prova `manual:`, o comando não roda nada.
@@ -110,6 +111,7 @@ jarvis validate plan TASK-123            # confere o plan.md contra o architectu
 
 - **O que ele confere no `architecture.md`:** seções do template, texto que sobrou dele, critérios `CA-NN`, a tabela dos nove assuntos e a conta da cobertura do card.
 - **O que ele confere no `plan.md`:** critérios e prova de cada tarefa, `Run` citado que não está no cabeçalho, critério sem tarefa, fase sem a tarefa de testes (`X.T`) e dependência entre fases.
+- **O tamanho da tarefa** (`tamanho` do `context.md`) decide o que é obrigatório: o template marca com `<!-- tamanho: … -->` a partir de que tamanho cada seção é exigida. Na tarefa pequena, os passos são conferidos como as tarefas do plano, de 1 a 5, e `jarvis validate plan` lê o `architecture.md` se não há `plan.md`. Sem `tamanho`, tudo é exigido. Template do overlay sem as marcas gera um aviso com as seções que faltam.
 - **O que ele não confere:** se o conteúdo faz sentido. Um critério vago no formato certo passa, e a sua revisão continua necessária.
 - As seções obrigatórias vêm do template em uso: o do overlay da empresa ou, sem ele, o instalado na pasta da IDE. Depois de atualizar o CLI, rode `jarvis init --upgrade` para os dois ficarem na mesma versão.
 - Num documento antigo, sem nenhum `CA-NN`, a falta dos campos novos sai como aviso.

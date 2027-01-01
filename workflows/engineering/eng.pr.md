@@ -79,6 +79,8 @@ Pergunte com `AskUserQuestion`: **"O que fazer com o PR?"**
 
 ### 1.1 Executar Testes, Build, Tipos e Lint
 
+**Tarefa `pequeno` sem `plan.md`** (`tamanho` do `context.md`): onde este comando diz plano ou `plan.md`, vale a seção "Passos" do `architecture.md` ("Documento por tamanho" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`). O documento curto é o esperado: a falta do `plan.md` e das outras seções não é problema.
+
 Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, os de todos os que a branch altera.
 
 - **Qualquer falha para aqui.** Não troque o comando por outro nem esconda a saída.

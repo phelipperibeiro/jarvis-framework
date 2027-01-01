@@ -74,6 +74,8 @@ O `/eng.pre-pr` pode rodar mais de uma vez na mesma sessão. Antes dos gates, ve
 
 Antes dos gates, em toda rodada, veja o que um comando já respondeu. Só o que faltar vai para um agente.
 
+**Tarefa `pequeno` sem `plan.md`** (`tamanho` do `context.md`): onde este comando diz plano ou `plan.md`, vale a seção "Passos" do `architecture.md` ("Documento por tamanho" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`). O documento curto é o esperado: a falta do `plan.md` e das outras seções não é lacuna. Diga isso aos agentes dos gates, com o caminho do `architecture.md` no lugar do `plan.md`.
+
 ### Provas (item 5)
 
 Vale quando o `plan.md` da sessão tem `Prova:`. Sem `Prova:` no plano, com ou sem `proofs.md`, os itens 3 e 5 rodam por inteiro, sem aviso.

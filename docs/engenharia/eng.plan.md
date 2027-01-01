@@ -26,6 +26,7 @@ Cada fase:
 
 - Ainda não existe `architecture.md` → rode [`eng.start`](./eng.start.md) primeiro (o comando pede isso)
 - Você quer escrever código → [`eng.work`](./eng.work.md)
+- A tarefa é pequena → os passos já estão no `architecture.md` ([tamanhos de tarefa](./README.md#três-tamanhos-de-tarefa)). Rodar este comando mesmo assim a transforma em média
 
 ## Como funciona
 
@@ -93,6 +94,8 @@ Com mais de um repositório no plano, o nome do repositório vai na frente: `run
 | `bugfix` | 2 a 3 fases, com uma fase de teste que reproduz o bug |
 | `feature` | Fases completas, todas as validações |
 | `refactor` | Fase 0 obrigatória de testes antes de qualquer mudança |
+
+Pelo tamanho da tarefa, que prevalece sobre a tabela: com `médio`, uma fase só, e, se ela não couber em cerca de 1 hora, o comando propõe `grande`; com `pequeno`, o plano nasce dos passos do `architecture.md`, com o status de cada um, e a tarefa passa a `médio`.
 
 Pela senioridade da área da tarefa (`SENIORITY` e as chaves por área do `ENV.md`): com `junior`, cada tarefa tem passos menores, cada um com o porquê; com `pleno`, os campos do template, explicando só o que não é óbvio; com `senior`, um "Como fazer" enxuto, com decisões, trade-offs e riscos. Muda só o texto de cada tarefa: o número de fases, o limite de ~1h por fase, os testes, as aprovações e o `MAX_AI_EXECUTION_PERCENTAGE` são os mesmos.
 Por `MAX_AI_EXECUTION_PERCENTAGE`: de 80% para cima, plano completo validado no final; de 70 a 79%, primeiro um resumo e o detalhe depois da aprovação; de 60 a 69%, cada fase é aprovada antes de ser detalhada.

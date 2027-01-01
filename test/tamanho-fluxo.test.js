@@ -32,11 +32,18 @@ const START = "workflows/engineering/eng.start.md";
 const PLAN = "workflows/engineering/eng.plan.md";
 const REGRA = "rules-on-demand/engineering/eng.start-rules.md";
 const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
+const WORK = "workflows/engineering/eng.work.md";
+const GATE = "rules-on-demand/engineering/eng.gate0-rules.md";
+const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const PR = "workflows/engineering/eng.pr.md";
+const RETOMADA = "templates/warm-up-retomada-template.md";
+const GUIA = "docs/engenharia/README.md";
 
 const tamanho = () => trecho(DETECCAO, "### 5. Tamanho da Tarefa", "## Geração do CONTEXT_PROFILE");
 const sugestao = () => trecho(START, "### 3.5 Tamanho da Tarefa", "## Fase 4");
 const aprovacao = () => trecho(START, "### 5.2 Iteração", "### 5.3");
 const documento = () => trecho(REGRA, "### Documento por tamanho", "### Critérios de Qualidade");
+const pequena = () => trecho(WORK, "### Tarefa `pequeno`:", "### Se houver bloqueio técnico");
 const plano = () => trecho(PLAN, "**Por `tamanho`**", "#### 0.3");
 
 // --- Detecção -------------------------------------------------------------------------------
@@ -188,4 +195,100 @@ test("tamanho no fluxo: eng.plan numa tarefa pequena a torna média", () => {
   exige(PLAN, ler("rules-on-demand/engineering/eng.plan-rules.md"), [
     /No `context\.md`, só o `tamanho` e o motivo dele/,
   ]);
+});
+
+// --- eng.work -------------------------------------------------------------------------------
+
+test("tamanho no fluxo: eng.work executa os passos de uma vez, com um commit", () => {
+  exige(WORK, pequena(), [
+    /Os passos da seção "Passos" do `architecture\.md` são o plano/,
+    /\*\*Sem as perguntas da 1\.3:\*\* os passos são feitos de uma vez, com um commit só no fim/,
+    /max\(1, floor\(passos × MAX_AI_EXECUTION_PERCENTAGE \/ 100\)\)/,
+    /espere a validação da pessoa/,
+    /Com `plan\.md` na sessão, esta seção não se aplica/,
+  ]);
+  exige(WORK, trecho(WORK, "### 1.1", "### 1.2"), [/\*\*Tarefa `pequeno` sem `plan\.md`\*\*/]);
+  exige("eng.work-rules.md", ler("rules-on-demand/engineering/eng.work-rules.md"), [
+    /O limite de execução da `eng-rules\.md` conta os passos, com mínimo de um/,
+  ]);
+});
+
+test("tamanho no fluxo: eng.work para quando a tarefa pequena cresce", () => {
+  const regra = linha(pequena(), "5. **Ainda é pequena?**");
+  exige(WORK, regra, [
+    /de novo antes de cada commit/,
+    /pela regra de "Tamanho da Tarefa" do skill `jarvis-context-detect`/,
+    /\*\*Pare\*\* se passou de 3 arquivos, se falta um sexto passo ou se apareceu um tema sensível/,
+    /não faça o commit, deixe o código como está/,
+  ]);
+  exige(WORK, pequena(), [/\*\*Rodar o `\/eng\.plan`\*\* \(recomendada\).*passa a `médio`/]);
+  const opcoes = ["Rodar o `/eng.plan`", "Voltar ao tamanho aprovado", "Parar aqui"];
+  for (const opcao of opcoes) assert.ok(pequena().includes(`- **${opcao}`), opcao);
+  const transicao = linha(ler(TRANSICOES), "| `eng.work` | Antes do commit");
+  assert.ok(transicao.includes(opcoes.join(" · ")), transicao);
+});
+
+// --- O resto do caminho ---------------------------------------------------------------------
+
+test("tamanho no fluxo: prova, aprovação e regra de ouro valem nos três tamanhos", () => {
+  exige(REGRA, linha(documento(), "- **O que não muda em nenhum tamanho:**"), [
+    /uma prova por critério, a aprovação gravada e a pergunta antes de publicar/,
+  ]);
+  exige(WORK, pequena(), [
+    /\*\*Aprovação:\*\* a do `architecture\.md` \(Gate 0\.4\)/,
+    /rode `jarvis proofs \{TASK_MANAGER_KEY\}`/,
+    /inclusive as provas, a verificação independente e "Integridade dos testes"/,
+  ]);
+  // Nenhum dos textos do tamanho libera push, PR ou comentário.
+  for (const texto of [tamanho(), sugestao(), documento(), plano(), pequena()]) {
+    assert.doesNotMatch(texto, /git push|sem perguntar|publique/i);
+  }
+});
+
+test("tamanho no fluxo: gate, retomada, pre-pr e pr leem os passos", () => {
+  const gate = linha(ler(GATE), "| `eng.work` numa tarefa `pequeno`");
+  assert.match(gate, /sem `plan\.md` \| `architecture\.md`, que traz os passos \|/);
+
+  for (const arquivo of [PRE_PR, PR]) {
+    exige(arquivo, linha(ler(arquivo), "**Tarefa `pequeno` sem `plan.md`**"), [
+      /vale a seção "Passos" do `architecture\.md` \("Documento por tamanho"/,
+      /a falta do `plan\.md` e das outras seções não é/,
+    ]);
+  }
+  exige("eng-global-pr", ler("skills/eng-global-pr/SKILL.md"), [
+    /tarefa `pequeno`.*sem `plan\.md`, eles estão no início da seção "Passos"/,
+  ]);
+
+  // Vale a primeira linha que bate: a da pequena precisa vir antes da geral.
+  const retomada = ler(RETOMADA);
+  const pequenas = retomada.indexOf("| tamanho pequeno no context.md, architecture.md aprovado");
+  assert.ok(
+    pequenas !== -1 && pequenas < retomada.indexOf("| architecture.md aprovado, sem plan.md |")
+  );
+  assert.match(
+    retomada.slice(pequenas).split("\n")[0],
+    /com passo pendente \| \/eng\.work \{KEY\} \|/
+  );
+
+  exige(TRANSICOES, linha(ler(TRANSICOES), "| Passos do `architecture.md` (tarefa `pequeno`)"), [
+    /O mesmo que nas tarefas do `plan\.md` \| O mesmo que no `plan\.md` \|/,
+  ]);
+});
+
+test("tamanho no fluxo: o guia explica os três tamanhos e como mudar a sugestão", () => {
+  const guia = trecho(
+    GUIA,
+    "### Três tamanhos de tarefa",
+    "**Arquivos da sessão sempre à vista.**"
+  );
+  assert.match(linha(guia, "| `pequeno` |"), /`eng\.start` → `eng\.work` \|$/);
+  assert.match(
+    linha(guia, "| `médio` |"),
+    /uma fase.*`eng\.start` → `eng\.plan` → `eng\.work` \|$/
+  );
+  assert.match(
+    linha(guia, "| `grande` |"),
+    /`eng\.start` → `eng\.plan` → `eng\.work`, fase por fase/
+  );
+  exige(GUIA, guia, [/"Mudar o tamanho"/, /--override tamanho=médio/, /pelo menos `médio`/]);
 });

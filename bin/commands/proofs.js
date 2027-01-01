@@ -101,13 +101,7 @@ export async function runProofs(
 
     const advisor = plan.approval.status === "advisor";
     if (advisor) log(`${YELLOW}⚠️  Plano sem aprovação explícita (autonomia alta, Advisor)${NC}`);
-    const scope = task
-      ? `tarefa ${task}`
-      : phase
-        ? `fase ${phase}`
-        : steps
-          ? "todos os passos"
-          : "plano inteiro";
+    const scope = task ? `tarefa ${task}` : phase ? `fase ${phase}` : "plano inteiro";
     const show = (e) => `${e.repo.folder} $ ${hideSecret(e.command)}`;
 
     if (flags.dryRun) {
