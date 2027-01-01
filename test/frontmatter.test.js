@@ -117,6 +117,23 @@ test("OpenCode: model dos agents, dos comandos e do opencode.json na família Cl
   }
 });
 
+test("OpenCode: agente sem model na origem sai sem a linha model (#299)", () => {
+  const target = mkdtempSync(join(tmpdir(), "jarvis-opencode-sem-model-"));
+  try {
+    syncAssets(target, "opencode", { workflowsFolder: getWorkflowsFolder("opencode") });
+    const bloco = (nome) =>
+      readFileSync(join(target, ".opencode", "agents", "engineering", nome), "utf-8").match(
+        /^---\n([\s\S]*?)\n---/
+      )[1];
+    const advisor = bloco("eng.advisor.agent.md");
+    assert.doesNotMatch(advisor, /^model:/m);
+    assert.match(advisor, /^mode: subagent\npermission:$/m);
+    assert.match(bloco("eng.frontend.agent.md"), /^model: anthropic\/claude-sonnet-5-5$/m);
+  } finally {
+    rmSync(target, { recursive: true, force: true });
+  }
+});
+
 test("rules reais: nenhuma rule tem a linha Applies to, que o CLI não lê mais (#263)", () => {
   const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
   const com = [];

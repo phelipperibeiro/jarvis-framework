@@ -1,4 +1,4 @@
-import { buildReport } from "../lib/core/token-report.js";
+import { buildAgentReport, buildReport } from "../lib/core/token-report.js";
 import { resolveEnvPath, loadEnv } from "../lib/env-loader.js";
 import { getFrameworkRoot } from "../lib/utils/paths.js";
 import { showBanner, RED, GREEN, BLUE, CYAN, DIM, NC } from "../lib/utils/ui.js";
@@ -32,7 +32,46 @@ function resolveProfile(flags) {
 
 const kb = (bytes) => (bytes / 1000).toFixed(1);
 
+/** `--por-agente` (#299): mede o Jarvis instalado no CLI, por isso não depende do ENV.md. */
+function tokensPorAgente(flags) {
+  const report = buildAgentReport(getFrameworkRoot());
+
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    return;
+  }
+
+  showBanner();
+  logger.info(`${CYAN}📏 Modelo e tamanho estimado de cada agente${NC}`);
+  logger.info(`${DIM}${report.estimate}${NC}`);
+  logger.info("");
+  logger.info(
+    `${DIM}${"Agente".padEnd(30)}${"Modelo".padEnd(10)}${"KB agente".padStart(10)}` +
+      `${"KB skills".padStart(11)}${"Tokens (≈)".padStart(12)}${NC}`
+  );
+  logger.info(`${DIM}${"─".repeat(73)}${NC}`);
+
+  for (const a of report.agents) {
+    logger.info(
+      `${GREEN}${a.name.padEnd(30)}${NC}${(a.model ?? "da sessão").padEnd(10)}` +
+        `${kb(a.bytes).padStart(10)}${kb(a.skillsBytes).padStart(11)}${String(a.tokens).padStart(12)}`
+    );
+    for (const s of a.skills.filter((skill) => skill.missing)) {
+      logger.info(`  ${DIM}ausente: ${s.path} (soma 0)${NC}`);
+    }
+  }
+
+  logger.info(`${DIM}${"─".repeat(73)}${NC}`);
+  logger.info(
+    `${DIM}Teto: soma todo skill que o agente cita, e ele lê só os que precisa. Mede o Jarvis do CLI,${NC}`
+  );
+  logger.info(`${DIM}sem o overlay da empresa nem as especializações do projeto.${NC}`);
+  logger.info("");
+}
+
 export async function tokens(flags) {
+  if (flags.porAgente) return tokensPorAgente(flags);
+
   const { profile, rtkEnabled } = resolveProfile(flags);
   const report = buildReport(getFrameworkRoot(), profile, { rtkEnabled });
 

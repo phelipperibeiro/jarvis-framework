@@ -1,12 +1,19 @@
 // Testes do relatório de tokens (jarvis tokens). Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { estimateTokens, frontmatterBytes, buildReport } from "../bin/lib/core/token-report.js";
+import {
+  buildAgentReport,
+  buildReport,
+  estimateTokens,
+  frontmatterBytes,
+} from "../bin/lib/core/token-report.js";
+import { buildIndex } from "../bin/lib/flow-map/index.js";
+import { parseFrontmatter } from "../bin/lib/utils/frontmatter.js";
 
 function frameworkMinimo() {
   const dir = mkdtempSync(join(tmpdir(), "jarvis-tokens-"));
@@ -303,3 +310,199 @@ test("jarvis tokens: com as duas flags, o ENV.md não é lido (nem com dois na p
   assert.deepEqual(r.report.profile, { ARTIFACT_STYLE: "ai-generated" });
   assert.ok(r.rules.includes("rtk-rules.md"), r.rules.join(", "));
 });
+
+// --- `--por-agente` (#299): modelo e tamanho de cada agente ---
+
+/** Roda `fn` com uma raiz temporária feita dos arquivos pedidos ({ caminho: texto }). */
+async function comAgentes(arquivos, fn) {
+  const dir = mkdtempSync(join(tmpdir(), "jarvis-agentes-"));
+  try {
+    for (const [caminho, texto] of Object.entries(arquivos)) {
+      mkdirSync(dirname(join(dir, caminho)), { recursive: true });
+      writeFileSync(join(dir, caminho), texto);
+    }
+    return await fn(dir);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const AGENTE_COM_SKILLS = [
+  "---",
+  "model: opus",
+  "---",
+  "",
+  "Fora da seção não conta: `$IDE/skills/skill-c/SKILL.md`.",
+  "",
+  "## Skills Disponíveis",
+  "",
+  "- Arquivo: `$IDE/skills/skill-a/SKILL.md`",
+  "- Tema: `$IDE/skills/skill-a/references/1-tema.md`",
+  "- De novo: `$IDE/skills/skill-a/SKILL.md`",
+  "",
+  "## Outra seção",
+  "",
+  "`$IDE/skills/skill-c/SKILL.md`",
+  "",
+].join("\n");
+const AGENTE_SKILL_AUSENTE =
+  "---\nmodel: haiku\n---\n\n## Skills Disponíveis\n\n- `$IDE/skills/nao-existe/SKILL.md`\n";
+
+test("buildAgentReport: soma o agente e as skills citadas, do maior para o menor", () =>
+  comAgentes(
+    {
+      "agents/b.md": "b".repeat(800),
+      "agents/a.md": "a".repeat(800),
+      "agents/eng/grande.md": AGENTE_COM_SKILLS,
+      "skills/skill-a/SKILL.md": "s".repeat(1000),
+      "skills/skill-a/references/1-tema.md": "é".repeat(100), // 200 bytes: conta bytes, não letras
+      "skills/skill-c/SKILL.md": "c".repeat(5000),
+    },
+    (dir) => {
+      const { agents } = buildAgentReport(dir);
+      const bytes = Buffer.byteLength(AGENTE_COM_SKILLS);
+      assert.ok(bytes < 800); // só com os skills ele é o maior
+      assert.deepEqual(agents, [
+        {
+          name: "grande",
+          path: "agents/eng/grande.md",
+          model: "opus",
+          bytes,
+          skills: [
+            { path: "skills/skill-a/SKILL.md", bytes: 1000 },
+            { path: "skills/skill-a/references/1-tema.md", bytes: 200 },
+          ],
+          skillsBytes: 1200,
+          tokens: Math.round((bytes + 1200) / 4),
+        },
+        // mesmo tamanho: pelo nome
+        ...["a", "b"].map((name) => ({
+          name,
+          path: `agents/${name}.md`,
+          model: null,
+          bytes: 800,
+          skills: [],
+          skillsBytes: 0,
+          tokens: 200,
+        })),
+      ]);
+    }
+  ));
+
+test("buildAgentReport: skill citada que não existe conta 0 e fica marcada", () =>
+  comAgentes({ "agents/x.md": AGENTE_SKILL_AUSENTE }, (dir) => {
+    const [x] = buildAgentReport(dir).agents;
+    assert.deepEqual(x.skills, [{ path: "skills/nao-existe/SKILL.md", bytes: 0, missing: true }]);
+    assert.equal(x.skillsBytes, 0);
+    assert.equal(x.tokens, estimateTokens(Buffer.byteLength(AGENTE_SKILL_AUSENTE)));
+  }));
+
+test("buildAgentReport: no Jarvis real, todo agente do índice aparece com o modelo do arquivo", () => {
+  const esperado = [...buildIndex(root).items.values()]
+    .filter((item) => item.type === "agent")
+    .map(({ name, path }) => [
+      name,
+      parseFrontmatter(readFileSync(join(root, path), "utf-8")).model ?? null,
+    ]);
+  const { agents } = buildAgentReport(root);
+  assert.ok(agents.length > 0);
+  assert.deepEqual(
+    Object.fromEntries(agents.map((a) => [a.name, a.model])),
+    Object.fromEntries(esperado)
+  );
+  assert.equal(agents.length, esperado.length);
+  // Nenhum agente do Jarvis cita skill que não existe.
+  assert.deepEqual(
+    agents.flatMap((a) => a.skills.filter((s) => s.missing)),
+    []
+  );
+});
+
+/** Roda `jarvis tokens` com os argumentos dados numa pasta com dois ENV.md (sem --ide, ambígua). */
+function tokensComDoisEnvs(...args) {
+  const dir = mkdtempSync(join(tmpdir(), "jarvis-tokens-agente-"));
+  try {
+    for (const ide of ["claude", "cursor"]) {
+      mkdirSync(join(dir, `.${ide}`));
+      writeFileSync(join(dir, `.${ide}`, "ENV.md"), "RTK_ENABLED=true\n");
+    }
+    return spawnSync("node", [cli, "tokens", ...args], {
+      cwd: dir,
+      encoding: "utf-8",
+      env: { ...ENV_LIMPO, NO_COLOR: "1" },
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// eslint-disable-next-line no-control-regex
+const semCor = (texto) => texto.replace(/\x1b\[[0-9;]*m/g, "");
+
+test("jarvis tokens --por-agente: lista os agentes com modelo e tamanho, mesmo com dois ENV.md", () => {
+  const r = tokensComDoisEnvs("--por-agente");
+  assert.equal(r.status, 0, r.stderr);
+  const saida = semCor(r.stdout);
+  const kb = (bytes) => (bytes / 1000).toFixed(1);
+  const linhas = saida.split("\n").map((l) => l.trim().split(/\s{2,}/));
+  const { agents } = buildAgentReport(root);
+  const nomes = new Set(agents.map((a) => a.name));
+  assert.deepEqual(
+    linhas.filter(([nome]) => nomes.has(nome.split(" ")[0])).map((l) => l.join(" ").split(" ")),
+    agents.map((a) =>
+      [a.name, a.model ?? "da sessão", kb(a.bytes), kb(a.skillsBytes), String(a.tokens)]
+        .join(" ")
+        .split(" ")
+    )
+  );
+  assert.match(saida, /^eng\.advisor\.agent +da sessão /m);
+  assert.match(saida, /Teto: .*sem o overlay da empresa nem as especializações/s);
+});
+
+test("jarvis tokens --por-agente --json: só o JSON, com os arquivos somados", () => {
+  const r = tokensComDoisEnvs("--por-agente", "--json");
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), buildAgentReport(root));
+});
+
+test("jarvis tokens: sem --por-agente, o relatório é o do início da sessão", () => {
+  assert.equal(tokensComDoisEnvs("--json").status, 1); // dois ENV.md: segue pedindo o --ide
+  const r = tokensComDoisEnvs("--json", "--ide", "claude");
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout), buildReport(root, {}, { rtkEnabled: true }));
+});
+
+test("jarvis tokens: sem --por-agente, a tabela traz cada tipo e o total (#299)", () => {
+  const r = tokensComDoisEnvs("--ide", "claude");
+  assert.equal(r.status, 0, r.stderr);
+  const kb = (bytes) => (bytes / 1000).toFixed(1);
+  const { categories, total } = buildReport(root, {}, { rtkEnabled: true });
+  const linhas = semCor(r.stdout).split("\n");
+  assert.ok(linhas.includes("📏 Custo estimado no início da sessão"));
+  assert.ok(linhas.includes("ARTIFACT_STYLE=ai-generated | RTK=ligado"));
+  const colunas = linhas.map((l) =>
+    l
+      .trim()
+      .split(/\s{2,}/)
+      .join("|")
+  );
+  for (const c of categories) {
+    assert.ok(
+      colunas.includes([c.label, c.files.length, kb(c.bytes), c.tokens].join("|")),
+      c.label
+    );
+  }
+  assert.ok(colunas.includes(["Total", kb(total.bytes), total.tokens].join("|")));
+  assert.ok(!r.stdout.includes("KB agente"));
+});
+
+test("jarvis tokens --por-agente: mostra a skill ausente", () =>
+  comAgentes({ "agents/x.md": AGENTE_SKILL_AUSENTE }, (dir) => {
+    const r = spawnSync("node", [cli, "tokens", "--por-agente"], {
+      cwd: dir,
+      encoding: "utf-8",
+      env: { ...ENV_LIMPO, NO_COLOR: "1", JARVIS_ROOT: dir },
+    });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(semCor(r.stdout), /^ +ausente: skills\/nao-existe\/SKILL\.md \(soma 0\)$/m);
+  }));

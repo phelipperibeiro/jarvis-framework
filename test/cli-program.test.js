@@ -16,7 +16,7 @@ test("buildProgram: jarvis tokens só com as opções da medida, sem os eixos an
   const tokens = buildProgram().commands.find((c) => c.name() === "tokens");
   assert.deepEqual(
     tokens.options.map((o) => o.long),
-    ["--artifact-style", "--rtk", "--json", "--ide", "--env", "--env-file"]
+    ["--artifact-style", "--rtk", "--por-agente", "--json", "--ide", "--env", "--env-file"]
   );
   // O CLI aceita flag desconhecida de propósito (o helper cmd()): a conferência é o --help.
   assert.doesNotMatch(tokens.helpInformation(), /--(hub|position|area|squad)\b/);

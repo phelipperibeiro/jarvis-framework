@@ -8,6 +8,7 @@ description: >
   Escreve só na sessão; quem publica é o workflow, depois da confirmação.
   Trigger: /eng.spec-consolidate (inclusive --inicial, chamado pelo /jarvis-init).
 tools: Read, Glob, Grep, Bash, Write, Edit
+model: opus
 ---
 
 # Consolidador de documentação (eng.docs-consolidator.agent)

@@ -116,4 +116,27 @@ jarvis validate plan TASK-123            # confere o plan.md contra o architectu
 - As seções obrigatórias vêm do template em uso: o do overlay da empresa ou, sem ele, o instalado na pasta da IDE. Depois de atualizar o CLI, rode `jarvis init --upgrade` para os dois ficarem na mesma versão.
 - Num documento antigo, sem nenhum `CA-NN`, a falta dos campos novos sai como aviso.
 
+### Modelo e tamanho de cada agente: `jarvis tokens --por-agente`
+
+Mostra que modelo cada agente usa e quanto ele pode ler, do maior para o menor. Serve para decidir o modelo de um agente novo e para achar o que vale encolher.
+
+```bash
+jarvis tokens --por-agente           # tabela
+jarvis tokens --por-agente --json    # os mesmos dados, com a lista de arquivos somados
+```
+
+```
+Agente                        Modelo     KB agente  KB skills  Tokens (≈)
+eng.bug-hunter                sonnet           5.0       50.8       13948
+eng.qa.test-verifier          opus             6.0        0.0        1504
+eng.advisor.agent             da sessão        3.9        0.0         980
+```
+
+- **Modelo:** o `model:` do arquivo do agente. `da sessão` quer dizer que ele não declara um, e quem o abre decide.
+- **KB skills:** todo arquivo de skill citado em "## Skills Disponíveis" do agente. É um teto, porque o agente só lê os que precisa. Arquivo citado que não existe aparece como `ausente` e soma 0.
+- **Tokens:** os bytes divididos por 4. É uma estimativa, boa para comparar um agente com outro.
+- **O que fica de fora:** o overlay da empresa, as especializações do projeto e o código que o agente lê. A medida é do Jarvis instalado com o CLI, e por isso não depende do `ENV.md`.
+
+O critério para escolher o modelo está em [`eng.models-rules.md`](../rules-on-demand/engineering/eng.models-rules.md).
+
 **Overlay de empresa:** `/jarvis-fork {artefato}` ajusta um comando do core a uma empresa sem editar o core (fork para `$IDE/overlays/{COMPANY_PROFILE}/`), com `--list`, `--update` e `--delete`. Guia: [overlay-de-empresa.md](./overlay-de-empresa.md).

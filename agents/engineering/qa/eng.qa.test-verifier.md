@@ -2,7 +2,7 @@
 name: test-verifier
 description: Verificador independente do fim do eng.work, só leitura. Sem ver a conversa, julga critério por critério se o teste falharia caso o critério fosse falso, tenta exemplos novos e aponta comportamento novo sem teste. Não altera código nem testes.
 tools: Read, Glob, Grep, Bash
-model: sonnet
+model: opus
 ---
 
 # Test Verifier - Verificador independente
