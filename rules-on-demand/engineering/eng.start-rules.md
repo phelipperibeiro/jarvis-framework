@@ -155,6 +155,7 @@ Fonte única do que o `architecture.md` traz em cada `tamanho` e de onde ficam a
 
 - **Seções do `pequeno`:** são as que o template não marca. Os nove assuntos ficam dispensados, e a 1.3 termina com a frase `Sem superfície de segurança nova.`; se ela não for verdade, o tamanho é `médio`.
 - **Passos:** o título é `### Passo {N}: {nome} [Não Iniciada ⏳]`, com os mesmos status do `plan.md`. Abaixo dele vêm até três frases, `**Critérios:**` e, por último, `**Prova:**`.
+- **Ideias adiadas:** ficam no `plan.md`; no `pequeno`, na seção "Ideias adiadas" do `architecture.md`, depois dos passos, que só existe quando há uma ideia.
 - **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
 - **O que não muda em nenhum tamanho:** uma prova por critério, a aprovação gravada e a pergunta antes de publicar.
 

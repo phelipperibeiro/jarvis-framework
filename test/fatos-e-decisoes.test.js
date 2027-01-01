@@ -6,6 +6,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parsePlan } from "../bin/lib/proofs/plan-reader.js";
+import { validateArchitecture } from "../bin/lib/validate/architecture.js";
+import { validatePlan } from "../bin/lib/validate/plan.js";
+import { validateSteps } from "../bin/lib/validate/steps.js";
+import { ARQUITETURA as ARQUITETURA_OK, PLANO as PLANO_OK, erros } from "./validate-helpers.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
@@ -18,6 +23,18 @@ const REGRA = "rules-on-demand/engineering/eng.start-rules.md";
 const ARQUITETURA = "templates/engineering/architecture-template.md";
 const PLANO = "templates/engineering/plan-template.md";
 const GUIA_START = "docs/engenharia/eng.start.md";
+const WORK = "workflows/engineering/eng.work.md";
+const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
+const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
+const EPLAN = "workflows/engineering/eng.plan.md";
+const GUIA_WORK = "docs/engenharia/eng.work.md";
+
+const IDEIAS = `## Ideias adiadas
+
+| Ideia | Tipo | Surgiu em | Por que ficou fora |
+| ----- | ---- | --------- | ------------------ |
+| Validar o CEP no cadastro | melhoria | 1.2 | o plano só trata o cupom |
+`;
 
 // Trecho de um título até o próximo título do mesmo nível ou acima. Dentro de um bloco de código, "# …" é comentário.
 function secao(arquivo, titulo) {
@@ -40,6 +57,8 @@ function exige(onde, texto, frases) {
 const fatoOuDecisao = () => secao(REGRA, "Fato ou decisão");
 const status = () => secao(REGRA, "Status das questões");
 const decisoes = () => secao(START, "2.5 Decisões da Pessoa");
+
+const foraDoPlano = () => secao(REGRA_WORK, "Fora do plano");
 
 test("fatos e decisões: a leitura rápida vem antes das perguntas", () => {
   const titulos = read(START).match(/^### [23]\.\d .+$/gm);
@@ -143,5 +162,93 @@ test("fatos e decisões: o guia do eng.start explica as perguntas e os status", 
     /Não há número certo de perguntas\./,
     /^\| "Você decide" \| `🤝 Delegada` \|.+o motivo \|$/m,
     /^\| "Não quero decidir agora" \| `⏸️ Adiada` \|.+suposição.+PR \|$/m,
+  ]);
+});
+
+test("ideias adiadas: o plano passa no validate com e sem a seção", () => {
+  const opcoes = { architecture: ARQUITETURA_OK, template: read(PLANO) };
+  const vazia = "## Ideias adiadas\n\nNenhuma.\n";
+  const semSecao = PLANO_OK;
+  assert.doesNotMatch(semSecao, /Ideias adiadas/, "o exemplo sem a seção não pode tê-la");
+  for (const texto of [semSecao, `${semSecao}\n${vazia}`, `${semSecao}\n${IDEIAS}`]) {
+    assert.deepEqual(erros(validatePlan(texto, opcoes)), [], texto.slice(-200));
+    assert.equal(parsePlan(texto).tasks.length, parsePlan(semSecao).tasks.length, "a seção não pode virar tarefa");
+  }
+  const modelo = secao(PLANO, "Ideias adiadas");
+  exige(PLANO, modelo, [/^Nenhuma\.$/m, /\| Ideia \| Tipo \| Surgiu em \| Por que ficou fora \|/, /`melhoria` ou `defeito`/]);
+  assert.doesNotMatch(modelo, /\{/, `${PLANO}: a seção nasce válida, sem texto entre chaves. ${DE_PROPOSITO}`);
+});
+
+test("ideias adiadas: o documento curto passa no validate com a seção", () => {
+  const curto = read("test/fixtures/validate/architecture-pequeno.md");
+  const template = read(ARQUITETURA);
+  const opcoes = { template, size: "pequeno" };
+  const comIdeias = `${curto.trimEnd()}\n\n${IDEIAS}`;
+  for (const texto of [curto, comIdeias]) {
+    assert.deepEqual(erros(validateArchitecture(texto, opcoes)), []);
+    assert.deepEqual(erros(validateSteps(texto, opcoes)), []);
+  }
+  // Documento grande, anterior à seção, continua válido.
+  assert.deepEqual(erros(validateArchitecture(ARQUITETURA_OK, { template })), []);
+  exige(ARQUITETURA, secao(ARQUITETURA, "Ideias adiadas (se aplicável)"), [/Só na tarefa pequena/, /^Nenhuma\.$/m]);
+  exige(REGRA, secao(REGRA, "Documento por tamanho"), [/no `pequeno`, na seção "Ideias adiadas" do `architecture\.md`, depois dos passos/]);
+  exige(EPLAN, read(EPLAN), [/As linhas de "Ideias adiadas" do `architecture\.md` vão para a mesma seção do `plan\.md`/]);
+  exige(WORK, secao(WORK, "Tarefa `pequeno`"), [/vão para "Ideias adiadas", depois dos passos/]);
+});
+
+test("ideias adiadas: melhoria vira uma linha e fica fora do commit", () => {
+  exige(REGRA_WORK, foraDoPlano(), [
+    /está no plano\? Se não está, não mexa no código\./,
+    /^\| \*\*Melhoria:\*\* a tarefa fica pronta sem ela \| Escreva uma linha em "Ideias adiadas", na hora, e siga \|$/m,
+    /Nenhum arquivo ou trecho da ideia entra no commit\./,
+  ]);
+  exige(WORK, secao(WORK, "3.1 Implementar Código"), [/siga "Fora do plano" de `\$IDE\/rules-on-demand\/engineering\/eng\.work-rules\.md`/, /fica fora do commit/]);
+  exige(WORK, secao(WORK, "6.2 Se Todas"), [/💡 Ideias adiadas/]);
+  exige(REGRA_WORK, secao(REGRA_WORK, "Checklist de Conclusão de Fase"), [/Nada fora do plano no diff/]);
+});
+
+test("ideias adiadas: defeito antigo para em qualquer execução, com três destinos", () => {
+  const texto = foraDoPlano();
+  exige(REGRA_WORK, texto, [
+    /^\| \*\*Defeito que já existia\*\*.+\| Pare e pergunte o destino \(abaixo\) \|$/m,
+    /^\| \*\*Erro do código escrito nesta tarefa\*\* \| Corrija: faz parte dela \|$/m,
+    /pergunte com `AskUserQuestion`, mesmo com "Todas de uma vez"/,
+    /A escolha é a aprovação dessa mudança/,
+  ]);
+  const opcoes = [...texto.matchAll(/^- \*\*(Registrar e seguir|Corrigir nesta tarefa|Parar aqui):\*\*/gm)].map((m) => m[1]);
+  assert.deepEqual(opcoes, ["Registrar e seguir", "Corrigir nesta tarefa", "Parar aqui"], DE_PROPOSITO);
+  exige(WORK, secao(WORK, "1.3 Escolhas do início"), [/\*\*Em qualquer escolha\*\*.+um defeito que já existia \*\*param\*\*/]);
+  exige(REGRA_WORK, secao(REGRA_WORK, "Pontos de Pausa"), [/Em qualquer escolha.+diante de um defeito que já existia/]);
+  exige(TRANSICOES, read(TRANSICOES), [/a parada em questão nova em aberto ou em defeito que já existia/]);
+});
+
+test("ideias adiadas: o que a tarefa precisa para funcionar é questão em aberto", () => {
+  exige(REGRA_WORK, foraDoPlano(), [
+    /^\| \*\*Algo sem o qual a tarefa não funciona\*\*, seja melhoria ou defeito \| É questão em aberto, e não ideia adiada: pare e pergunte/m,
+  ]);
+});
+
+test("ideias adiadas: nenhuma issue é aberta pelo Jarvis", () => {
+  exige(REGRA_WORK, foraDoPlano(), [/Nunca abra issue a partir de uma ideia adiada\./]);
+  exige(WORK, secao(WORK, "⛔ NÃO FAÇA"), [/NÃO implemente o que não está no plano nem abra issue por isso/]);
+});
+
+test("ideias adiadas: anotar não pede nova aprovação", () => {
+  const regra = secao(TRANSICOES, "Aprovação gravada").split("\n");
+  for (const documento of ["architecture.md", "plan.md"]) {
+    const [, , conta, naoConta] = regra.find((l) => l.startsWith(`| \`${documento}\` |`)).split("|");
+    assert.match(naoConta, /inha em "Ideias adiadas"/, `${TRANSICOES}: ${documento}. ${DE_PROPOSITO}`);
+    assert.doesNotMatch(conta, /Ideias adiadas/, `${TRANSICOES}: ${documento}. ${DE_PROPOSITO}`);
+  }
+  exige(REGRA_WORK, foraDoPlano(), [/Anotar não muda o que foi aprovado:\*\* a linha `Aprovado em:` fica como está/]);
+});
+
+test("ideias adiadas: o guia do eng.work explica as quatro situações", () => {
+  exige(GUIA_WORK, secao(GUIA_WORK, "O que aparece no meio e não está no plano"), [
+    /^\| Uma melhoria \|.+Nada dela entra no commit \|$/m,
+    /^\| Um defeito que já existia \|.+Registrar e seguir.+Corrigir nesta tarefa.+Parar aqui/m,
+    /^\| Algo sem o qual a tarefa não funciona \| Para e pergunta/m,
+    /^\| Um erro do código que ele acabou de escrever \| Corrige \|$/m,
+    /Ele não abre issue/,
   ]);
 });

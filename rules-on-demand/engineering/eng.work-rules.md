@@ -40,8 +40,8 @@ O `work` atua **exclusivamente** em:
 
 ```
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:"
-├── plan.md          → LEITURA + ESCRITA (progresso)
+├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:" (na tarefa `pequeno`, também os passos e "Ideias adiadas")
+├── plan.md          → LEITURA + ESCRITA (progresso e "Ideias adiadas")
 ├── proofs.md        → LEITURA; quem escreve é o `jarvis proofs`
 ├── verification.md  → ESCRITA, no fim: a resposta do verificador e o "Fechado em" dos achados
 └── debug-report.md  → LEITURA, só na correção trivial sem plano; ESCRITA só da linha "Aprovado em:"
@@ -189,6 +189,38 @@ Mudança em teste sem motivo registrado: não commite e diga quais testes são. 
 
 ---
 
+## Fora do plano
+
+Fonte única do que o `eng.work` faz com o que aparece no meio da execução. **A pergunta é sempre a mesma: está no plano? Se não está, não mexa no código.** Veja qual é o caso:
+
+| O que apareceu | O que fazer |
+| -------------- | ----------- |
+| **Melhoria:** a tarefa fica pronta sem ela | Escreva uma linha em "Ideias adiadas", na hora, e siga |
+| **Defeito que já existia** antes desta tarefa, e sem o qual ela fica pronta | Pare e pergunte o destino (abaixo) |
+| **Algo sem o qual a tarefa não funciona**, seja melhoria ou defeito | É questão em aberto, e não ideia adiada: pare e pergunte ("Questão nova em aberto", 3.1 do workflow) |
+| **Erro do código escrito nesta tarefa** | Corrija: faz parte dela |
+
+**A linha em "Ideias adiadas"** do `plan.md` (sem a seção, crie-a antes do "Histórico de Atualizações") ou, na tarefa `pequeno`, do `architecture.md` (crie-a depois de "Passos"):
+
+```markdown
+| Ideia | Tipo | Surgiu em | Por que ficou fora |
+| ----- | ---- | --------- | ------------------ |
+| Validar o CEP no cadastro | melhoria | 1.2 | o plano só trata o cupom |
+```
+
+- **Nenhum arquivo ou trecho da ideia entra no commit.** Se você já tinha começado a escrevê-la, tire o que escreveu, e só isso.
+- **Anotar não muda o que foi aprovado:** a linha `Aprovado em:` fica como está.
+- **Nunca abra issue a partir de uma ideia adiada.** A pessoa vê a lista na mensagem final e decide.
+- **Sem `plan.md` nem passos** (correção do `debug-report.md`, robô): a linha vai só na mensagem final.
+
+**Defeito que já existia.** Mostre o que é, onde está (com o link) e o que ele causa, e pergunte com `AskUserQuestion`, mesmo com "Todas de uma vez": **"Achei um defeito que já existia: {defeito}. O que fazer?"**
+
+- **Registrar e seguir:** vira uma linha em "Ideias adiadas", com o tipo `defeito`.
+- **Corrigir nesta tarefa:** a pergunta já mostra a tarefa nova (o que, onde, critério e prova). A escolha é a aprovação dessa mudança: acrescente a tarefa e troque a linha `Aprovado em:` ("Mudança depois da aprovação" de `eng.transitions-rules.md`), sem perguntar de novo.
+- **Parar aqui:** a execução para como na 1.3 do workflow.
+
+---
+
 ## Desvio da arquitetura
 
 Quando o código diverge do `architecture.md` num detalhe, deixe um comentário no ponto da divergência: `DESVIO-ARQ: {o quê} — {motivo}`. O `eng.pre-pr` o lista no `gate-checklist.md`.
@@ -240,7 +272,7 @@ Com **"Fase a fase, com aprovação (como hoje)"**, o workflow **DEVE pausar e a
 
 Com **"Tarefa a tarefa, com aprovação"**, as mesmas três pausas valem para cada tarefa: antes de iniciá-la, depois de implementá-la (antes de marcá-la no `plan.md` e de commitar) e antes da próxima tarefa (que substitui a pausa entre fases).
 
-Com **"Todas de uma vez"**, essas pausas não acontecem. **Em qualquer escolha**, o workflow para no limite do `MAX_AI_EXECUTION_PERCENTAGE`, com um teste falhando e diante de uma questão nova em aberto. Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele também pergunta se commita o que já está pronto ou deixa sem commit (o padrão), como na Fase 1.3 do workflow, mas só quando o commit é possível sem tirar nada do lugar (nem `git stash`): só arquivos que a tarefa interrompida não tocou, com a suíte passando, a prova de cada tarefa pronta conferida (3.2) e sem dependência do que ela criou ou mudou; senão, ou na dúvida, avisa que fica sem commit; com o commit, as tarefas commitadas ficam `[Completada ✅]`; a retomada segue só as tarefas que não estão `[Completada ✅]` e confere com `git status` e `git log` o que ainda falta commitar.
+Com **"Todas de uma vez"**, essas pausas não acontecem. **Em qualquer escolha**, o workflow para no limite do `MAX_AI_EXECUTION_PERCENTAGE`, com um teste falhando, diante de uma questão nova em aberto e diante de um defeito que já existia ("Fora do plano"). Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele também pergunta se commita o que já está pronto ou deixa sem commit (o padrão), como na Fase 1.3 do workflow, mas só quando o commit é possível sem tirar nada do lugar (nem `git stash`): só arquivos que a tarefa interrompida não tocou, com a suíte passando, a prova de cada tarefa pronta conferida (3.2) e sem dependência do que ela criou ou mudou; senão, ou na dúvida, avisa que fica sem commit; com o commit, as tarefas commitadas ficam `[Completada ✅]`; a retomada segue só as tarefas que não estão `[Completada ✅]` e confere com `git status` e `git log` o que ainda falta commitar.
 
 ### Comunicação
 
@@ -322,6 +354,7 @@ Antes de considerar uma fase completa:
 - [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`); com o comando `jarvis proofs`, saída 0 na última execução, sem código alterado depois
 - [ ]  As três perguntas de "Integridade dos testes" respondidas, e todo teste alterado com o motivo registrado (não vale com `Run: nenhum`)
 - [ ]  Lint/formatação OK
+- [ ]  Nada fora do plano no diff; melhoria anotada em "Ideias adiadas" e defeito antigo levado à pessoa ("Fora do plano")
 - [ ]  Usuário validou o código
 - [ ]  `plan.md` atualizado com status
 - [ ]  Comentários adicionados no plan.md

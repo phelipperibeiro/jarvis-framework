@@ -149,6 +149,14 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 **Prova:**
 - {CA-01}: `run {nome} | {nome do teste}`
 
+## Ideias adiadas (se aplicável)
+
+> Só na tarefa pequena, que não tem `plan.md`; nos outros tamanhos, apague a seção. Escreva o título como `## Ideias adiadas`. Uma linha por ideia, no lugar de "Nenhuma.":
+> `| Ideia | Tipo | Surgiu em | Por que ficou fora |`
+> Tipo é `melhoria` ou `defeito`; "Surgiu em" é o número do passo. Regra: `rules-on-demand/engineering/eng.work-rules.md`, "Fora do plano". Apague esta nota ao preencher.
+
+Nenhuma.
+
 ---
 
 ## 3. Decisões Arquiteturais

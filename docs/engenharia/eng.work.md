@@ -44,6 +44,21 @@ Quando todas as fases terminam e a entrega tem frontend, ele **oferece testar no
 
 Quando todas as fases terminam, antes de perguntar o que fazer depois, ele confere se a entrega já mexeu na documentação do projeto (o diff desde a branch base no remoto, `origin/{base}`, altera `docs/`, o `README` ou equivalente; o `CHANGELOG` sozinho não conta; se o `git fetch` da base falhar, ele usa a cópia local e avisa). Se mexeu, não pergunta nada: a mensagem final lista os arquivos de documentação já atualizados. Se não mexeu, ele **oferece** gerar ou atualizar a documentação a partir da entrega, com **Sim** como padrão (opcional, não trava o fluxo, e não entra na conta de `MAX_AI_EXECUTION_PERCENTAGE`). Com Sim, usa o skill `eng-global-docs-write`, mostra a proposta, só grava com a sua aprovação e comita a atualização em separado. Com Não, segue direto. Nos dois casos, se a documentação ficou desatualizada ou incompleta, é o `/eng.pre-pr` (Gate 9) que aponta depois.
 
+### O que aparece no meio e não está no plano
+
+A entrega fica do tamanho que você aprovou. Quando surge algo fora do plano, o destino depende do que é:
+
+| O que apareceu | O que ele faz |
+|---|---|
+| Uma melhoria | Anota em "Ideias adiadas", no `plan.md` (na tarefa pequena, no `architecture.md`), e segue. Nada dela entra no commit |
+| Um defeito que já existia | Para na hora, mesmo com "Todas de uma vez", e pergunta: **Registrar e seguir**, **Corrigir nesta tarefa** ou **Parar aqui** |
+| Algo sem o qual a tarefa não funciona | Para e pergunta: é uma questão em aberto |
+| Um erro do código que ele acabou de escrever | Corrige |
+
+A mensagem final mostra a lista. Ele não abre issue a partir dela: isso é com você. O [`/eng.spec-consolidate`](./eng.spec-consolidate.md) leva as ideias para a página da funcionalidade.
+
+### Provas do plano inteiro
+
 Por último, antes de seguir para o próximo comando, ele roda as provas do plano inteiro com o `jarvis proofs`. Se algo falhar, para, corrige em commit próprio e roda de novo.
 
 ### Verificação independente dos testes
@@ -81,6 +96,12 @@ No fim, depois de todas as fases, até duas ofertas, nesta ordem (as duas opcion
 | Teste no navegador (só com frontend) | Sim, montar os cenários e testar no navegador · Não, seguir sem testar (como hoje) |
 | Documentação (só se o diff ainda não altera o guia de uso) | Sim, gerar ou atualizar agora · Não, seguir sem atualizar (como hoje) |
 
+Durante a execução, só quando aparece um defeito que já existia:
+
+| Pergunta | Opções |
+|---|---|
+| O que fazer com o defeito | Registrar e seguir · Corrigir nesta tarefa (a escolha já aprova a tarefa nova) · Parar aqui |
+
 E, na verificação independente dos testes, só quando há achado:
 
 | Pergunta | Opções |
@@ -94,12 +115,12 @@ Quando sai o commit, conforme a combinação (nada é commitado antes da sua val
 - **Um por tarefa:** com "Tarefa a tarefa", depois que você valida cada tarefa; com "Fase a fase" ou "Todas de uma vez", todos juntos ao fim da fase, um por tarefa. O teste de cada tarefa sai com ela; os que cruzam tarefas, e os que a análise do fim da fase acrescenta, saem no commit da `X.T`. Tarefas que mexem no mesmo arquivo sem dar para separar saem num commit só, com aviso, e tarefa sem mudança de arquivo não gera commit.
 - **Um commit só ao final:** depois da última fase.
 
-Em qualquer escolha, ele para no limite da IA, com um teste falhando ou diante de uma questão nova. Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele pergunta se commita agora o que já está pronto ou deixa sem commit para a retomada (o padrão). A pergunta só aparece quando dá para commitar sem mexer no que está em andamento (arquivos que a tarefa interrompida não tocou, com os testes passando e a prova de cada tarefa pronta conferida); senão, ele avisa e deixa sem commit. Numa retomada, segue só as tarefas que não estão completadas.
+Em qualquer escolha, ele para no limite da IA, com um teste falhando, diante de uma questão nova ou de um defeito que já existia. Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele pergunta se commita agora o que já está pronto ou deixa sem commit para a retomada (o padrão). A pergunta só aparece quando dá para commitar sem mexer no que está em andamento (arquivos que a tarefa interrompida não tocou, com os testes passando e a prova de cada tarefa pronta conferida); senão, ele avisa e deixa sem commit. Numa retomada, segue só as tarefas que não estão completadas.
 
 ## Regras que importam
 
 - **Só começa com o plano aprovado.** Ele lê a linha `Aprovado em:` do `plan.md`; sem ela, mostra o resumo e pergunta uma vez ([como funciona](./eng.start.md#a-aprovação-fica-gravada)). Na tarefa pequena, na correção trivial do [`eng.debug`](./eng.debug.md) e na manutenção de robô não há plano: vale a aprovação gravada no `debug-report.md` ou no `architecture.md`
-- **Mudou o que você aprovou?** Criar, tirar ou refazer uma tarefa, ou mudar um critério, para e pede a nova aprovação, mesmo com "Todas de uma vez". Marcar tarefa e escrever comentário não contam
+- **Mudou o que você aprovou?** Criar, tirar ou refazer uma tarefa, ou mudar um critério, para e pede a nova aprovação, mesmo com "Todas de uma vez". Marcar tarefa, escrever comentário e anotar uma ideia adiada não contam
 - **Não faz push nem abre PR** (isso é do `eng.pr`)
 - **Nunca usa `git add .`** e nunca commita sem sua aprovação da fase (ou da tarefa, com "Tarefa a tarefa") nem com testes falhando
 - **Não move cards** no board
