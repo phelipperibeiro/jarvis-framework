@@ -76,6 +76,10 @@ Leia os arquivos da sessão em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:
 2. **`architecture.md`** - Entender decisões arquiteturais
 3. **`plan.md`** - Identificar fase atual e tarefas
 
+**Conferência com o git.** Com os arquivos lidos, e antes da 1.2, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md` e siga-a. Ela vale no início de toda execução e **sempre que a conversa for resumida**: nesse caso, releia o `plan.md` e confira de novo antes do próximo passo.
+
+**O que já foi respondido não é perguntado de novo.** Antes de qualquer pergunta deste comando, veja `Respondido durante a execução:` no cabeçalho do `plan.md`: se a resposta sobre o mesmo ponto está lá, use-a e diga em uma linha que a usou.
+
 **Sem `plan.md`, ou com ele já concluído e uma correção nova por implementar** (Regra 0.4 do Gate 0): veja "Se faltar o plan.md" (Tratamento de Situações) antes de seguir. Nos dois casos em que o plano é dispensado, a 1.2, a 1.3 e os avisos sobre o `plan.md` não se aplicam.
 
 **Tarefa `pequeno` sem `plan.md`** (`tamanho` do `context.md`): o plano são os passos do `architecture.md`. Siga "Tarefa `pequeno`" (Tratamento de Situações), que diz o que muda neste comando.
@@ -110,11 +114,11 @@ Pergunte com `AskUserQuestion`, uma pergunta por decisão (padrão primeiro):
 | **Commits** | **Um por fase (como hoje)** / **Um por tarefa** (mostre "até N commits", com o mesmo N) / **Um commit só ao final** |
 | **Depois do work** | **Rodar o `/eng.pre-pr`** / **Rodar o `/eng.pr`** (sem o `/eng.pre-pr`) / **Fluxo normal (como hoje)** (só a mensagem final; o usuário segue os próximos comandos manualmente) |
 
-- Grave as escolhas no cabeçalho do `plan.md` (`Execução:`, `Commits:`, `Depois do work:`). Retomada com escolhas já gravadas: uma pergunta só, **"Manter as escolhas ({resumo})?"** (Manter / Mudar).
+- Grave as escolhas no cabeçalho do `plan.md` (`Execução:`, `Commits:`, `Depois do work:`). Retomada com escolhas já gravadas: não pergunte. Mostre `Sigo com: {resumo das três escolhas}. Para mudar, é só dizer.` e siga. Instrução da pessoa que já traz outra escolha (como a do `/eng.pre-pr`, "no 'Depois do work', rodar o `/eng.pr`") troca só aquela, no cabeçalho, e mantém as outras.
 - **Em qualquer escolha**, o limite de execução, um teste falhando, uma questão nova em aberto e um defeito que já existia **param** a execução e voltam a perguntar. **Parada no meio de uma fase cujo commit só sai no fim dela** (com "Um por fase", em qualquer execução; com "Um por tarefa", em "Fase a fase" ou "Todas de uma vez"; tabela "Quando sai o commit", abaixo): confira, antes de perguntar e sem tirar nada do lugar (nem `git stash`, nem mover arquivos), se dá para commitar o que já está pronto: o commit leva só arquivos que a tarefa interrompida não tocou (sem `git add -p`, um arquivo compartilhado não se separa), a suíte passa agora e as tarefas prontas não dependem do que ela criou ou mudou. Se der, pergunte se commita agora (um commit por tarefa pronta, com "Um por tarefa"; um da fase parcial, com "Um por fase") ou se deixa sem commit (o padrão: o código fica no diretório de trabalho para a retomada). Se não der, ou na dúvida, não pergunte: avise que fica sem commit. Com o commit, marque as tarefas commitadas `[Completada ✅]` e deixe a fase `[Em Progresso ⏰]`. Com "Um commit só ao final", não há commit parcial.
 - Com **Todas de uma vez**, a escolha é a aprovação das fases: as pausas da Fase 2.2 e da 6.1 não acontecem.
 - Com **Tarefa a tarefa**, o ciclo das Fases 2 a 6 roda para cada tarefa do `plan.md` (cada `### {fase}.{n}`, inclusive a `{fase}.T`): o plano da tarefa e a pausa (2.1 e 2.2), a implementação, as validações e os testes só da tarefa (3.1 a 3.3), o resultado e a pausa para a validação (4.1), a marcação no `plan.md` (5.1) e a pergunta pela próxima tarefa (6.1). Detalhes em cada fase. A **`{fase}.T`** (Testes da Fase) é a última tarefa da fase: roda depois das tarefas numeradas, e a 3.3 dela olha a fase inteira.
-- **Retomada no meio de uma fase**, em qualquer execução: as tarefas concluídas estão `[Completada ✅]` (com "Tarefa a tarefa", marcadas a cada tarefa validada, mesmo antes do commit da fase; nas outras execuções, no fim da fase ou no commit da parada); confira com `git status` e `git log` o que já tem código e o que já foi commitado, siga só as tarefas que não estão `[Completada ✅]` (o commit que faltar delas sai no momento da tabela abaixo) e, se não der para saber de onde seguir, pergunte. Com **Tarefa a tarefa** (escolhida agora ou mantida), a tarefa da retomada é a `[Em Progresso ⏰]` da fase atual da 1.2 ou, se não houver, a primeira `[Não Iniciada ⏳]`; se a escolha acabou de mudar para "Tarefa a tarefa", as tarefas feitas antes com "Fase a fase" ou "Todas de uma vez" podem não estar marcadas (elas só são marcadas no fim da fase ou no commit da parada): confira antes de seguir.
+- **Retomada no meio de uma fase**, em qualquer execução: as tarefas concluídas estão `[Completada ✅]` (com "Tarefa a tarefa", marcadas a cada tarefa validada, mesmo antes do commit da fase; nas outras execuções, no fim da fase ou no commit da parada); a conferência da 1.1 já diz o que tem código e o que foi commitado; siga só as tarefas que não estão `[Completada ✅]` (o commit que faltar delas sai no momento da tabela abaixo) e, se não der para saber de onde seguir, pergunte. Com **Tarefa a tarefa** (escolhida agora ou mantida), a tarefa da retomada é a `[Em Progresso ⏰]` da fase atual da 1.2 ou, se não houver, a primeira `[Não Iniciada ⏳]`; se a escolha acabou de mudar para "Tarefa a tarefa", as tarefas feitas antes com "Fase a fase" ou "Todas de uma vez" podem não estar marcadas (elas só são marcadas no fim da fase ou no commit da parada): confira antes de seguir.
 - **Quando sai o commit**, em cada combinação. Nada é commitado antes da validação do usuário; com "Todas de uma vez", a escolha é a aprovação:
 
   | Execução | Um por fase | Um por tarefa | Um commit só ao final |
@@ -214,7 +218,7 @@ Para cada tarefa da fase (com **Tarefa a tarefa**, só a tarefa aprovada na 2.2)
 
 **Apareceu algo que não está no plano?** Não mexa: siga "Fora do plano" de `$IDE/rules-on-demand/engineering/eng.work-rules.md`. Melhoria vira uma linha em "Ideias adiadas" e fica fora do commit; defeito que já existia para a execução e vai à pessoa na hora; o que a tarefa precisa para funcionar é questão em aberto.
 
-**Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.work`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário. A questão muda documento já aprovado: a linha `Aprovado em:` segue "Aprovação gravada" de `eng.transitions-rules.md` (Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação).
+**Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, registre o envio ("Registro da execução" da `eng.work-rules.md`) e consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.work`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário. A questão muda documento já aprovado: a linha `Aprovado em:` segue "Aprovação gravada" de `eng.transitions-rules.md` (Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação).
 
 ### 3.2 Executar Validações Locais
 
@@ -283,7 +287,7 @@ Se a 3.3.1 listou algo, escolha a abordagem baseada na **estratégia definida no
 
 **Opção A: Testes manuais (unitário/integração tradicional)**
 
-Invoque o agente [eng.qa.testing-engineer]($IDE/agents/engineering/qa/eng.qa.testing-engineer.md) para:
+Registre o envio ("Registro da execução" da `eng.work-rules.md`) e invoque o agente [eng.qa.testing-engineer]($IDE/agents/engineering/qa/eng.qa.testing-engineer.md) para:
 
 - Escrever testes unitários/integração para código novo
 - Cobrir casos de sucesso e erro identificados
@@ -409,6 +413,8 @@ git commit -m "{TASK_MANAGER_KEY} {tipo}({escopo}): {descrição da fase}
 Critérios: {CA-NN fechados neste commit, separados por vírgula; nenhum fechado = sem esta linha}
 Refs: {TASK_MANAGER_KEY}"
 ```
+
+**Depois de cada commit**, atualize `Último commit:` no cabeçalho do `plan.md` ("Registro da execução" da `eng.work-rules.md`).
 
 **Regras de commit:**
 - Sempre referenciar o `TASK_MANAGER_KEY` no início e no `Refs:`
@@ -556,7 +562,7 @@ Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Ofe
    ```
 
 2. **Monte o Pedido 1.** Copie os critérios e as provas sem reescrever nem resumir. Entram também o caminho do `proofs.md` (sem o comando `jarvis proofs`, os resultados conferidos à mão), a base e o commit de cada repositório e o `tipo` do `context.md` (sem o arquivo, `feature`): com `hotfix`, ele julga só o teste que reproduz o defeito. Não entra nada da conversa, dos comentários das fases nem da sua opinião.
-3. **Abra um subagente novo, nunca `fork`**, que herdaria a conversa. Guarde a saída de `git rev-parse HEAD` e `git status --porcelain`, em cada repositório da entrega, antes de abrir o subagente e de novo quando ele terminar. Mudou: **pare** e mostre o que mudou, sem desfazer nada. Não mudou: grave a resposta dele no `verification.md` como veio.
+3. **Abra um subagente novo, nunca `fork`**, que herdaria a conversa. Antes de abrir, registre o envio ("Registro da execução" da `eng.work-rules.md`). Guarde a saída de `git rev-parse HEAD` e `git status --porcelain`, em cada repositório da entrega, antes de abrir o subagente e de novo quando ele terminar. Mudou: **pare** e mostre o que mudou, sem desfazer nada. Não mudou: grave a resposta dele no `verification.md` como veio.
    - **IDE sem subagente:** faça você o julgamento, com "Feita por: quem escreveu o código" e o alerta do template, e mostre o Pedido 1 pronto para colar numa sessão nova.
 4. **Sem achado:** mostre a contagem de "Sustenta?" e siga.
 5. **Com achado**, liste todos. Com **Todas de uma vez**, corrija direto; nas outras execuções, pergunte **"Corrigir os achados da verificação agora?"**: **Sim, corrigir numa passada** / **Não, seguir com os achados abertos (como hoje)**.
@@ -613,7 +619,7 @@ Vale com `tamanho: pequeno` no `context.md` e sem `plan.md`. Os passos da seçã
 1. **Aprovação:** a do `architecture.md` (Gate 0.4). Ela vale como a da 2.2.
 2. **Sem as perguntas da 1.3:** os passos são feitos de uma vez, com um commit só no fim, e o "Depois do work" é o fluxo normal. Não grave essas escolhas.
 3. **Limite de execução:** conta os passos, com mínimo de um: `max(1, floor(passos × MAX_AI_EXECUTION_PERCENTAGE / 100))`. Ao atingi-lo, pare e reporte como sempre.
-4. **Provas:** rode `jarvis proofs {TASK_MANAGER_KEY}`, sem `--fase`. O nome real do teste e o status são escritos no próprio passo; isso não muda o que foi aprovado. As ideias fora do plano vão para "Ideias adiadas", depois dos passos.
+4. **Provas:** rode `jarvis proofs {TASK_MANAGER_KEY}`, sem `--fase`. O nome real do teste e o status são escritos no próprio passo; isso não muda o que foi aprovado. As ideias fora do plano vão para "Ideias adiadas", depois dos passos. Respostas, subagentes e último commit vão para o cabeçalho do `architecture.md` ("Registro da execução" da `eng.work-rules.md`).
 5. **Ainda é pequena?** Confira depois das provas, antes de mostrar o resultado, e de novo antes de cada commit. Conte os arquivos da entrega (`git diff --name-only origin/{Branch base}...HEAD`, ou a base local sem remoto, e `git status --porcelain --untracked-files=all`) pela regra de "Tamanho da Tarefa" do skill `jarvis-context-detect`, sem os que já estavam alterados por outro motivo; na dúvida, o arquivo conta. **Pare** se passou de 3 arquivos, se falta um sexto passo ou se apareceu um tema sensível: não faça o commit, deixe o código como está e liste o que cresceu. Pergunte com `AskUserQuestion` **"A tarefa cresceu: {motivo}. Como seguir?"**
    - **Rodar o `/eng.plan`** (recomendada): cria o `plan.md` a partir dos passos, e a tarefa passa a `médio`.
    - **Voltar ao tamanho aprovado:** a pessoa diz o que sai da entrega; só ela decide o que desfazer.

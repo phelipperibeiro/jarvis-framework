@@ -63,7 +63,7 @@ Nas perguntas "Depois do work", "O que fazer com o plano?", no teto de rodadas, 
 ### Recomendado
 
 - Mostre, na própria opção, o que muda na prática (ex.: "Todas de uma vez (6 de 6 tarefas)", "Um por tarefa (até 6 commits)").
-- No `eng.work`, grave as escolhas no cabeçalho do `plan.md`; numa retomada, pergunte uma vez se mantém.
+- No `eng.work`, grave as escolhas no cabeçalho do `plan.md`; numa retomada, mostre-as em uma linha e siga, sem perguntar.
 
 ## Aprovação gravada
 
@@ -91,7 +91,7 @@ Fonte única da linha `Aprovado em:`; os outros arquivos apontam para cá. A con
 |---|---|---|
 | `architecture.md` | Escopo, critérios de aceite, componentes, decisões e questões em aberto | Linha em "Ideias adiadas", histórico, correção de link ou de português |
 | Passos do `architecture.md` (tarefa `pequeno`) | O mesmo que nas tarefas do `plan.md` | O mesmo que no `plan.md` |
-| `plan.md` | Criar, tirar ou reordenar fase ou tarefa; mudar o que, onde ou como fazer, os critérios, o tipo da prova ou o que ela confere | Status, comentários de fase, linha em "Ideias adiadas", escolhas do início (`Execução:`, `Commits:`, `Depois do work:`), nome real do teste na prova, variante detalhada do `Run`, `(a conferir)`, histórico, correção de link ou de português |
+| `plan.md` | Criar, tirar ou reordenar fase ou tarefa; mudar o que, onde ou como fazer, os critérios, o tipo da prova ou o que ela confere | Status, comentários de fase, linha em "Ideias adiadas", escolhas do início (`Execução:`, `Commits:`, `Depois do work:`), registro da execução (`Respondido durante a execução:`, `Subagentes enviados:`, `Último commit:`), nome real do teste na prova, variante detalhada do `Run`, `(a conferir)`, histórico, correção de link ou de português |
 | `debug-report.md` | A correção proposta | O resto |
 
 Quando algo que conta precisa mudar num documento já aprovado:

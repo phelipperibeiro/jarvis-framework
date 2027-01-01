@@ -172,7 +172,7 @@ test("a opção \"Corrigir … e seguir para o PR\" (#259): linha do PR Brief, r
   for (const rotulo of ["Corrigir as ⚪ e seguir para o PR", "Corrigir as 🟡 e as ⚪ e seguir para o PR"]) {
     assert.ok(read(GUIA_PRE_PR).includes(rotulo), `${GUIA_PRE_PR} sem "${rotulo}". ${DE_PROPOSITO}`);
   }
-  // O atalho depende de rótulos do /eng.work: a opção "Rodar o /eng.pr" do "Depois do work" e a pergunta da retomada.
+  // O atalho depende de rótulos do /eng.work: a opção "Rodar o /eng.pr" do "Depois do work" e a retomada, que troca só essa escolha.
   const work = read(WORK);
   const depois = work.split("\n").find((l) => l.startsWith("| **Depois do work** |"));
   assert.ok(depois, `${WORK} sem a linha "Depois do work" da 1.3. ${DE_PROPOSITO}`);
@@ -180,10 +180,13 @@ test("a opção \"Corrigir … e seguir para o PR\" (#259): linha do PR Brief, r
     depois.includes("**Rodar o `/eng.pr`**"),
     `${WORK}: o "Depois do work" sem a opção "Rodar o \`/eng.pr\`", que o atalho do pre-pr cita. ${DE_PROPOSITO}`
   );
-  assert.ok(work.includes("Manter as escolhas"), `${WORK} sem a pergunta "Manter as escolhas". ${DE_PROPOSITO}`);
   assert.ok(
-    regra.includes("no \"Depois do work\", \"Rodar o `/eng.pr`\"") && regra.includes("\"Manter as escolhas?\""),
-    `${PRE_PR_RULES}: a opção nova sem o aviso de "Mudar" para "Rodar o \`/eng.pr\`". ${DE_PROPOSITO}`
+    work.includes("troca só aquela, no cabeçalho, e mantém as outras"),
+    `${WORK}: a retomada não troca o "Depois do work" pela instrução do pre-pr. ${DE_PROPOSITO}`
+  );
+  assert.ok(
+    regra.includes("troca a escolha gravada no \"Depois do work\" por \"Rodar o `/eng.pr`\" e mantém as outras, sem perguntar"),
+    `${PRE_PR_RULES}: a opção nova sem dizer que o /eng.work troca o "Depois do work" para "Rodar o \`/eng.pr\`". ${DE_PROPOSITO}`
   );
 });
 

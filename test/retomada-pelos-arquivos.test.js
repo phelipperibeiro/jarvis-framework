@@ -1,0 +1,243 @@
+// Retomar pelo que está nos arquivos e no git, não na conversa (#305): os campos do cabeçalho do plano, a conferência
+// com o git e o que cada comando faz quando a sessão e o git discordam.
+// Rode com: npm run test:filtro
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parsePlan } from "../bin/lib/proofs/plan-reader.js";
+import { validateArchitecture } from "../bin/lib/validate/architecture.js";
+import { validatePlan } from "../bin/lib/validate/plan.js";
+import { validateSteps } from "../bin/lib/validate/steps.js";
+import { ARQUITETURA as ARQUITETURA_OK, PLANO as PLANO_OK, erros, trocar } from "./validate-helpers.js";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+
+const DE_PROPOSITO =
+  "A retomada pelos arquivos é guardada de propósito (#305): ao mudar o texto, atualize regra, workflow, template, guia e este teste juntos.";
+
+const REGRA = "rules-on-demand/engineering/eng.reconcile-rules.md";
+const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
+const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
+const WARM_UP = "rules-on-demand/warm-up-resume-rules.md";
+const WORK = "workflows/engineering/eng.work.md";
+const EPLAN = "workflows/engineering/eng.plan.md";
+const PLANO = "templates/engineering/plan-template.md";
+const ARQUITETURA = "templates/engineering/architecture-template.md";
+
+const CAMPOS = ["Respondido durante a execução", "Subagentes enviados", "Último commit"];
+const VAZIOS = `> **Respondido durante a execução:** nenhum
+>
+> **Subagentes enviados:** nenhum
+>
+> **Último commit:** —
+>
+`;
+const PREENCHIDOS = `> **Respondido durante a execução:**
+> - 2027-01-02, 1.2, commit na parada: "Deixar sem commit"
+>
+> **Subagentes enviados:**
+> - eng.qa.testing-engineer, 1.2: voltou
+>
+> **Último commit:** \`api@1a2b3c4\` "EX-1 feat(auth): criar AuthService"
+>
+`;
+
+// Trecho de um título até o próximo título do mesmo nível ou acima. Dentro de um bloco de código, "# …" é comentário.
+function secao(arquivo, titulo) {
+  const linhas = read(arquivo).split("\n");
+  let codigo = false;
+  const niveis = linhas.map((l) => {
+    if (/^\s*```/.test(l)) codigo = !codigo;
+    return codigo ? 0 : (l.match(/^(#+) /)?.[1].length ?? 0);
+  });
+  const inicio = linhas.findIndex((l, i) => niveis[i] && l.replace(/^#+ /, "").startsWith(titulo));
+  assert.notEqual(inicio, -1, `${arquivo} sem a seção "${titulo}". ${DE_PROPOSITO}`);
+  const fim = niveis.findIndex((n, i) => i > inicio && n && n <= niveis[inicio]);
+  return linhas.slice(inicio, fim === -1 ? undefined : fim).join("\n");
+}
+
+function exige(onde, texto, frases) {
+  for (const frase of frases) assert.match(texto, frase, `${onde} sem ${frase}. ${DE_PROPOSITO}`);
+}
+
+const registro = () => secao(REGRA_WORK, "Registro da execução");
+
+test("retomada: branch diferente da gravada para e pergunta, sem trocar", () => {
+  exige(REGRA, read(REGRA), [
+    /^\| A branch atual não é a gravada \| Pare e pergunte\. Não troque de branch \| Igual \|$/m,
+    /`Branch:` do `architecture\.md`\) \| `git branch --show-current`/,
+  ]);
+});
+
+test("retomada: mudança que não casa com a fase é listada e perguntada, sem descartar nada", () => {
+  exige(REGRA, read(REGRA), [
+    /^\| Mudança sem commit que não casa com a fase atual \| Pare, liste os arquivos e pergunte \|/m,
+    /\*\*Nada é descartado\.\*\* Na conferência, `git stash`, `git checkout`, `git restore`, `git reset` e `git clean` são proibidos, e nenhum arquivo é movido ou apagado\./,
+  ]);
+  exige(REGRA, secao(REGRA, "Mudança que casa"), [
+    /"Onde fazer" da fase atual, o teste dela/,
+    /tarefa já `\[Completada ✅\]` cujo commit ainda não saiu/,
+    /Na dúvida, não casa\./,
+    /\*\*Deixar como está e seguir\*\*.+\*\*Fazem parte da tarefa\*\*.+\*\*Parar aqui\*\*/,
+  ]);
+});
+
+test("retomada: fase não iniciada com commit é marcada depois da prova verde", () => {
+  const texto = secao(REGRA, "Fase com commit");
+  exige(REGRA, texto, [
+    /rode `jarvis proofs \{TASK_MANAGER_KEY\} --fase \{N\}`/,
+    /marque `\[Completada ✅\]` só as tarefas com todas as provas verdes/,
+    /Sem `Prova:`, vale o commit\./,
+    /a fase também fica `\[Completada ✅\]`\. Não a refaça e não pergunte\./,
+    /Prova vermelha: a tarefa continua pendente\./,
+    /Não dá para saber de que fase é o commit: mostre-o e pergunte\./,
+  ]);
+  exige(REGRA, read(REGRA), [/^\| Fase `\[Não Iniciada ⏳\]` ou `\[Em Progresso ⏰\]` com o commit dela na branch \| "Fase com commit", abaixo \| Mostram e seguem \|$/m]);
+});
+
+test("retomada: plano e git em contradição, vale o git e a diferença é mostrada", () => {
+  exige(REGRA, secao(REGRA, "O que fazer"), [
+    /\*\*Em desacordo, vale o git\.\*\* Mostre a diferença com o que cada um diz/,
+    /\*\*Só o `eng\.work` corrige o `plan\.md`\.\*\*/,
+  ]);
+});
+
+test("retomada: último commit que sumiu é comparado pelos títulos, com aviso", () => {
+  exige(REGRA, read(REGRA), [
+    /^\| O `Último commit:` não está mais na branch \| Avise `ℹ️ Histórico reescrito: \{sha\} não está mais na branch`, ache cada fase pelo título do commit e atualize o campo \| Avisam e comparam pelo título \|$/m,
+    /git merge-base --is-ancestor \{sha\} HEAD/,
+  ]);
+});
+
+test("retomada: a conferência de git existe só na regra comum", () => {
+  exige(WARM_UP, read(WARM_UP), [/^3\. \*\*Código\.\*\*.+"O que ler" de `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md`, e só por ela: aqui nada é corrigido nem perguntado\.$/m]);
+  for (const [onde, texto] of [
+    [WORK, secao(WORK, "Fase 1: Leitura da Sessão")],
+    [REGRA_WORK, secao(REGRA_WORK, "Interação com Usuário")],
+    [WARM_UP, read(WARM_UP).match(/^3\. .+$/m)[0]],
+  ]) {
+    assert.doesNotMatch(texto, /git (status|log|merge-base)/, `${onde} repete a conferência. ${DE_PROPOSITO}`);
+  }
+});
+
+test("retomada: fase completada sem commit nem código para e pergunta", () => {
+  exige(REGRA, secao(REGRA, "Fase sem commit nem código"), [
+    /Não entram aqui a fase cujo commit ainda vai sair, com o código no diretório de trabalho, nem a tarefa que não muda arquivo\./,
+    /Pare e pergunte com `AskUserQuestion`/,
+    /\*\*Vou procurar o código \(parar aqui\)\*\*.+\*\*Refazer a fase\*\*.+\*\*Manter completada\*\*/,
+  ]);
+});
+
+test("retomada: o warm-up mantém os 9 itens e grava só o context.md", () => {
+  const itens = read(WARM_UP).match(/^\d\. \*\*[^*]+\*\*/gm).map((l) => Number(l[0]));
+  assert.deepEqual(itens, [1, 2, 3, 4, 5, 6, 7, 8, 9], DE_PROPOSITO);
+  exige(WARM_UP, read(WARM_UP), [
+    /só o `context\.md` é gravado/,
+    /um único `## Retomada \(\{AAAA-MM-DD\}\)` no `context\.md` da sessão/,
+    /local e remota, commits sobre a base, mudanças sem commit, se já foi mergeada\./,
+  ]);
+});
+
+test("retomada: o plano passa no validate com e sem os três campos", () => {
+  const opcoes = { architecture: ARQUITETURA_OK, template: read(PLANO) };
+  const ancora = "> **Aprovado em:**";
+  for (const campo of CAMPOS) assert.ok(!PLANO_OK.includes(campo), "o exemplo sem os campos não pode tê-los");
+  for (const campos of ["", VAZIOS, PREENCHIDOS]) {
+    const texto = trocar(PLANO_OK, ancora, `${campos}${ancora}`);
+    assert.deepEqual(erros(validatePlan(texto, opcoes)), [], campos);
+    assert.deepEqual(parsePlan(texto).tasks, parsePlan(PLANO_OK).tasks.map((t) => deslocar(t, campos)), "os campos não mudam as tarefas");
+  }
+  const cabecalho = read(PLANO).split("\n---\n")[0];
+  assert.ok(cabecalho.includes(VAZIOS), `${PLANO} sem os três campos vazios no cabeçalho. ${DE_PROPOSITO}`);
+  exige(PLANO, cabecalho, [/Retomou a tarefa, ou a conversa foi resumida\? Releia este arquivo e confira com o git antes de seguir/]);
+});
+
+// As linhas das tarefas descem com o cabeçalho maior; o resto da tarefa tem de ser igual.
+function deslocar(valor, campos) {
+  const n = campos.split("\n").length - 1;
+  if (Array.isArray(valor)) return valor.map((v) => deslocar(v, campos));
+  if (!valor || typeof valor !== "object") return valor;
+  return Object.fromEntries(
+    Object.entries(valor).map(([k, v]) => [k, k === "line" && typeof v === "number" ? v + n : deslocar(v, campos)])
+  );
+}
+
+test("retomada: a resposta é gravada antes do próximo passo", () => {
+  exige(REGRA_WORK, registro(), [
+    /Grave na hora, e não no fim da fase\./,
+    /\*\*Resposta da pessoa:\*\* grave a linha .+ assim que ela chegar, antes do próximo passo\./,
+    /^\| Escolhas do início e aprovação \|/m,
+    /^\| Questão nova \| Seção 8 do `architecture\.md`, e uma linha no campo com o link dela \|$/m,
+    /^\| Validação de fase ou tarefa, commit na parada, ofertas do fim, achados da verificação e o que mais for respondido \| `Respondido durante a execução:` \|$/m,
+    /a linha `Aprovado em:` fica como está/,
+  ]);
+  exige(TRANSICOES, read(TRANSICOES), [/^\| `plan\.md` \|.+registro da execução \(`Respondido durante a execução:`, `Subagentes enviados:`, `Último commit:`\)/m]);
+  exige(WORK, secao(WORK, "5.3 Commit da Fase"), [/\*\*Depois de cada commit\*\*, atualize `Último commit:` no cabeçalho do `plan\.md`/]);
+});
+
+test("retomada: subagente é gravado antes de ser enviado, nos três pontos", () => {
+  exige(REGRA_WORK, registro(), [
+    /grave a linha com `enviado` \*\*antes\*\* de enviá-lo, e troque por `voltou` quando a resposta chegar\. Vale para todo subagente do `eng\.work`/,
+  ]);
+  exige(WORK, secao(WORK, "3.1 Implementar Código"), [/registre o envio \("Registro da execução" da `eng\.work-rules\.md`\) e consulte `eng\.advisor\.agent`/]);
+  exige(WORK, secao(WORK, "3.3.2"), [/Registre o envio \("Registro da execução" da `eng\.work-rules\.md`\) e invoque o agente/]);
+  exige(WORK, secao(WORK, "6.2 Se Todas"), [/Antes de abrir, registre o envio \("Registro da execução" da `eng\.work-rules\.md`\)\./]);
+});
+
+test("retomada: a tarefa pequena grava no cabeçalho do architecture.md", () => {
+  const curto = read("test/fixtures/validate/architecture-pequeno.md");
+  const opcoes = { template: read(ARQUITETURA), size: "pequeno" };
+  for (const campos of ["", VAZIOS, PREENCHIDOS]) {
+    const texto = trocar(curto, "> **Aprovado em:**", `${campos}> **Aprovado em:**`);
+    assert.deepEqual(erros(validateArchitecture(texto, opcoes)), [], campos);
+    assert.deepEqual(erros(validateSteps(texto, opcoes)), [], campos);
+  }
+  exige(REGRA_WORK, registro(), [/na tarefa `pequeno`, os mesmos campos vão para o cabeçalho do `architecture\.md`, só quando há o que gravar/]);
+  exige(WORK, secao(WORK, "Tarefa `pequeno`"), [/Respostas, subagentes e último commit vão para o cabeçalho do `architecture\.md`/]);
+  exige(ARQUITETURA, secao(ARQUITETURA, "Passos (se aplicável)"), [/vai para o cabeçalho deste documento/]);
+  exige(EPLAN, read(EPLAN), [/O registro da execução .+ vai para o cabeçalho dele\./]);
+});
+
+test("retomada: dado sensível na resposta vira [removido]", () => {
+  exige(REGRA_WORK, registro(), [/E-mail, senha ou token na resposta vira `\[removido\]`\./]);
+});
+
+test("retomada: resposta gravada é usada sem nova pergunta", () => {
+  exige(WORK, secao(WORK, "1.1 Carregar Arquivos"), [
+    /\*\*O que já foi respondido não é perguntado de novo\.\*\* Antes de qualquer pergunta deste comando, veja `Respondido durante a execução:`/,
+    /use-a e diga em uma linha que a usou/,
+  ]);
+});
+
+test("retomada: subagente enviado é conferido antes de enviar outro", () => {
+  exige(REGRA, secao(REGRA, "Subagente que não voltou"), [
+    /não mande outro ainda/,
+    /Ainda roda: espere\./,
+    /Não deixou nada: troque por `não voltou` e só então envie outro\./,
+  ]);
+});
+
+test("retomada: o eng.work confere depois do Gate 0", () => {
+  const texto = secao(WORK, "1.1 Carregar Arquivos");
+  exige(WORK, texto, [/Com os arquivos lidos, e antes da 1\.2, leia `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md` e siga-a\./]);
+  exige(REGRA, secao(REGRA, "Quando conferir"), [/\*\*No início do comando\*\*, depois do Gate 0/]);
+});
+
+test("retomada: conversa resumida pede a releitura do plano e a conferência", () => {
+  exige(REGRA, secao(REGRA, "Quando conferir"), [/\*\*Sempre que a conversa for resumida\*\* no meio do comando: releia o `plan\.md` e faça a conferência antes do próximo passo\./]);
+  exige(WORK, secao(WORK, "1.1 Carregar Arquivos"), [/\*\*sempre que a conversa for resumida\*\*: nesse caso, releia o `plan\.md` e confira de novo antes do próximo passo\./]);
+});
+
+test("retomada: as escolhas são mostradas, sem pergunta", () => {
+  exige(WORK, secao(WORK, "1.3 Escolhas do início"), [
+    /Retomada com escolhas já gravadas: não pergunte\. Mostre `Sigo com: \{resumo das três escolhas\}\. Para mudar, é só dizer\.` e siga\./,
+  ]);
+  exige(REGRA, secao(REGRA, "O que fazer"), [/\*\*Tudo de acordo:\*\* mostre uma linha e siga, sem nenhuma pergunta:/]);
+  exige(TRANSICOES, read(TRANSICOES), [/numa retomada, mostre-as em uma linha e siga, sem perguntar\./]);
+  for (const arquivo of [WORK, TRANSICOES, "rules-on-demand/engineering/eng.pre-pr-rules.md"]) {
+    assert.doesNotMatch(read(arquivo), /Manter as escolhas/, `${arquivo} ainda pergunta se mantém as escolhas. ${DE_PROPOSITO}`);
+  }
+});
