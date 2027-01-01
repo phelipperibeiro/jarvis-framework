@@ -35,7 +35,7 @@ Cada fase:
 4. Calibra o plano pelo contexto (veja abaixo)
 5. Divide o trabalho em fases incrementais, ordenadas por dependência
 6. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo. Cada tarefa leva a sua prova (veja "Prova de cada tarefa"), e um teste que dependeria da tarefa seguinte junta as duas
-7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem a tarefa `X.T`, toda tarefa tem o que, onde, como e prova, e cita um critério ou diz que é preparação, todo critério tem ao menos uma prova, todo comando tem origem) e corrige antes de mostrar
+7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem a tarefa `X.T`, toda tarefa tem o que, onde, como e prova, e cita um critério ou diz que é preparação, todo critério tem ao menos uma prova, todo comando tem origem) e corrige antes de mostrar. Depois, o [`jarvis validate`](../comandos.md#forma-dos-documentos-jarvis-validate) confere a forma do plano; o que continuar depois de três correções aparece para você
 8. Apresenta o plano, discute ajustes e confirma com você antes de seguir
 
 Todos os status começam como não iniciados (⏳). Ao longo do `eng.work` eles passam a em progresso (⏰), completada (✅) ou bloqueada (🚫), sempre com **uma só fase em progresso por vez**.

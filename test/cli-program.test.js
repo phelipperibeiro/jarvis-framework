@@ -43,6 +43,7 @@ test("buildProgram: os 16 comandos com ENV.md têm --env antes do --env-file (#2
     ["fork"],
     ["daily-report"],
     ["proofs"],
+    ["validate"],
     ["vcs", "create-merge"],
     ["tasks", "comment"],
   ];
