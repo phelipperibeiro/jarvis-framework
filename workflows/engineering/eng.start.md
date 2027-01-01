@@ -163,12 +163,22 @@ Se `CENTRAL_DOCS_STORAGE` estiver configurado no ENV.md, buscar docs relacionado
 
 Os documentos de trabalho da tarefa (PRD, FRD, ARD, RFC, SPEC) ficam em `$PROD_DOCS`/`$ENG_DOCS`: leia-os de lá primeiro; não achando, busque em `decisions/` pela skill `jarvis-docs-central` (Modo 1) — pode já ter sido consolidado e removido de `$JARVIS_DOCS` (#220).
 
-**Passo 3:** Incorporar ao contexto antes de prosseguir para análise
+**Passo 3:** Ler as decisões em vigor do produto:
+
+```bash
+jarvis docs fetch {SQUAD}/{WORKSPACE}/decisoes.md
+```
+
+- **Saída 0:** separe as de status `ativa` cujo Escopo toca a tarefa. Cada uma é citada na seção 3 do `architecture.md` com "segue" ou "substitui", em qualquer tamanho, por "Registro de decisões" de `eng.start-rules.md`.
+- **Saída 2:** a página ainda não existe. Siga sem avisar: não é erro.
+- **Outra saída:** avise em uma linha que as decisões não foram lidas e siga.
+
+**Passo 4:** Incorporar ao contexto antes de prosseguir para análise
 
 **Comportamento:**
 - Se docs encontrados → carregar e exibir resumo
 - Se não encontrados → seguir com os documentos de trabalho em `$JARVIS_DOCS` e o card
-- Se `CENTRAL_DOCS_STORAGE` vazio → pular só a busca no Central docs; os documentos de trabalho em `$JARVIS_DOCS` e o card seguem
+- Se `CENTRAL_DOCS_STORAGE` vazio → pular só a busca no Central docs, inclusive a das decisões, sem chamar o CLI; os documentos de trabalho em `$JARVIS_DOCS` e o card seguem
 
 ### 2.3 Análise do Requisito
 
@@ -336,6 +346,8 @@ Preencha **TODAS** as seções do tamanho da tarefa com as informações coletad
 
 **Nove assuntos (seção 6.0):** responda a tabela pela seção "Nove assuntos" de `eng.start-rules.md`, que diz quais linhas entram conforme o `rigor` do `context.md` e quando a tabela é dispensada (a exceção ao "TODAS" acima). A resposta que pede comportamento novo vira um `CA-NN` na 1.4; a que depende de decisão de produto vira questão na seção 8.
 
+**Decisões (seção 3):** cite as que estão em vigor e marque as novas pela seção "Registro de decisões" de `eng.start-rules.md`. Com `CENTRAL_DOCS_STORAGE` vazio, tire a linha e os campos que a nota do template lista.
+
 **Passos (só no `pequeno`):** escreva de 1 a 5 passos na seção "Passos", cada um com `**Critérios:**` e `**Prova:**`, no formato de "Prova da tarefa" de `eng.plan-rules.md` (leia só essa seção). Os comandos do início da seção vêm do bloco "Comandos do projeto" do `context.md`, conferidos no arquivo de origem; o que faltar é perguntado, nunca inventado. Não coube em 5 passos: o tamanho é `médio`.
 
 **🔗 Links clicáveis:** antes de escrever, leia `$IDE/rules-on-demand/doc-links-rules.md` e siga-a. Toda citação com lugar exato (requisito, documento, código, card, PR) vira um link relativo ao `architecture.md`, que abre o ponto exato no VS Code. Vale para cada citação, e não só para a seção 9.
@@ -364,7 +376,7 @@ Antes de apresentar o documento, faça um passe contra ele e registre-o na seç�
 2. Para cada uma, separe o que foi **lido** (com o link `arquivo:linha` do que foi lido nas Fases 2 e 3) do que foi **presumido**, e escreva o que a derrubaria e como conferir.
 3. Responda em uma frase: **que premissa derrubaria este documento?**
 4. Toda premissa presumida que mudaria o plano vira, agora, uma leitura (e passa a "lida") ou uma questão em aberto na seção 8. A questão que nasce aqui segue a Fase 4.3: com Advisor, vai em Prompt 2 para a mesma instância (e entra no comentário de auditoria, se ele ainda não saiu); sem Advisor, segue o modo escolhido no início. Com questão nova aberta aqui, o gate da Fase 5.2 aguarda a aprovação explícita da pessoa, mesmo com Advisor e autonomia `alta` (a sugestão do Advisor fica registrada, mas não substitui essa aprovação).
-5. Confira cada critério da seção 1.4 contra "Critérios de aceite" de `eng.start-rules.md`. O que tem palavra vaga, não tem valor concreto ou está fora dos quatro formatos é reescrito agora, com um valor que esteja no card, no código ou na resposta do usuário. Sem esse valor, não invente: abra uma questão na seção 8, que segue o item 4.
+5. Confira cada critério da seção 1.4 contra "Critérios de aceite" de `eng.start-rules.md`. O que tem palavra vaga, não tem valor concreto ou está fora dos quatro formatos é reescrito agora, com um valor que esteja no card, no código ou na resposta do usuário. Sem esse valor, não invente: abra uma questão na seção 8, que segue o item 4. Confira também a seção 3 contra "Registro de decisões" da mesma regra: toda decisão em vigor ligada à tarefa está citada, e toda marca "sim" passa nos três filtros.
 6. Confira a seção 6.0 contra "Nove assuntos" de `eng.start-rules.md`: a quantidade de linhas (ou a dispensa) segue o `rigor`, nenhuma está em branco nem deixa parte da pergunta sem resposta, todo `CA-NN` citado existe na 1.4, todo "já coberto" tem o link do código e todo "não se aplica" ou "Fora desta tarefa" tem um motivo ligado à tarefa. O que falhar é corrigido agora: "já coberto" sem link pede a leitura do código e, se ele não resolve, vira `CA-NN`, "não se aplica" ou questão na seção 8, que segue o item 4.
 7. **Cobertura do card:** releia o card do início ao fim pela seção "Cobertura do card" de `eng.start-rules.md` e grave a linha da conta na 2.5. Requisito sem destino é corrigido agora: critério na 1.4, item de "Não incluído" com o motivo ou questão na seção 8, que segue o item 4. Não apresente o documento com `n` diferente de `k + m + q`. Fica por último porque os itens anteriores ainda mudam critérios e questões.
 8. Por último, rode `jarvis validate architecture {TASK_MANAGER_KEY}` e corrija o que ele apontar, em até três rodadas, por "Conferência de forma" de `eng.start-rules.md`: valor que só a pessoa tem vira questão na seção 8, e o que sobrar é mostrado com o documento. Se `validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência dos itens acima. Só então siga para a Fase 5. O passe vale com e sem Advisor.

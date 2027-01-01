@@ -8,6 +8,8 @@
  * - `history`: rodadas, comentários e diário de uma entrega, e os demais arquivos da sessão
  *   (`history/{task_key}/…`, com subpastas quando a entrada traz `relPath`; a página-índice da
  *   sessão é `history/{task_key}/{task_key}.md`, #229);
+ * - `decision-log`: as decisões do produto (`{produto}/decisoes.md`, #298). Não é cópia: o
+ *   adaptador acrescenta as novas à página publicada (`decision-log.js`), só por manifesto;
  * - `home`: a página inicial do squad (`{squad}/home.md`), editável — o adaptador cria uma vez
  *   e nunca sobrescreve (Q16 da #220);
  * - os tipos de `DECISION_DOC_TYPES` (prd, frd, feat, epic, story, task, ard, rfc, spec, swagger,
@@ -26,6 +28,7 @@ import { validateFrontmatter } from "./validate-frontmatter.js";
 import { findUnresolvableLinks } from "./check-links.js";
 import { commitBaseFor, makeRepoResolver, rewriteLinksForCentral } from "./rewrite-links.js";
 import { scanFile } from "./scan-files.js";
+import { DECISION_LOG_FILE } from "./decision-log.js";
 import { logger } from "../utils/logger.js";
 
 /**
@@ -62,6 +65,7 @@ export const VALID_TYPES = Object.freeze([
   "product",
   "history",
   "home",
+  "decision-log",
   ...DECISION_DOC_TYPES,
 ]);
 
@@ -174,6 +178,16 @@ export function resolveDestPath({ tipo, squad, produto, localFile, feature, task
     return { destPath: `${squad}/${produto}/${fileName}`, area: "product", fileName };
   }
 
+  if (tipo === "decision-log") {
+    // A página do produto é `{produto}.md`: com esse nome, as duas seriam o mesmo arquivo.
+    if (`${produto}.md`.toLowerCase() === DECISION_LOG_FILE) {
+      throw new Error(
+        `O produto "${produto}" não aceita o tipo "decision-log": ${DECISION_LOG_FILE} já é a página do produto.`
+      );
+    }
+    return { destPath: `${squad}/${produto}/${DECISION_LOG_FILE}`, area: "decision-log", fileName: DECISION_LOG_FILE };
+  }
+
   if (tipo === "history") {
     if (!taskKey) {
       throw new Error(
@@ -251,6 +265,13 @@ export async function publishFile({ storage, localFile, tipo, squad, produto, fe
     );
   }
 
+  if (tipo === "decision-log") {
+    // Este caminho copia por cima: apagaria as decisões já publicadas.
+    throw new Error(
+      'O tipo "decision-log" só é publicado por --manifest, que acrescenta as decisões à página sem apagar as que já estão nela.'
+    );
+  }
+
   const { destPath } = resolveDestPath({ tipo, squad, produto, localFile, feature, taskKey });
 
   logger.info("Validando frontmatter...");
@@ -299,8 +320,8 @@ export async function publishFile({ storage, localFile, tipo, squad, produto, fe
  *   `docs/jarvis/`): link para elas vira texto na conversão
  * @param {Object} [opts.deps] - `repoOf` injetável (testes), de `makeRepoResolver`
  * @param {boolean} [opts.dryRun] - Só simula (`--dry-run`): devolve o `plan` (destino efetivo e
- *   status de cada arquivo: novo, igual, nova versão, sobrescreve) sem gravar nada
- * @returns {Promise<{ published: Array<{destPath: string, skipped?: boolean, hash?: string}>, indexPath: string, sha?: string, branch?: string, mr?: Object, linkWarnings: Array<{destPath: string, link: string, reason: string}> }>}
+ *   status de cada arquivo: novo, igual, nova versão, sobrescreve, acrescenta) sem gravar nada
+ * @returns {Promise<{ published: Array<{destPath: string, skipped?: boolean, hash?: string, decisions?: Array<{id: string, title: string, added: boolean}>, superseded?: string[]}>, indexPath: string, sha?: string, branch?: string, mr?: Object, linkWarnings: Array<{destPath: string, link: string, reason: string}> }>}
  *   `published` segue a ordem de `files`; `destPath` é o destino efetivo (com `-vN` quando a
  *   entrada é de sessão e o conteúdo mudou) e `hash` o sha256 do que foi publicado.
  *   `linkRewrites` lista, por arquivo, os links convertidos e os que viraram texto. `alerts` lista
@@ -360,7 +381,10 @@ export async function publishFiles({ storage, squad, produto, slug, files, local
       const plan = typeof storage.previewBatch === "function" ? storage.previewBatch({ files: resolved }) : [];
       logger.info("");
       logger.info("🔎 Simulação (nada foi gravado):");
-      for (const p of plan) logger.info(`  - ${p.status.padEnd(11)} ${p.destPath}`);
+      for (const p of plan) {
+        logger.info(`  - ${p.status.padEnd(11)} ${p.destPath}`);
+        logDecisions(p, "número previsto");
+      }
       for (const a of alerts) {
         const motivo = a.flags.map((f) => `${f.kind} (${f.detail})`).join("; ");
         logger.info(`  ⚠️  ${a.confirmed ? "confirmado" : "PRECISA DE CONFIRMAÇÃO"}: ${a.destPath}: ${motivo}`);
@@ -385,6 +409,7 @@ export async function publishFiles({ storage, squad, produto, slug, files, local
       } else {
         logger.info(`ℹ️  ${p.destPath} já existe e não foi sobrescrito.`);
       }
+      logDecisions(p);
     }
     logger.info(`🗂️  Índice regenerado: ${result.indexPath}`);
     if (result.mr) {
@@ -395,6 +420,19 @@ export async function publishFiles({ storage, squad, produto, slug, files, local
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Mostra o número de cada decisão de uma entrada `decision-log` (nas demais, não faz nada).
+ * @param {{ decisions?: Array<{id: string, title: string, added: boolean}>, superseded?: string[] }} result
+ * @param {string} [note] - Ressalva do número novo (na simulação, ele ainda pode mudar)
+ */
+function logDecisions({ decisions = [], superseded = [] }, note) {
+  for (const d of decisions) {
+    const detail = d.added ? note : "já publicada";
+    logger.info(`     ${d.id} — ${d.title}${detail ? ` (${detail})` : ""}`);
+  }
+  if (superseded.length > 0) logger.info(`     Substituída(s): ${superseded.join(", ")}`);
 }
 
 /**

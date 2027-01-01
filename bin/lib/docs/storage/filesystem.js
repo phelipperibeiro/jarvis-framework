@@ -11,11 +11,12 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createMergeRequest as defaultCreateMergeRequest, newMergeRequestUrl } from "../../vcs/api.js";
 import { logger } from "../../utils/logger.js";
 import { buildIndex, walkFiles } from "./build-index.js";
+import { mergeDecisions } from "../decision-log.js";
 import { archiveEntries } from "../finish-delivery.js";
 import { planCentralMigration, applyCentralMigration } from "../migrate-central.js";
 
@@ -90,6 +91,37 @@ export function pickVersionedDest(location, destPath, localFile) {
     if (sha256(readFileSync(full)) === hash) return { destPath: candidate, skipped: true, hash };
   }
   throw new Error(`Versões demais de "${destPath}" no Central docs (mais de 10000).`);
+}
+
+/**
+ * Junta as entradas `decision-log` de um lote às páginas publicadas, sem gravar (#298). Roda antes
+ * da primeira cópia: uma decisão recusada para o lote inteiro. Duas entradas para a mesma página
+ * são somadas na ordem do lote.
+ * @param {string} location - Pasta do Central docs
+ * @param {Array<{localFile: string, destPath: string, tipo: string}>} files
+ * @returns {Map<Object, { text: string, hash: string, status: "novo"|"igual"|"acrescenta", decisions: Array<{id: string, title: string, added: boolean}>, superseded: string[] }>}
+ *   por entrada de `files`
+ * @throws {Error} página publicada ou decisão nova fora do formato, ou substituição inválida
+ */
+function planDecisionLogs(location, files) {
+  const plans = new Map();
+  const pages = new Map(); // destino → texto depois das entradas anteriores do lote
+  for (const f of files) {
+    if (f.tipo !== "decision-log") continue;
+    const dest = safePath(location, f.destPath);
+    const page = pages.get(f.destPath) ?? (existsSync(dest) ? readFileSync(dest, "utf-8") : null);
+    let merged;
+    try {
+      merged = mergeDecisions(page, readFileSync(f.localFile, "utf-8"));
+    } catch (error) {
+      throw new Error(`${f.destPath}: ${error.message}`);
+    }
+    pages.set(f.destPath, merged.text);
+    const changed = merged.decisions.some((d) => d.added);
+    const status = !changed ? "igual" : page === null ? "novo" : "acrescenta";
+    plans.set(f, { ...merged, hash: sha256(Buffer.from(merged.text)), status });
+  }
+  return plans;
 }
 
 /**
@@ -390,11 +422,17 @@ export function createFilesystemStorage({
      * efetivo e o que aconteceria. A mesma regra do `publishBatch`, inclusive o versionamento por hash.
      * @param {Object} p
      * @param {Array<{localFile: string, destPath: string, tipo: string, fromSession?: boolean}>} p.files
-     * @returns {Array<{ destPath: string, status: "novo"|"igual"|"nova versão"|"sobrescreve"|"mantido" }>}
-     *   `igual` = já publicado com o mesmo conteúdo (nada a fazer); `mantido` = página inicial já existente
+     * @returns {Array<{ destPath: string, status: "novo"|"igual"|"nova versão"|"sobrescreve"|"mantido"|"acrescenta", decisions?: Array<{id: string, title: string, added: boolean}>, superseded?: string[] }>}
+     *   `igual` = já publicado com o mesmo conteúdo (nada a fazer); `mantido` = página inicial já
+     *   existente; `acrescenta` = decisões novas no fim da página, com o número previsto
      */
     previewBatch({ files }) {
+      const logs = planDecisionLogs(location, files);
       return files.map((f) => {
+        if (logs.has(f)) {
+          const { status, decisions, superseded } = logs.get(f);
+          return { destPath: f.destPath, status, decisions, superseded };
+        }
         const dest = safePath(location, f.destPath);
         if (f.tipo === "home" && existsSync(dest)) return { destPath: f.destPath, status: "mantido" };
         if (f.fromSession) {
@@ -413,9 +451,10 @@ export function createFilesystemStorage({
      * @param {Object} p
      * @param {Array<{localFile: string, destPath: string, tipo: string, fromSession?: boolean}>} p.files
      *   `fromSession` liga o versionamento por hash (`-v1`, `-v2`…, #229); sem ele, sobrescreve.
+     *   O tipo `decision-log` acrescenta à página publicada, lida nesta hora (#298).
      * @param {string} p.squad
      * @param {string} [p.slug] - Nome da branch/commit (ex.: a chave da entrega); padrão: a hora
-     * @returns {Promise<{ published: Array<{destPath: string, skipped?: boolean, hash?: string}>, indexPath: string, sha?: string, branch?: string, mr?: Object }>}
+     * @returns {Promise<{ published: Array<{destPath: string, skipped?: boolean, hash?: string, decisions?: Array<{id: string, title: string, added: boolean}>, superseded?: string[]}>, indexPath: string, sha?: string, branch?: string, mr?: Object }>}
      *   Na ordem de `files`; `destPath` é o **efetivo** (com `-vN` quando versionado) e `hash` é o
      *   sha256 do conteúdo publicado.
      */
@@ -424,9 +463,19 @@ export function createFilesystemStorage({
 
       const written = []; // destinos efetivamente gravados (inclui `-vN`), para a limpeza em caso de falha
       const copyAll = () => {
+        const logs = planDecisionLogs(location, files);
         const published = [];
         for (const f of files) {
           const dest = safePath(location, f.destPath);
+          if (logs.has(f)) {
+            const { text, hash, status, decisions, superseded } = logs.get(f);
+            if (status !== "igual") {
+              mkdirSync(dirname(dest), { recursive: true });
+              writeFileSync(dest, text);
+            }
+            published.push({ destPath: f.destPath, skipped: status === "igual", hash, decisions, superseded });
+            continue;
+          }
           // home.md é editado por pessoas: criado uma vez, nunca sobrescrito (Q16, #220).
           if (f.tipo === "home" && existsSync(dest)) {
             published.push({ destPath: f.destPath, skipped: true });

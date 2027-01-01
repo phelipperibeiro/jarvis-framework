@@ -163,6 +163,10 @@ Nenhuma.
 
 <!-- tamanho: grande -->
 
+**Decisões em vigor:** {DEC-003 (segue); DEC-005 (substitui) | nenhuma ligada a esta tarefa}
+
+> **Registro de decisões:** o que citar acima, quando marcar "sim" e quando esta seção entra numa tarefa menor: `rules-on-demand/engineering/eng.start-rules.md`, "Registro de decisões". Com o Central docs desligado, apague a linha acima e os campos "Segue ou substitui", "Registrar como DEC?", "O que se perde" e "Escopo". Apague esta nota ao preencher.
+
 ### 3.1 Decisão: {Título da Decisão}
 
 **Contexto:**  
@@ -184,6 +188,14 @@ Nenhuma.
 
 - {consequência positiva}
 - {consequência negativa/trade-off}
+
+**Segue ou substitui:** {DEC-NNN (segue) | DEC-NNN (substitui) | nenhuma}
+
+**Registrar como DEC?** {sim | não} — {motivo, pelos três filtros}
+
+**O que se perde:** {só com "sim": o custo aceito com a escolha}
+
+**Escopo:** {só com "sim": as funcionalidades ou partes do produto que a decisão atinge}
 
 ---
 

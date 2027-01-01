@@ -27,7 +27,7 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 
 | Gate | Quando |
 |---|---|
-| Alinhamento com os docs do projeto (`prod.pm-checker`) | Sempre na rodada 1; depois, se algo mudou |
+| Alinhamento com os docs do projeto e com as decisões em vigor do produto (`prod.pm-checker`): contrariar uma `DEC-NNN` ativa sem dizer no `architecture.md` que a substitui é lacuna 🔴 | Sempre na rodada 1; depois, se algo mudou |
 | Revisão de código (`eng.dev-code-reviewer`) | Sempre na rodada 1; depois, se algo fora de `docs/` mudou |
 | Lacunas de cobertura de testes (`test-planner`) | Na rodada 1, salvo com a verificação aproveitada (abaixo); depois, se algo fora de `docs/` mudou |
 | Requisitos não funcionais: performance, segurança, quality gates (`test-architect`) | Se a feature tiver requisitos assim |

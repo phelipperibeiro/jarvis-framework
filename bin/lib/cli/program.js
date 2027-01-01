@@ -174,11 +174,11 @@ export function buildProgram() {
     )
     .option(
       "--dry-run",
-      "Só com --manifest: simula e mostra o que seria publicado (novo, igual, nova versão, sobrescreve), sem gravar nada nem alterar o manifesto"
+      "Só com --manifest: simula e mostra o que seria publicado (novo, igual, nova versão, sobrescreve, acrescenta), sem gravar nada nem alterar o manifesto"
     )
     .option(
       "--tipo <tipo>",
-      "feature|delivery|product|history|prd|frd|feat|epic|story|task|ard|rfc|spec|swagger|qa-report|discovery|architecture|plan|light-arch"
+      "feature|delivery|product|history|prd|frd|feat|epic|story|task|ard|rfc|spec|swagger|qa-report|discovery|architecture|plan|light-arch (decision-log: só com --manifest)"
     )
     .option("--produto <produto>", "Pasta do produto no Central docs (padrão: WORKSPACE do ENV.md)")
     .option(

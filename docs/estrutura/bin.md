@@ -40,7 +40,7 @@ bin/
     ├── tasks/              # comentários em boards
     ├── proofs/             # plan-reader (lê o plan.md), run-command (shell, cor, segredo, tempo), run-proofs (agrupa e decide), report (proofs.md), #304
     ├── validate/           # template (template em uso, títulos e sobras), architecture, plan e steps (regras de cada documento e dos passos da tarefa pequena), #303 e #311
-    ├── docs/               # scripts de sync/publish de docs
+    ├── docs/               # scripts de sync/publish de docs; decision-log (lê, numera e junta as decisões do produto em decisoes.md, #298)
     ├── auth/               # session.js (resolveUser: identidade por ENV.md, git e SO)
     └── utils/              # paths, ui (banner), logger
 ```
