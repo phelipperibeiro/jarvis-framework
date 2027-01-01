@@ -148,7 +148,7 @@ Num plano grande, a conversa acumula a leitura de todas as fases, fica cara e pe
 - **Como divide:** só fases inteiras, na ordem, até 8 tarefas por lote. Um plano com fases de 4, 3 e 4 tarefas vira dois lotes: as fases 1 e 2 (7 tarefas) e a fase 3 (4 tarefas).
 - **O que cada lote faz:** um subagente novo escreve o código e os testes, roda as provas, atualiza o `plan.md` e commita. Ele não faz push, não abre PR e não comenta no card.
 - **O que você vê:** a divisão no início e um resumo curto a cada lote. Antes de começar o seguinte, a conversa confere o plano, o git e o `proofs.md`.
-- **Quando para:** o subagente não decide nada por você. Uma questão nova ou um defeito que já existia volta para a conversa, você responde, e um subagente novo faz o resto do lote. Se o lote falha, ele mostra o motivo e pergunta como seguir. Nos dois casos, os lotes seguintes esperam.
+- **Quando para:** o subagente não decide nada por você. Uma questão nova ou um defeito que já existia volta para a conversa, você responde, e um subagente novo faz o resto do lote. Se o lote falha, ele mostra o motivo e pergunta como seguir. Nos dois casos, os lotes seguintes esperam. Caso de borda que o plano não cita não para o lote: ele faz o mais simples, e a conversa pergunta a você antes do lote seguinte.
 - **O limite da IA** continua contado sobre o plano inteiro. Se cai no meio de um lote, a execução para ali.
 - **Com "Um commit só ao final"**, os lotes não commitam: a conversa faz o commit depois do último.
 

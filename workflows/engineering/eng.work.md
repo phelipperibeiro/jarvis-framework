@@ -158,7 +158,7 @@ Antes do primeiro, mostre a divisão: `📦 Lote 1: fases 1 e 2 (7 tarefas) · L
    - o `plan.md`, relido: as tarefas do lote estão `[Completada ✅]`;
    - o git, pela `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md`: cada fase completada tem o seu commit, salvo a que não mudou arquivo;
    - o `proofs.md`: é da última fase (ou tarefa) do lote e passou. Sem o comando `jarvis proofs`, vale o campo "Provas" do retorno.
-4. Tudo certo: mostre o resumo em poucas linhas, trate os desvios (5.2) e só então comece o lote seguinte. Depois do último, siga para a 6.2.
+4. Tudo certo: mostre o resumo em poucas linhas, trate os desvios (5.2), pergunte o que voltou "a confirmar" e só então comece o lote seguinte. Depois do último, siga para a 6.2.
 
 Com **Um commit só ao final**, os lotes não commitam: o código fica no diretório de trabalho, e a conversa faz o commit único (5.3) depois do último.
 
@@ -187,6 +187,7 @@ Faça uma fase de cada vez: código com os testes, provas verdes, plan.md e comm
 Proibido: fazer push, abrir PR, comentar no card, abrir outro subagente e descartar mudança (stash, reset, restore, clean).
 
 Pare na hora, sem decidir e sem desfazer nada, se aparecer: questão que os documentos não respondem, defeito que já existia, teste antigo que parece errado, mudança no que foi aprovado ou prova que não fica verde.
+Caso de borda que os critérios e o plano não citam não para o lote: faça o mais simples e liste-o em Desvios como "a confirmar".
 
 Responda só com estes cinco campos, sem trecho de código nem saída de comando:
 - Tarefas feitas: {N.n, ...}

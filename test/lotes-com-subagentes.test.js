@@ -183,7 +183,9 @@ test("lotes: na falha, os seguintes não começam e a pessoa escolhe", () => {
 test("lotes: questão dentro do lote volta sem decisão", () => {
   exige(WORK, pedido(), [
     /^Pare na hora, sem decidir e sem desfazer nada, se aparecer: questão que os documentos não respondem, defeito que já existia, teste antigo que parece errado, mudança no que foi aprovado ou prova que não fica verde\.$/m,
+    /^Caso de borda que os critérios e o plano não citam não para o lote: faça o mais simples e liste-o em Desvios como "a confirmar"\.$/m,
   ]);
+  exige(WORK, passos(), [/pergunte o que voltou "a confirmar" e só então comece/]);
   exige(WORK, parada(), [
     /\*\*Parou numa pergunta\*\*.*O Advisor, se habilitado, é consultado pela conversa\. Com a resposta gravada, o resto do lote vai para um subagente novo, sem outra pergunta; se a resposta foi parar, pare\./,
   ]);
@@ -247,6 +249,7 @@ test("lotes: o guia explica quando aparecem e o que acontece numa parada", () =>
     /só fases inteiras, na ordem, até 8 tarefas por lote/,
     /Ele não faz push, não abre PR e não comenta no card\./,
     /você responde, e um subagente novo faz o resto do lote\. Se o lote falha, ele mostra o motivo e pergunta como seguir\. Nos dois casos, os lotes seguintes esperam\./,
+    /Caso de borda que o plano não cita não para o lote: .* a conversa pergunta a você antes do lote seguinte\./,
     /Se cai no meio de um lote, a execução para ali\./,
   ]);
 });
