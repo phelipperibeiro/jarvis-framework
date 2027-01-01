@@ -208,12 +208,13 @@ Fonte única do que o `eng.work` faz com o que aparece no meio da execução. **
 | Validar o CEP no cadastro | melhoria | 1.2 | o plano só trata o cupom |
 ```
 
+- **O que a pessoa já deixou fora no `eng.start`** (seção 8 ou "Não incluído") não é perguntado de novo: a linha já nasce no plano, e, se faltar, acrescente-a.
 - **Nenhum arquivo ou trecho da ideia entra no commit.** Se você já tinha começado a escrevê-la, tire o que escreveu, e só isso.
 - **Anotar não muda o que foi aprovado:** a linha `Aprovado em:` fica como está.
 - **Nunca abra issue a partir de uma ideia adiada.** A pessoa vê a lista na mensagem final e decide.
 - **Sem `plan.md` nem passos** (correção do `debug-report.md`, robô): a linha vai só na mensagem final.
 
-**Defeito que já existia.** Mostre o que é, onde está (com o link) e o que ele causa, e pergunte com `AskUserQuestion`, mesmo com "Todas de uma vez": **"Achei um defeito que já existia: {defeito}. O que fazer?"**
+**Defeito que já existia** é o que não veio do código desta tarefa, mesmo que esteja na branch ou longe das linhas que ela muda. Mais de um no mesmo lugar: uma pergunta só, com todos. Mostre o que é, onde está (com o link) e o que ele causa, e pergunte com `AskUserQuestion`, mesmo com "Todas de uma vez": **"Achei um defeito que já existia: {defeito}. O que fazer?"**
 
 - **Registrar e seguir:** vira uma linha em "Ideias adiadas", com o tipo `defeito`.
 - **Corrigir nesta tarefa:** a pergunta já mostra a tarefa nova (o que, onde, critério e prova). A escolha é a aprovação dessa mudança: acrescente a tarefa e troque a linha `Aprovado em:` ("Mudança depois da aprovação" de `eng.transitions-rules.md`), sem perguntar de novo.

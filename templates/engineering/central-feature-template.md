@@ -77,6 +77,8 @@ related_docs: {prd-001-nome.md, frd-001-nome.md, ARD-001-nome.md, RFC-001-nome.m
 
 {O que a funcionalidade não faz (de propósito ou por limitação), com o motivo. Follow-ups abertos, com card.}
 
+**Ideias adiadas:** {uma por linha: `- {ideia} ({melhoria | defeito}, {card de origem}): {por que ficou fora}`. Tire a que já foi implementada. Sem nenhuma, apague esta linha.}
+
 ## 10. Testes e evidências
 
 {Como a funcionalidade é verificada: suítes, cenários cobertos, testes manuais. Onde ficam.}

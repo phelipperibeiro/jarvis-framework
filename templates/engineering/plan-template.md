@@ -292,9 +292,9 @@ FASE 1
 
 ## Ideias adiadas
 
-> O que apareceu na execução e não está no plano. Uma linha por ideia, no lugar de "Nenhuma.":
+> O que apareceu na execução e não está no plano, e o que a pessoa deixou para depois no `eng.start`. Uma linha por ideia, no lugar de "Nenhuma.":
 > `| Ideia | Tipo | Surgiu em | Por que ficou fora |`
-> Tipo é `melhoria` ou `defeito`; "Surgiu em" é o número da tarefa. Regra: `rules-on-demand/engineering/eng.work-rules.md`, "Fora do plano". Apague esta nota ao preencher.
+> Tipo é `melhoria` ou `defeito`; "Surgiu em" é o número da tarefa ou a `Qn`. Regra: `rules-on-demand/engineering/eng.work-rules.md`, "Fora do plano". Apague esta nota ao preencher.
 
 Nenhuma.
 

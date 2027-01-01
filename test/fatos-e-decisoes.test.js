@@ -28,6 +28,11 @@ const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
 const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
 const EPLAN = "workflows/engineering/eng.plan.md";
 const GUIA_WORK = "docs/engenharia/eng.work.md";
+const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const PR = "workflows/engineering/eng.pr.md";
+const CONSOLIDAR = "workflows/engineering/eng.spec-consolidate.md";
+const CONSOLIDADOR = "agents/engineering/eng.docs-consolidator.agent.md";
+const PAGINA = "templates/engineering/central-feature-template.md";
 
 const IDEIAS = `## Ideias adiadas
 
@@ -109,6 +114,7 @@ test("fatos e decisões: sem decisão, o eng.start segue", () => {
 
 test("fatos e decisões: contradição entre código e card vira pergunta", () => {
   exige(REGRA, fatoOuDecisao(), [/\*\*O código e o card se contradizem:\*\* é decisão\. Mostre os dois lados, com o link de cada um, e pergunte qual vale\./]);
+  exige(REGRA, fatoOuDecisao(), [/\*\*Defeito que já existia, e que o card não cita:\*\* é decisão de escopo\./]);
 });
 
 test("fatos e decisões: decisão respondida antes não é perguntada de novo", () => {
@@ -131,6 +137,7 @@ test('fatos e decisões: "você decide" vira delegada, com a opção e o motivo'
 test("fatos e decisões: não querer decidir vira adiada, com a suposição escrita", () => {
   exige(REGRA, status(), [
     /^\| `⏸️ Adiada` \| A pessoa não quis decidir agora \| ✅ "\(assumida\)", demais 🔄 \|.+a suposição em "Decisão adotada" \|$/m,
+    /o critério que depende dela termina com `\(suposição da Qn\)`/,
     /Respondida depois da aprovação\*\*, ela conta como mudança do documento/,
   ]);
   exige(ARQUITETURA, secao(ARQUITETURA, "8. Questões em Aberto"), [/⏸️ Adiada:.+"Decisão adotada" traz a suposição/, /^\| Q1 \| \{.*⏸️ Adiada.*\}/m]);
@@ -150,6 +157,7 @@ test("fatos e decisões: questão aberta é perguntada antes de gravar a aprova�
   exige(START, texto, [
     /\*\*Questão ainda `🔄 Aberta`:\*\*.+pergunte cada uma antes de gravar a linha `Aprovado em:`/,
     /a opção assumida, a melhor alternativa, \*\*Você decide\*\* e \*\*Não quero decidir agora\*\*/,
+    /Nenhuma resposta muda a opção assumida:\*\* escreva ou complete os critérios que só dependiam dela, grave a aprovação.+sem perguntar de novo/,
     /Alguma muda:\*\* ajuste o documento.+pergunta de aprovação de novo/,
     /Questão sem resposta:\*\* não grave a aprovação\. Silêncio não vira `⏸️ Adiada`/,
   ]);
@@ -196,6 +204,12 @@ test("ideias adiadas: o documento curto passa no validate com a seção", () => 
   exige(WORK, secao(WORK, "Tarefa `pequeno`"), [/vão para "Ideias adiadas", depois dos passos/]);
 });
 
+test("ideias adiadas: o que ficou fora no eng.start já nasce na lista e não é perguntado de novo", () => {
+  exige(REGRA_WORK, foraDoPlano(), [/O que a pessoa já deixou fora no `eng\.start`\*\* \(seção 8 ou "Não incluído"\) não é perguntado de novo/]);
+  exige(EPLAN, secao(EPLAN, "Fase 3: Criação do Plano"), [/deixou para depois no `eng\.start`.+já entra em "Ideias adiadas", com a `Qn` em "Surgiu em"/]);
+  exige(PLANO, secao(PLANO, "Ideias adiadas"), [/o que a pessoa deixou para depois no `eng\.start`/]);
+});
+
 test("ideias adiadas: melhoria vira uma linha e fica fora do commit", () => {
   exige(REGRA_WORK, foraDoPlano(), [
     /está no plano\? Se não está, não mexa no código\./,
@@ -213,6 +227,7 @@ test("ideias adiadas: defeito antigo para em qualquer execução, com três dest
     /^\| \*\*Defeito que já existia\*\*.+\| Pare e pergunte o destino \(abaixo\) \|$/m,
     /^\| \*\*Erro do código escrito nesta tarefa\*\* \| Corrija: faz parte dela \|$/m,
     /pergunte com `AskUserQuestion`, mesmo com "Todas de uma vez"/,
+    /é o que não veio do código desta tarefa/,
     /A escolha é a aprovação dessa mudança/,
   ]);
   const opcoes = [...texto.matchAll(/^- \*\*(Registrar e seguir|Corrigir nesta tarefa|Parar aqui):\*\*/gm)].map((m) => m[1]);
@@ -251,4 +266,25 @@ test("ideias adiadas: o guia do eng.work explica as quatro situações", () => {
     /^\| Um erro do código que ele acabou de escrever \| Corrige \|$/m,
     /Ele não abre issue/,
   ]);
+});
+
+test("questões adiadas: o PR Brief lista cada uma com a suposição", () => {
+  const brief = read(PRE_PR).split("\n## PR Brief\n")[1].split("```")[0];
+  exige(PRE_PR, brief, [/^- Questões adiadas: \{Qn\}: \{questão\} — suposição adotada: \{suposição\} .*uma por questão `⏸️ Adiada` da seção 8.*sem nenhuma, omita a linha$/m]);
+  exige("docs/engenharia/eng.pre-pr.md", read("docs/engenharia/eng.pre-pr.md"), [/\*\*questões adiadas\*\* do `architecture\.md`, cada uma com a suposição adotada/]);
+});
+
+test("questões adiadas: sem relatório, o eng.pr lê a seção 8", () => {
+  exige(PR, secao(PR, "4.1 Gerar"), [
+    /\*\*Sem o `gate-checklist\.md`\*\*, leia a seção 8 do `architecture\.md`.+`⏸️ Adiada`, liste cada uma na descrição: `Questões adiadas: \{Qn\}: \{questão\} — suposição adotada: \{suposição\}`/,
+  ]);
+  exige("docs/engenharia/eng.pr.md", read("docs/engenharia/eng.pr.md"), [/sem esse relatório, ele mesmo lista as questões adiadas/]);
+});
+
+test("ideias adiadas: a consolidação as leva à seção 9 e tira a implementada", () => {
+  exige(CONSOLIDAR, secao(CONSOLIDAR, "Passo 5"), [/as 12 seções do template.+"Ideias adiadas" da sessão na seção 9 \(a que esta entrega implementou sai de lá\)/]);
+  exige(CONSOLIDADOR, secao(CONSOLIDADOR, "Fontes"), [/`architecture\.md`.+na tarefa pequena, também "Ideias adiadas"/, /`plan\.md`.+"Ideias adiadas"/]);
+  exige(CONSOLIDADOR, secao(CONSOLIDADOR, "O que você produz"), [/cada uma com o tipo e o card de origem/, /tire a que esta entrega implementou, confirmada no código/]);
+  exige(PAGINA, secao(PAGINA, "9. Fora do escopo"), [/\*\*Ideias adiadas:\*\* .*\{card de origem\}.*Tire a que já foi implementada/]);
+  assert.equal(read(PAGINA).match(/^## \d+\. /gm).length, 12, `${PAGINA}: continuam 12 seções. ${DE_PROPOSITO}`);
 });

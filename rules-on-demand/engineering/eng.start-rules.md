@@ -308,6 +308,7 @@ Fonte única do que o `eng.start` pergunta. Não há quantidade certa de pergunt
 **Só quatro assuntos são decisão:** escopo, prioridade, comportamento de produto e troca entre alternativas (ganhar uma coisa e perder outra).
 
 - **O código e o card se contradizem:** é decisão. Mostre os dois lados, com o link de cada um, e pergunte qual vale.
+- **Defeito que já existia, e que o card não cita:** é decisão de escopo. Pergunte se ele entra nesta tarefa ou fica fora.
 - **Procurou e não achou:** diga onde procurou e pergunte. Não presuma.
 - **Na dúvida entre fato e decisão**, é decisão.
 - **Não é pergunta sobre a tarefa**, e continua sendo feita: Advisor, modo das questões, branch base, nome da branch e aprovação.
@@ -325,7 +326,7 @@ Fonte única do status de cada questão, na seção 8 do `architecture.md` e em 
 
 - **`🤝 Delegada` e `⏸️ Adiada` só nascem de uma resposta da pessoa**, nunca do silêncio nem da aprovação do documento.
 - **A decisão do Advisor é `✅ Decidida`**, nunca `🤝 Delegada`.
-- **A `⏸️ Adiada` não trava a tarefa:** o trabalho segue com a suposição, e o PR a mostra.
+- **A `⏸️ Adiada` não trava a tarefa:** o trabalho segue com a suposição, e o PR a mostra. A "Comparação" fica "—", e o critério que depende dela termina com `(suposição da Qn)`.
 - **Respondida depois da aprovação**, ela conta como mudança do documento ("Mudança depois da aprovação" de `eng.transitions-rules.md`).
 
 ### Comunicação

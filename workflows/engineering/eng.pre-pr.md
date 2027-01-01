@@ -218,6 +218,7 @@ Critério de parada: {atingido na rodada {N} (teto de {T} rodadas da urgência `
 - Resumo do que mudou:
 - Como testar:
 - Riscos / trade-offs:
+- Questões adiadas: {Qn}: {questão} — suposição adotada: {suposição}   ← uma por questão `⏸️ Adiada` da seção 8 do `architecture.md`, para quem revisa ver o que ninguém decidiu; sem nenhuma, omita a linha
 - Rodadas do pre-pr: {N} (🔴/🟡/⚪ por rodada: {a/b/c, …}); critério de parada: {rodada {K}, por {teto | sem lacuna nova}{; rodadas {a} a {b} além do teto, por decisão da pessoa} | não agiu}
 - Ajustes antes da aprovação: architecture.md {n} · plan.md {m}   ← da linha "Ajustes antes da aprovação" do cabeçalho de cada um ("—" se a linha não existir)
 - Mandadas corrigir depois da rodada {N}, sem nova rodada do pre-pr: {lista}   ← só com a opção "Corrigir … e seguir para o PR" do fechamento; senão, omita. `{lista}` = a área e o `#` de cada lacuna (ex.: "Código #1, Testes #2")

@@ -193,7 +193,7 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
    - Apontar as linhas da tabela "Camadas e testes" que a fase cobre e o `Run` do cabeçalho que as executa (hotfix: só o `Run`)
    - Listar o que será testado (comportamentos que só aparecem com as tarefas juntas)
 
-5. **Usar** o template em `$IDE/templates/engineering/plan-template.md`
+5. **Usar** o template em `$IDE/templates/engineering/plan-template.md`. Melhoria ou defeito que a pessoa deixou para depois no `eng.start` (seção 8 ou "Não incluído" do `architecture.md`) já entra em "Ideias adiadas", com a `Qn` em "Surgiu em"
 
 **Questão nova em aberto (exceção).** O ideal é que todas as questões tenham sido levantadas no `eng.start`. Se surgir uma nova e o cabeçalho do `architecture.md` indicar um Advisor, consulte `eng.advisor.agent` com o Prompt 2 de `$IDE/templates/engineering/advisor-template.md` (refaça o Prompt 1 se o subagente não existir mais), acrescente a questão à seção 8 marcada "levantada no `eng.plan`", adote a sugestão do Advisor e monte o comentário de auditoria e publique-o com `/eng-global-task-comment`, que mostra o texto e pergunta (regra de ouro, `eng.integrations-rules.md`; é desvio do plano; freelance: o skill registra no `task-log.md`). Sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`. Cite o desvio no PR como lacuna do `eng.start`. Sem Advisor, pergunte ao usuário. O `architecture.md` já está aprovado: a linha `Aprovado em:` segue "Aprovação gravada" de `eng.transitions-rules.md` (Advisor com autonomia `alta`: a forma própria, sem pergunta; nos demais casos, a nova aprovação).
 

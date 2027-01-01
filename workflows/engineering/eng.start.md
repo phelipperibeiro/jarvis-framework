@@ -395,7 +395,7 @@ Se o usuário tiver feedback:
 
 **Questão ainda `🔄 Aberta`:** se a pessoa escolher uma das duas aprovações, pergunte cada uma antes de gravar a linha `Aprovado em:`, com `AskUserQuestion`: a opção assumida, a melhor alternativa, **Você decide** e **Não quero decidir agora** (as demais opções entram em "Outro"). Grave o status de cada resposta ("Status das questões" de `eng.start-rules.md`).
 
-- **Nenhuma resposta muda a opção assumida:** grave a aprovação e siga o que a pessoa escolheu.
+- **Nenhuma resposta muda a opção assumida:** escreva ou complete os critérios que só dependiam dela, grave a aprovação e siga o que a pessoa escolheu, sem perguntar de novo.
 - **Alguma muda:** ajuste o documento, some 1 em "Ajustes antes da aprovação", refaça o passe crítico no que mudou e faça a pergunta de aprovação de novo.
 - **Questão sem resposta:** não grave a aprovação. Silêncio não vira `⏸️ Adiada`.
 
