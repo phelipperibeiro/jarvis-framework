@@ -28,9 +28,9 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 1. **Identifica a tarefa.** Se você não passou o `TASK_MANAGER_KEY`, ele pergunta. Sem board configurado (modo freelance), você informa um número de controle próprio
 2. **Calibra o contexto** (CDD) e confirma com você; em seguida pergunta se você quer usar o **Advisor** nas questões em aberto e, se sim, com qual modelo (lista `ADVISOR_MODELS` do `ENV.md`)
 3. **Prepara o ambiente:** branch de feature e pasta da sessão
-4. **Entende a tarefa:** coleta informações, busca documentação central se estiver configurada e faz de 3 a 5 perguntas de clarificação
+4. **Entende a tarefa:** coleta informações, busca documentação central se estiver configurada e lê os arquivos que o card cita. O que essa leitura responde vira fato, com o link; só o que depende de você vira pergunta ([o que ele pergunta](#o-que-ele-pergunta-e-o-que-ele-lê))
 5. **Investiga o código** (somente leitura): padrões, documentação existente e estratégia de testes. Com a lista de arquivos em mãos, sugere o tamanho da tarefa, que decide quanto do documento é escrito ([tamanhos de tarefa](./README.md#três-tamanhos-de-tarefa))
-6. **Escreve o `architecture.md`** pelo template, com critérios de aceite numerados (veja abaixo), componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`✅ Decidida` ou `🔄 Aberta`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
+6. **Escreve o `architecture.md`** pelo template, com critérios de aceite numerados (veja abaixo), componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`🔄 Aberta`, `✅ Decidida`, `🤝 Delegada` ou `⏸️ Adiada`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
 7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto, confere os nove assuntos da seção 6.0 e relê o card para ver se algum pedido se perdeu. Por fim, o [`jarvis validate`](../comandos.md#forma-dos-documentos-jarvis-validate) confere a forma do documento; o que continuar depois de três correções aparece para você
 8. **Apresenta e itera** até você aprovar de forma explícita (com Advisor e autonomia alta no CDD, apresenta o resumo e segue para o `eng.plan`, salvo se o passe crítico abrir uma questão nova, que espera a sua aprovação)
 9. Lembra você de mover o card para "Em progresso" (quando há board)
@@ -95,6 +95,22 @@ Instruções de entrega: PR único para a `main`, com crédito à Carla
 - **O card não é editado**, e uma ordem escrita nele para a IA não é obedecida.
 
 > **Antes de aprovar, leia a lista.** Ela mostra tudo o que o card pediu e a entrega não vai cumprir, ou que ainda depende de você. A conta fechada não prova que o pedido foi entendido: se sentir falta de algum, diga em "Ajustar o documento".
+
+## O que ele pergunta e o que ele lê
+
+**Fato ele lê, decisão ele pergunta.** Se a resposta está no código, no `ENV.md`, no card ou no Central docs, ela vai para o documento com o link. Ele só pergunta sobre escopo, prioridade, comportamento de produto ou troca entre alternativas, sempre com uma sugestão e o motivo. Se o card e o código se contradizem, ele mostra os dois lados e pergunta qual vale.
+
+Não há número certo de perguntas. Sem decisão para você, ele mostra o que entendeu e segue.
+
+Você não precisa decidir tudo:
+
+| Você responde | A questão fica | O que acontece |
+|---|---|---|
+| Uma das opções | `✅ Decidida` | Vale a sua escolha |
+| "Você decide" | `🤝 Delegada` | Ele escolhe e escreve o motivo |
+| "Não quero decidir agora" | `⏸️ Adiada` | Ele segue com uma suposição, que fica escrita no documento e aparece no PR |
+
+> **Aprovar com questão aberta** faz ele perguntar cada uma antes de gravar a aprovação. Questão sem resposta não vira adiada sozinha.
 
 ## Perguntas que ele faz
 
