@@ -35,6 +35,7 @@ templates/
     ├── central-feature-template.md   # Central docs: página da funcionalidade
     ├── central-delivery-template.md  # Central docs: registro da entrega
     ├── central-product-template.md   # Central docs: página do produto (transversal)
+    ├── central-decisions-template.md # Central docs: decisões novas do produto (o CLI numera e acrescenta em decisoes.md)
     ├── central-home-template.md      # Central docs: página inicial do squad (editável, só uma vez)
     ├── central-session-template.md   # Central docs: página-índice da sessão de um card (history/{card}/{card}.md)
     └── qa/

@@ -51,6 +51,21 @@ A seção 1.4 do `architecture.md` lista o que a entrega precisa cumprir. Cada c
 - **O critério mudou depois da sua aprovação?** O novo ganha o próximo número, e o antigo fica riscado, com o motivo.
 - **Documento sem `CA-NN`:** o `eng.plan` e o `eng.work` avisam em uma linha e seguem sem citar critérios.
 
+## Decisões que já valem no produto
+
+O Central docs guarda, em `{SQUAD}/{produto}/decisoes.md`, as decisões difíceis de reverter de cada produto, numeradas (`DEC-001`, `DEC-002`…). O comando lê essa página e cita, no começo da seção 3, cada decisão em vigor que toca a sua tarefa:
+
+```markdown
+**Decisões em vigor:** DEC-003 (segue); DEC-005 (substitui)
+```
+
+- **Segue:** a tarefa respeita a decisão.
+- **Substitui:** a tarefa muda a decisão, e o documento explica a nova. Leia essa parte com atenção antes de aprovar.
+
+Cada decisão nova da seção 3 traz também "Registrar como DEC? sim/não". O "sim" só aparece quando ela é difícil de reverter, surpreende quem não estava lá e teve uma alternativa real. A sua aprovação do documento confirma a marca, e o [`/eng.spec-consolidate`](./eng.spec-consolidate.md#decisões-do-produto) registra a decisão depois do merge.
+
+Na tarefa pequena, a seção 3 só aparece quando há decisão em vigor ligada a ela. Com o Central docs desligado, nada disso aparece.
+
 ## Nove assuntos que costumam faltar
 
 A seção 6.0 do `architecture.md` faz nove perguntas que quase nenhum card responde: validação e limites, falha no meio, repetição do pedido, permissão e limite de uso, concorrência, ciclo de vida do dado, registros e métricas, queda de serviço externo e mudança de estado. Cada linha recebe uma de quatro respostas:

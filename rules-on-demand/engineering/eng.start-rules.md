@@ -207,8 +207,8 @@ Fonte única do que a seção 3 do `architecture.md` diz sobre a página de deci
 **Citar as que estão em vigor.** Vale a decisão com status `ativa` cujo Escopo toca a tarefa. Escreva a linha `**Decisões em vigor:** DEC-003 (segue); DEC-005 (substitui)` no começo da seção 3:
 
 - **Segue:** a tarefa respeita a decisão. Basta a linha.
-- **Substitui:** a tarefa contraria a decisão. A linha pede também um bloco `3.N` com a decisão nova, e o campo "Segue ou substitui" dele traz o número.
-- **Em qualquer tamanho:** na tarefa `pequeno`, a seção 3 traz só a linha, mais o bloco quando há "substitui". Sem decisão ligada, a tarefa `pequeno` fica sem a seção, e as outras escrevem "nenhuma ligada a esta tarefa".
+- **Substitui:** a tarefa contraria a decisão. A linha pede também um bloco `3.N` com a decisão nova, e o campo "Segue ou substitui" dele traz o número. A antiga sai de vigor inteira: o que continua valendo dela é repetido na nova.
+- **Em qualquer tamanho:** nas tarefas `pequeno` e `médio`, a seção 3 pode trazer só a linha, mais o bloco quando há "substitui". Sem decisão ligada, a linha não cria a seção: se ela já existe por outro motivo, escreva "nenhuma ligada a esta tarefa".
 
 **Marcar as novas.** Em "Registrar como DEC?", escreva "sim" só quando as três respostas são sim:
 

@@ -23,6 +23,7 @@ O Central docs é, portanto, um **snapshot de cada funcionalidade implementada, 
 | Funcionalidade | `{SQUAD}/{produto}/{funcionalidade}/{funcionalidade}.md` | Estado atual completo: comportamento, decisões, onde está no código, operação do dia a dia, o que mudou em relação ao especificado, limitações e ideias adiadas (a que foi implementada sai da lista), histórico de entregas |
 | Entrega | `{SQUAD}/{produto}/{funcionalidade}/deliveries/delivery-{data}-{card}.md` | O que o PR fez, decisões, commits com autor, arquivos, follow-ups, testes |
 | Produto (se houver conteúdo transversal) | `{SQUAD}/{produto}/{produto}.md` | O que não é de uma funcionalidade só |
+| Decisões do produto (se alguma foi marcada para registro) | `{SQUAD}/{produto}/decisoes.md` | As decisões difíceis de reverter, numeradas; cada entrega acrescenta as suas ([veja abaixo](#decisões-do-produto)) |
 | Documento de trabalho ligado | `{SQUAD}/{produto}/{funcionalidade}/decisions/` | Cópia do original (ou, se cobrir mais de uma funcionalidade, uma parte por funcionalidade) |
 | `architecture.md`, `plan.md` e `light-arch.md` da sessão | `{SQUAD}/{produto}/{funcionalidade}/decisions/` | O porquê das decisões; o nome leva o card (`architecture-{card}.md`); se a sessão mudou depois de publicada, a nova versão entra como `-v1`, `-v2`… e a anterior permanece |
 | Demais arquivos da sessão (`context.md`, checklist, comentários, diário, scripts e saídas, subpastas) | `{SQUAD}/{produto}/history/{task_key}/` | Cópia de cada arquivo, com o caminho relativo preservado; o que não é Markdown vira anexo no Confluence |
@@ -47,13 +48,46 @@ O Central docs é, portanto, um **snapshot de cada funcionalidade implementada, 
 1. Confere o Central docs e a sessão.
 2. Lê todas as fontes: `architecture.md`, `plan.md`, documentos de trabalho, `git log`/`diff` desde a branch base, PR/MR, card e **todos os arquivos da sessão** (`context.md`, `gate-checklist.md`, `task-comment-*.md`, `daily.md`, scripts, saídas e subpastas). Ficam de fora só os arquivos ocultos (`.timestamp_start`…), a pasta `consolidation/` e os `*.public.md`.
 3. Identifica as funcionalidades tocadas (pode ser mais de uma) e pergunta qual atualizar ou criar, uma por vez.
-4. Monta a **listagem**: para cada documento de trabalho e arquivo da sessão, mostra o vínculo com a entrega, o destino, o `status` e se ele será publicado, é **novo**, **igual** (já publicado, nada a fazer) ou uma **nova versão** (pela simulação `--dry-run` do `publish`), ou se vai continuar onde está. Um documento ligado a mais de uma funcionalidade é quebrado em partes, uma por funcionalidade, e o mapa "trecho → funcionalidade" aparece aí. **Pergunta antes de publicar** sobre arquivos que não são `.md` (por grupo de pasta e extensão), binários, arquivos acima de 1 MB e possível segredo.
+4. Monta a **listagem**: para cada documento de trabalho e arquivo da sessão, mostra o vínculo com a entrega, o destino, o `status` e se ele será publicado, é **novo**, **igual** (já publicado, nada a fazer) uma **nova versão** ou **acrescenta** decisões (pela simulação `--dry-run` do `publish`), ou se vai continuar onde está. Um documento ligado a mais de uma funcionalidade é quebrado em partes, uma por funcionalidade, e o mapa "trecho → funcionalidade" aparece aí. **Pergunta antes de publicar** sobre arquivos que não são `.md` (por grupo de pasta e extensão), binários, arquivos acima de 1 MB e possível segredo.
 5. Escreve os documentos na sessão (`consolidation/`), inclusive a página-índice da sessão e um manifesto (`manifest.json`) com tudo que será publicado.
 6. Mostra para revisão: `[Aprovar]` ou `[Ajustar]`.
 7. Pergunta **Sim / Não** para publicar (`jarvis docs publish --manifest consolidation/manifest.json`) — uma chamada só, para todos os arquivos. O CLI converte os links dos `.md` da sessão para resolverem dentro do Central docs (o original não muda) e avisa dos que ainda não resolvem.
 8. (`--archive`, outra chamada) Pergunta **Sim / Não** para arquivar: copia cada original publicado (documentos de trabalho e arquivos da sessão) para `archive/`, sem apagar nada, e grava no manifesto o hash de cada um.
 9. (`--finalize`, outra chamada) Pergunta **Sim / Não** para finalizar: confere o hash de cada original contra o do `--archive` — se mudou, não apaga e avisa; se não mudou, reescreve as referências (`related_*`) de outros documentos e apaga o original. Para os arquivos da sessão, só apaga dentro da pasta da sessão **do próprio card**.
 10. Se tudo da sessão foi finalizado, **oferece apagar a pasta da sessão** (pergunta própria, **Sim / Não**), mostrando o que sobrou (`.timestamp_start`, `consolidation/`…).
+
+## Decisões do produto
+
+Quando o `architecture.md` marca uma decisão com "Registrar como DEC? sim", ela aparece na listagem (passo 4) e é publicada com o mesmo **Sim** dos outros arquivos. Cada entrada diz o que foi decidido, o motivo, o que se perde, o escopo, a data, o card e o status:
+
+```markdown
+## DEC-002 — Pedido entra pela fila
+
+- **Decisão:** todo pedido entra pela fila; só o worker grava no banco.
+- **Motivo:** a gravação direta derrubou o banco num pico de vendas.
+- **O que se perde:** a resposta sai antes de o pedido estar gravado.
+- **Escopo:** pedidos, checkout
+- **Data:** 2026-12-05
+- **Card:** TASK-210
+- **Substitui:** DEC-001
+- **Status:** ativa
+```
+
+- **O número vem do CLI, na hora de gravar.** Ele lê a página, soma 1 ao maior número e acrescenta no fim. O número aparece na mensagem final.
+- **Decisão publicada não é reescrita.** Quando uma nova a substitui, só o status da antiga muda, para `substituída por DEC-NNN`. A antiga sai de vigor inteira: o que continua valendo dela precisa estar escrito na nova.
+- **Publicar de novo não repete:** a decisão é reconhecida pelo card e pelo título.
+- **Editou a página à mão?** Mantenha o formato. Número repetido, campo faltando ou um título `## ` que não é decisão faz o CLI recusar a publicação inteira e dizer a linha.
+- **Sem decisão marcada**, a página não é criada nem alterada.
+
+### Dois PRs com o mesmo número
+
+Com o Central docs em git, cada consolidação abre um PR. Dois PRs abertos ao mesmo tempo podem receber o mesmo número, e o segundo dá conflito em `decisoes.md`. Não resolva o conflito à mão:
+
+1. Faça o merge do primeiro PR.
+2. Feche o segundo e apague a branch dele, a local e a remota.
+3. Peça ao agente para publicar o mesmo manifesto de novo, o `consolidation/manifest.json` da sessão. Ele pergunta antes de enviar.
+
+A decisão recebe o próximo número livre.
 
 ## Sessões antigas, uma por vez
 

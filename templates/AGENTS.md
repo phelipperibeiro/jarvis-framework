@@ -37,6 +37,7 @@ templates/
 │   ├── central-feature-template.md # Central docs: pagina da funcionalidade
 │   ├── central-delivery-template.md # Central docs: registro da entrega
 │   ├── central-product-template.md # Central docs: pagina do produto (transversal)
+│   ├── central-decisions-template.md # Central docs: decisoes novas do produto (decisoes.md)
 │   ├── central-home-template.md    # Central docs: pagina inicial do squad (editavel, so uma vez)
 │   ├── central-session-template.md # Central docs: pagina-indice da sessao
 │   ├── debug-report-template.md    # Relatorio do eng.debug (caso investigar)
@@ -135,6 +136,7 @@ Use chaves `{...}` para indicar campos a serem preenchidos:
 | `central-feature-template.md` | Central docs: página da funcionalidade (estado atual) | `/eng.spec-consolidate` |
 | `central-delivery-template.md` | Central docs: registro de uma entrega | `/eng.spec-consolidate` |
 | `central-product-template.md` | Central docs: página do produto (transversal a funcionalidades) | `/eng.spec-consolidate` |
+| `central-decisions-template.md` | Central docs: decisões novas do produto, que o CLI numera e acrescenta em `decisoes.md` | `/eng.spec-consolidate` |
 | `central-home-template.md` | Central docs: página inicial do squad (editável, criada uma vez) | `jarvis docs publish --tipo home` |
 | `central-session-template.md` | Central docs: página-índice da sessão | `/eng.spec-consolidate` |
 | `debug-report-template.md` | Relatório da investigação de um bug | `/eng.debug` |

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DECISION_FIELDS } from "../bin/lib/docs/decision-log.js";
+import { DECISION_FIELDS, parseDecisions } from "../bin/lib/docs/decision-log.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(join(root, p), "utf8");
@@ -79,7 +79,8 @@ test("registro de decisões: o eng.start cita cada decisão ativa ligada à tare
   exige(`${START} (4.4)`, secao(START, "4.4 "), [/toda decisão em vigor ligada à tarefa está citada, e toda marca "sim" passa nos três filtros/]);
   exige(REGRA, regra(), [
     /\*\*Decisões em vigor:\*\* DEC-003 \(segue\); DEC-005 \(substitui\)/,
-    /na tarefa `pequeno`, a seção 3 traz só a linha, mais o bloco quando há "substitui"\. Sem decisão ligada, a tarefa `pequeno` fica sem a seção/,
+    /nas tarefas `pequeno` e `médio`, a seção 3 pode trazer só a linha, mais o bloco quando há "substitui"\. Sem decisão ligada, a linha não cria a seção/,
+    /A antiga sai de vigor inteira: o que continua valendo dela é repetido na nova\./,
   ]);
   exige(REGRA, secao(REGRA, "Documento por tamanho"), [/\*\*Seção 3 em qualquer tamanho:\*\* ela entra sempre que houver decisão em vigor ligada à tarefa/]);
   exige(TEMPLATE, secao(TEMPLATE, "3. Decisões Arquiteturais"), [/^\*\*Decisões em vigor:\*\* \{DEC-003 \(segue\); DEC-005 \(substitui\)/m]);
@@ -146,4 +147,26 @@ test("registro de decisões: o pm-checker segue sem lacuna quando não há pági
     /^.*`jarvis docs fetch \{SQUAD\}\/\{WORKSPACE\}\/decisoes\.md`/m,
     /\*\*Página que não existe\*\* \(o comando sai com 2\): siga sem lacuna/,
   ]);
+});
+
+test("registro de decisões: o template está nas listas de templates", () => {
+  for (const arquivo of ["docs/estrutura/templates.md", "templates/AGENTS.md", CONSOLIDA, "skills/jarvis-docs-central/SKILL.md"]) {
+    exige(arquivo, read(arquivo), [/central-decisions-template\.md/]);
+  }
+});
+
+test("registro de decisões: o guia explica o que fazer com dois PRs abertos", () => {
+  const guia = "docs/engenharia/eng.spec-consolidate.md";
+  exige(guia, secao(guia, "Dois PRs com o mesmo número"), [
+    /^1\. Faça o merge do primeiro PR\.$/m,
+    /^2\. Feche o segundo e apague a branch dele, a local e a remota\.$/m,
+    /^3\. Peça ao agente para publicar o mesmo manifesto de novo.*Ele pergunta antes de enviar\.$/m,
+  ]);
+});
+
+test("registro de decisões: o exemplo do guia segue o formato que o CLI aceita", () => {
+  const exemplo = secao("docs/engenharia/eng.spec-consolidate.md", "Decisões do produto").match(/```markdown\n([\s\S]*?)```/)[1];
+  const { entries, problems } = parseDecisions(exemplo);
+  assert.deepEqual(problems, []);
+  assert.equal(entries.length, 1);
 });
