@@ -208,6 +208,25 @@ test("validate plan: dependência da própria fase, de fase posterior ou inexist
   assert.deepEqual(mensagens(dep("Requer FASES 1 e 9 completadas")), [
     "a fase 2 depende da fase 9, que não existe",
   ]);
+  // Parênteses no meio, ponto e vírgula, "da" e "+" não escondem o resto da lista.
+  assert.deepEqual(mensagens(dep("Requer FASE 1 (rota) e FASE 2 completadas")), [
+    "a fase 2 depende da fase 2, que é ela mesma",
+  ]);
+  for (const forma of [
+    "Requer FASE 1 (rota) e FASE 9 completadas",
+    "Requer FASE 1; FASE 9",
+    "Requer FASE 1 e da FASE 9",
+    "Requer FASE 1 + FASE 9",
+  ]) {
+    assert.deepEqual(mensagens(dep(forma)), ["a fase 2 depende da fase 9, que não existe"], forma);
+  }
+  for (const explicacao of [
+    "Requer FASE 1 (a FASE 9 vem depois)",
+    "Requer FASE 1; a FASE 9 pode rodar junto",
+    "Requer FASE 1; FASE 9 pode rodar junto",
+  ]) {
+    assert.deepEqual(mensagens(dep(explicacao)), [], explicacao);
+  }
   const posterior = estragar(
     "## FASE 1: Rota [Não Iniciada ⏳]\n",
     "## FASE 1: Rota\n\n> **Dependência**: Requer FASE 2\n"

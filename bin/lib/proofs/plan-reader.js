@@ -258,16 +258,18 @@ function readCriteria(text, line) {
 
 /**
  * Fases exigidas por uma linha `**Dependência**: Requer …`, nas formas `FASE 1`, `FASES 1 e 2`,
- * `FASES 1 a 3` e `FASE 2 e FASE 3`. O que vem depois da frase (parênteses, ponto) é explicação.
+ * `FASES 1 a 3`, `FASE 2 e FASE 3`, `FASE 1; FASE 2` e `FASE 1 + FASE 2`. Parênteses e o que vem
+ * depois da frase são explicação.
  * @returns {string[]|null} `null` quando a linha não é uma dependência de fase
  */
 function readRequired(line) {
   const value = line.match(/\*\*Dependências?:?\*\*:?\s*(.*)$/i)?.[1];
   const sentence = value
-    ?.match(/(?:\b(?:Requer|Depende)\b|^(?=FASES?\s))(.*)$/i)?.[1]
-    .split(/\.(?:\s|$)|[(;]/)[0];
+    ?.replace(/\([^)]*\)/g, "")
+    .match(/(?:\b(?:Requer|Depende)\b|^(?=FASES?\s))(.*)$/i)?.[1]
+    .split(/\.(?:\s|$)|\(|;(?!\s*FASES?\s+\d+\s*(?:$|[,;+]|e\s|complet))/i)[0];
   const list = sentence?.match(
-    /FASES?\s+\d+(?:(?:\s*,\s*|\s+(?:e|a|à|até)\s+|\s*[-–]\s*)(?:a\s+)?(?:FASES?\s+)?\d+)*/i
+    /FASES?\s+\d+(?:(?:\s*[,;+]\s*|\s+(?:e|a|à|até)\s+|\s*[-–]\s*)(?:d?as?\s+)?(?:FASES?\s+)?\d+)*/i
   )?.[0];
   if (!list) return null;
   const numbers = new Set();

@@ -199,6 +199,15 @@ test("validate architecture: critério sem número, repetido ou fora do formato 
   }
 });
 
+test("validate architecture: critério recuado também é conferido, e o detalhe dele não", () => {
+  const depois = (linha) =>
+    erros(conferir(ARQUITETURA.replace(/^(- \[ \] \*\*CA-01.*)$/m, `$1\n${linha}`)));
+  assert.deepEqual(depois(" - [ ] **CA-09** — Gravar a data"), ["criterio-formato"]);
+  assert.deepEqual(depois("  - **CA-09** — Gravar a data"), ["criterio-formato"]);
+  assert.deepEqual(depois("  - vale também para o plano anual"), []);
+  assert.deepEqual(depois("  - CA-01 vale também para o plano anual"), []);
+});
+
 test("validate architecture: critério riscado não conta, e o substituto precisa existir", () => {
   const citaRiscado = conferir(
     estragar("chegar duas vezes? | CA-05 |", "chegar duas vezes? | CA-02 |")
@@ -248,6 +257,10 @@ test("validate architecture: assunto que falta na 6.0 segue o rigor", () => {
   assert.deepEqual(erros(alto), Array(5).fill("assunto-esquecido"));
   assert.match(alto.map((p) => p.message).join("\n"), /"Falha no meio"[\s\S]*"Concorrência"/);
 
+  // No mínimo, a tabela parcial passa, mesmo sem a linha "Fora desta tarefa:".
+  assert.deepEqual(conferir(estragar(FORA, ""), { rigor: "mínimo" }), []);
+  assert.ok(erros(conferir(estragar(FORA, ""))).includes("assunto-esquecido"));
+
   const dispensa = (texto) => estragar(`${TABELA}${FORA}`, texto);
   const regras = (texto, rigor) => erros(conferir(dispensa(texto), { rigor }));
   assert.deepEqual(regras("Dispensada: rigor mínimo.", "mínimo"), []);
@@ -294,6 +307,17 @@ test("validate architecture: cobertura que falta, não fecha ou não bate com a 
     "Cobertura do card: 1 requisito, 1 em critério, 0 fora do escopo, 0 em questões\n\nInstruções de entrega: PR único."
   );
   assert.deepEqual(conferir(semLista), []);
+  // Lista recuada é a mesma lista; subitem e continuação não contam nem a encerram.
+  const comLista = (itens) =>
+    conferir(
+      estragar(
+        /Cobertura do card:[\s\S]*?\[Q1\]\(#q1\)/.exec(ARQUITETURA)[0],
+        `Cobertura do card: 3 requisitos, 1 em critérios, 1 fora do escopo, 1 em questões\n\n${itens}`
+      )
+    );
+  assert.deepEqual(comLista("  - CSV → fora\n  - Prazo → Q1"), []);
+  assert.deepEqual(comLista("- CSV → fora\n  - sem colunas\n  por enquanto\n- Prazo → Q1"), []);
+  assert.deepEqual(erros(comLista("  - CSV → fora\n    - Prazo → Q1")), ["cobertura-lista"]);
   const umaQuestao = estragar(
     /Cobertura do card:[\s\S]*?\[Q1\]\(#q1\)/.exec(ARQUITETURA)[0],
     "Cobertura do card: 2 requisitos, 1 em critérios, 0 fora do escopo, 1 em questão\n\n- Prazo → Q1\n  com detalhe"

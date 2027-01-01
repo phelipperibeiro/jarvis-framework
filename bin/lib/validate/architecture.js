@@ -57,6 +57,11 @@ const COVERAGE_RE =
   /(\d+) requisitos?, (\d+) em critérios?, (\d+) fora do escopo, (\d+) em quest(?:ão|ões)/i;
 const ITEM_RE = /^(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/;
 
+/** Espaços antes do texto. Item de lista com menos de 2 a mais que o primeiro é irmão dele. */
+const indentOf = (line) => line.match(/^\s*/)[0].replace(/\t/g, "    ").length;
+/** Subitem que é um critério (`- **CA-09** — …`), e não o detalhe do critério de cima. */
+const NESTED_CRITERION_RE = /^(?:~~)?CA-\d+\s*(?:\[[^\]]*\])?(?:\([^)]*\))?\s*[—–:-]/;
+
 const FORMATS = [/^QUANDO\s.*\sENTÃO\s.*\sDEVEM?\s+\S/, /^SE\s.*\sENTÃO\s.*\sDEVEM?\s+\S/];
 const WHILE_RE = /^ENQUANTO\s.*\sDEVEM?\s+\S/;
 const ALWAYS_RE = /\sDEVEM?\s+\S/;
@@ -80,7 +85,9 @@ export function readCriteriaSection(text) {
   const bodies = [];
   let open = false;
   for (const { text: line, number } of found?.lines ?? []) {
-    const body = line.match(ITEM_RE)?.[1];
+    const item = line.trimStart().match(ITEM_RE)?.[1];
+    const isCriterion = indentOf(line) < 2 || NESTED_CRITERION_RE.test(plain(item ?? ""));
+    const body = isCriterion ? item : undefined;
     if (body !== undefined) bodies.push({ body: plain(body), number });
     // Critério comprido quebrado em duas linhas; sublista, citação e tabela são outra coisa.
     else if (open && /^\s*[^\s*+>|-]/.test(line)) bodies.at(-1).body += ` ${plain(line.trim())}`;
@@ -399,9 +406,14 @@ function checkCoverage(lines, { template, old, isTemplateLine }, add) {
     );
   }
   let listed = 0;
+  let base = null;
   for (const { text: line } of lines.slice(index + 1)) {
-    if (!line.trim() || /^\s+\S/.test(line)) continue;
-    if (!ITEM_RE.test(line)) {
+    if (!line.trim()) continue;
+    const isItem = ITEM_RE.test(line.trimStart());
+    if (isItem) base ??= indentOf(line);
+    // Subitem e continuação não contam nem encerram a lista.
+    if (isItem ? indentOf(line) >= base + 2 : /^\s/.test(line)) continue;
+    if (!isItem) {
       // Uma linha que apresenta a lista ou as instruções de entrega podem vir antes dela.
       if (listed === 0 && /:$|^\W*Instruções de entrega/i.test(plain(line))) continue;
       break;
