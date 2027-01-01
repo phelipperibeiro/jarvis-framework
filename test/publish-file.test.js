@@ -51,12 +51,14 @@ status: in_production
 # PRD
 `;
 
-test("VALID_TYPES: feature, delivery, product, history, home e os tipos de decisão", () => {
+test("VALID_TYPES: feature, delivery, product, history, home, decision-log e os tipos de decisão", () => {
   assert.ok(VALID_TYPES.includes("feature"));
   assert.ok(VALID_TYPES.includes("delivery"));
   assert.ok(VALID_TYPES.includes("product"));
   assert.ok(VALID_TYPES.includes("history"));
   assert.ok(VALID_TYPES.includes("home"));
+  assert.ok(VALID_TYPES.includes("decision-log"));
+  assert.ok(!DECISION_DOC_TYPES.includes("decision-log"), "a lista não é um documento de decisions/");
   for (const tipo of DECISION_DOC_TYPES) assert.ok(VALID_TYPES.includes(tipo), tipo);
 });
 
@@ -155,6 +157,38 @@ test("resolveDestPath: product vai para {produto}.md, sem --feature", () => {
     }).destPath,
     "CORE/loja/loja.md"
   );
+});
+
+test("resolveDestPath: decision-log vai para decisoes.md do produto e recusa o produto decisoes", () => {
+  const dest = (produto) =>
+    resolveDestPath({ tipo: "decision-log", squad: "CORE", produto, localFile: "qualquer.md" }).destPath;
+  assert.equal(dest("loja"), "CORE/loja/decisoes.md");
+  for (const produto of ["decisoes", "Decisoes"]) assert.throws(() => dest(produto), /já é a página do produto/);
+});
+
+test("publishFile: decision-log por --file é recusado sem gravar", async () => {
+  const root = mkdtempSync(join(tmpdir(), "jarvis-publish-"));
+  try {
+    const localFile = join(root, "decisoes.md");
+    writeFileSync(localFile, "---\nid: DECISOES-loja\nname: Decisões\nupdated_at: 2027-01-01\n---\n");
+    const location = join(root, "cd");
+    mkdirSync(join(location, "CORE/loja"), { recursive: true });
+    writeFileSync(join(location, "CORE/loja/decisoes.md"), "publicada\n");
+    await assert.rejects(
+      publishFile({
+        storage: createFilesystemStorage({ location }),
+        localFile,
+        tipo: "decision-log",
+        squad: "CORE",
+        produto: "loja",
+      }),
+      /só é publicado por --manifest/
+    );
+    assert.equal(readFileSync(join(location, "CORE/loja/decisoes.md"), "utf-8"), "publicada\n");
+    assert.equal(existsSync(join(location, "CORE/index.md")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("resolveDestPath: history exige --task-key e mora em history/{chave}/", () => {

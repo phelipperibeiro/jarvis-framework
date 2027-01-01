@@ -99,11 +99,12 @@ function localOnlyDirs(env, root) {
  * Grava no manifesto, por entrada, onde o arquivo foi de fato publicado (`publishedAs`, que
  * pode ser um `-vN`, Q6 da #229) e o hash do conteúdo publicado (`publishedHash`): o
  * `--archive` e o `--finalize` usam o nome certo, e o `--force` confere a cópia antes de apagar a
- * sessão. As entradas em memória (`files`) recebem os mesmos campos, para o `--force` do mesmo
+ * sessão. Numa entrada `decision-log`, grava também o número de cada decisão (`decisionIds`, na
+ * ordem do arquivo), que só existe depois de publicar (#298). As entradas em memória (`files`) recebem os mesmos campos, para o `--force` do mesmo
  * processo. Só regrava o JSON cru, sem tocar nos outros campos.
  * @param {string} manifestPath
  * @param {Array<Object>} files - Entradas lidas por `readManifest`
- * @param {Array<{destPath: string, hash?: string}>} published - Na ordem das entradas
+ * @param {Array<{destPath: string, hash?: string, decisions?: Array<{id: string}>}>} published - Na ordem das entradas
  */
 function recordPublished(manifestPath, files, published) {
   if (!Array.isArray(published) || published.length !== files.length) return;
@@ -116,6 +117,7 @@ function recordPublished(manifestPath, files, published) {
       raw[i].publishedHash = p.hash;
       files[i].publishedHash = p.hash;
     }
+    if (p.decisions) raw[i].decisionIds = p.decisions.map((d) => d.id);
   });
   writeFileSync(manifestPath, JSON.stringify(raw, null, 2));
 }
@@ -127,11 +129,11 @@ function recordPublished(manifestPath, files, published) {
  * @param {Object} flags - Flags do comando
  * @param {string} [flags.file] - Caminho do arquivo local (um só; alternativa ao `--manifest`)
  * @param {string} [flags.tipo] - Ver VALID_TYPES (feature, delivery, product, history e os
- *   documentos de trabalho ligados a uma entrega consolidada)
+ *   documentos de trabalho ligados a uma entrega consolidada); `decision-log` só por `--manifest`
  * @param {string} [flags.manifest] - Caminho de um manifesto JSON com vários arquivos (publicação
  *   em lote: uma branch e um PR só, em vez de um por arquivo)
  * @param {string} [flags.slug] - Nome da branch/commit do lote (ex.: a chave da entrega)
- * @param {boolean} [flags.dryRun] - Só com --manifest: simula e mostra o que seria publicado (novo, igual, nova versão), sem gravar nada
+ * @param {boolean} [flags.dryRun] - Só com --manifest: simula e mostra o que seria publicado (novo, igual, nova versão, acrescenta), sem gravar nada
  * @param {string} [flags.produto] - Pasta do produto (padrão: WORKSPACE do ENV.md)
  * @param {string} [flags.feature] - Slug da funcionalidade. Opcional para `feature` quando o
  *   nome do arquivo segue `feature-{slug}.md`; obrigatório para `delivery` e para os

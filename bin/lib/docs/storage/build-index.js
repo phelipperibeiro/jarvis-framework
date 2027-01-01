@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { parseFrontmatter } from "../../utils/frontmatter.js";
+import { DECISION_LOG_FILE } from "../decision-log.js";
 
 /**
  * Lista arquivos (recursivo) de uma pasta, em ordem alfabética.
@@ -40,7 +41,7 @@ function isMarkdown(path) {
 export const MAX_DELIVERIES_PER_PRODUCT = 10;
 
 /**
- * Monta o conteúdo do índice de um squad: a página de cada produto, as funcionalidades
+ * Monta o conteúdo do índice de um squad: a página de cada produto, a de decisões dele, as funcionalidades
  * consolidadas (uma página por `feature-*`, publicada em `{funcionalidade}/{funcionalidade}.md`)
  * e as entregas mais recentes de cada produto (`{funcionalidade}/deliveries/delivery-*.md`,
  * deduplicadas por `task_key` — uma entrega quebrada em partes, Q9, cita o mesmo `task_key`
@@ -71,6 +72,9 @@ export function renderIndex(root, squad) {
     if (existsSync(productPage)) {
       const meta = parseFrontmatter(readFileSync(productPage, "utf-8"));
       out.push(`> [${meta.name || "Visão do produto"}](${product}/${product}.md)`, "");
+    }
+    if (existsSync(join(productDir, DECISION_LOG_FILE))) {
+      out.push(`> [Decisões](${product}/${DECISION_LOG_FILE})`, "");
     }
 
     const features = listDirs(productDir).filter((name) => name !== "history");
