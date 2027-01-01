@@ -214,3 +214,39 @@ test("lotes: com um commit só ao final, quem commita é a conversa", () => {
 test("lotes: a retomada refaz a conta com o que falta", () => {
   exige(WORK, montar(), [/\*\*Retomada:\*\* refaça a conta só com as tarefas que não estão `\[Completada ✅\]`\./]);
 });
+
+test("lotes: a pergunta da falha está na tabela de transições, com as mesmas opções", () => {
+  const daTabela = linha(TRANSICOES, "| `eng.work` | Durante a execução em lotes, só quando um lote falha")
+    .split("|")
+    .map((c) => c.trim());
+  const daSecao = parada().match(/pergunte \*\*("[^"]+")\*\*: (.+)$/m);
+  assert.ok(daSecao, `${WORK} sem a pergunta do lote que falhou. ${DE_PROPOSITO}`);
+  assert.equal(daTabela.at(-3), daSecao[1], DE_PROPOSITO);
+  const opcoes = [...daSecao[2].matchAll(/\*\*([^*]+)\*\*/g)].map((m) => m[1]);
+  assert.deepEqual(daTabela.at(-2).split(" · "), opcoes, DE_PROPOSITO);
+  exige(TRANSICOES, read(TRANSICOES), [/Na do lote que falhou, o caso é igual: sem escolha, vale "Parar aqui"\./]);
+  const noGuia = linha(GUIA, "| Como seguir quando um lote falha").split("|").at(-2).trim();
+  assert.deepEqual(noGuia.split(" · "), opcoes, DE_PROPOSITO);
+});
+
+test("lotes: as regras existem só na seção do eng.work", () => {
+  // As três citações da eng.work-rules.md dão o nome da seção.
+  assert.equal(read(REGRA_WORK).split('("Lotes", 1.4 do workflow)').length - 1, 3, `${REGRA_WORK}: faltam ou sobram citações. ${DE_PROPOSITO}`);
+  // Nem o agrupamento, nem o texto do pedido, nem a conferência se repetem nas regras e nas transições.
+  for (const arquivo of [REGRA_WORK, TRANSICOES]) {
+    for (const copia of [/junte a fase seguinte/i, /até 8 tarefas/, /Execute o lote/, /cinco campos/, /nunca `fork`/, /proofs\.md`: é da última fase/]) {
+      assert.doesNotMatch(read(arquivo), copia, `${arquivo} repete a seção "Lotes". ${DE_PROPOSITO}`);
+    }
+  }
+  assert.equal(read(WORK).split("Execute o lote {n} de {K}").length - 1, 1, `${WORK}: o pedido aparece mais de uma vez. ${DE_PROPOSITO}`);
+});
+
+test("lotes: o guia explica quando aparecem e o que acontece numa parada", () => {
+  exige(GUIA, entre(GUIA, "## Plano grande em lotes", "\n## "), [
+    /Com mais de 8 tarefas no plano \(contando as `X\.T`\) e numa IDE que abre subagente/,
+    /só fases inteiras, na ordem, até 8 tarefas por lote/,
+    /Ele não faz push, não abre PR e não comenta no card\./,
+    /você responde, e um subagente novo faz o resto do lote\. Se o lote falha, ele mostra o motivo e pergunta como seguir\. Nos dois casos, os lotes seguintes esperam\./,
+    /Se cai no meio de um lote, a execução para ali\./,
+  ]);
+});
