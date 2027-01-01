@@ -82,13 +82,14 @@ test("fatos e decisões: a leitura rápida vem antes das perguntas", () => {
 });
 
 test("fatos e decisões: não há número fixo de perguntas", () => {
+  // Qualquer quantidade antes de "perguntas", em algarismo ou por extenso ("pelo menos 3", "no máximo cinco", "5 críticas").
+  const quantidade = /(?<![\p{L}\d])(\d+|duas|dois|três|quatro|cinco|seis|sete|oito|nove|dez)( \p{L}+)? perguntas/iu;
   for (const arquivo of [START, REGRA, GUIA_START]) {
-    assert.doesNotMatch(
-      read(arquivo),
-      /\d\s*(-|a|e)\s*\d\s+perguntas|(m[íi]nimo|m[áa]ximo|ao menos|at[ée])( de)? \d+ perguntas/i,
-      `${arquivo} com quantidade de perguntas. ${DE_PROPOSITO}`
-    );
+    // As nove perguntas da seção 6.0 são do documento, não à pessoa.
+    const texto = read(arquivo).replace("A seção 6.0 do `architecture.md` faz nove perguntas", "");
+    assert.doesNotMatch(texto, quantidade, `${arquivo} com quantidade de perguntas. ${DE_PROPOSITO}`);
   }
+  exige(START, decisoes(), [/Não há número certo de perguntas/]);
   exige(REGRA, fatoOuDecisao(), [/Não há quantidade certa de perguntas: pode ser nenhuma\./]);
 });
 
@@ -109,12 +110,15 @@ test("fatos e decisões: só quatro assuntos viram pergunta, com sugestão e mot
 });
 
 test("fatos e decisões: sem decisão, o eng.start segue", () => {
-  exige(START, decisoes(), [/^\*\*Nenhuma decisão muda o rumo\?\*\* Siga para a Fase 3 sem perguntar\. Não invente pergunta\.$/m]);
+  exige(START, decisoes(), [
+    /^\*\*Nenhuma decisão muda o rumo\?\*\* Siga para a Fase 3 sem perguntar\. Não há número certo de perguntas: não invente uma\.$/m,
+    /Mostre, em poucas linhas:\n\n1\. O que você entendeu da tarefa$/m,
+  ]);
 });
 
 test("fatos e decisões: contradição entre código e card vira pergunta", () => {
   exige(REGRA, fatoOuDecisao(), [/\*\*O código e o card se contradizem:\*\* é decisão\. Mostre os dois lados, com o link de cada um, e pergunte qual vale\./]);
-  exige(REGRA, fatoOuDecisao(), [/\*\*Defeito que já existia, e que o card não cita:\*\* é decisão de escopo\./]);
+  exige(REGRA, fatoOuDecisao(), [/\*\*Defeito que já existia, e que o card não cita:\*\* é decisão de escopo\./, /\*\*Procurou e não achou:\*\* diga onde procurou e pergunte\. Não presuma\./]);
 });
 
 test("fatos e decisões: decisão respondida antes não é perguntada de novo", () => {
@@ -137,6 +141,7 @@ test('fatos e decisões: "você decide" vira delegada, com a opção e o motivo'
 test("fatos e decisões: não querer decidir vira adiada, com a suposição escrita", () => {
   exige(REGRA, status(), [
     /^\| `⏸️ Adiada` \| A pessoa não quis decidir agora \| ✅ "\(assumida\)", demais 🔄 \|.+a suposição em "Decisão adotada" \|$/m,
+    /A `⏸️ Adiada` não trava a tarefa:\*\* o trabalho segue com a suposição, e o PR a mostra/,
     /o critério que depende dela termina com `\(suposição da Qn\)`/,
     /Respondida depois da aprovação\*\*, ela conta como mudança do documento/,
   ]);
@@ -200,7 +205,7 @@ test("ideias adiadas: o documento curto passa no validate com a seção", () => 
   assert.deepEqual(erros(validateArchitecture(ARQUITETURA_OK, { template })), []);
   exige(ARQUITETURA, secao(ARQUITETURA, "Ideias adiadas (se aplicável)"), [/Só na tarefa pequena/, /^Nenhuma\.$/m]);
   exige(REGRA, secao(REGRA, "Documento por tamanho"), [/no `pequeno`, na seção "Ideias adiadas" do `architecture\.md`, depois dos passos/]);
-  exige(EPLAN, read(EPLAN), [/As linhas de "Ideias adiadas" do `architecture\.md` vão para a mesma seção do `plan\.md`/]);
+  exige(EPLAN, read(EPLAN), [/As linhas de "Ideias adiadas" do `architecture\.md` vão para a mesma seção do `plan\.md`/, /os passos e as ideias dele deixam de valer/]);
   exige(WORK, secao(WORK, "Tarefa `pequeno`"), [/vão para "Ideias adiadas", depois dos passos/]);
 });
 
@@ -214,9 +219,10 @@ test("ideias adiadas: melhoria vira uma linha e fica fora do commit", () => {
   exige(REGRA_WORK, foraDoPlano(), [
     /está no plano\? Se não está, não mexa no código\./,
     /^\| \*\*Melhoria:\*\* a tarefa fica pronta sem ela \| Escreva uma linha em "Ideias adiadas", na hora, e siga \|$/m,
-    /Nenhum arquivo ou trecho da ideia entra no commit\./,
+    /Nenhum arquivo ou trecho da ideia entra no commit\.\*\* Se você já tinha começado a escrevê-la, tire o que escreveu, e só isso\./,
+    /\*\*Sem `plan\.md` nem passos\*\* .+: a linha vai só na mensagem final\./,
   ]);
-  exige(WORK, secao(WORK, "3.1 Implementar Código"), [/siga "Fora do plano" de `\$IDE\/rules-on-demand\/engineering\/eng\.work-rules\.md`/, /fica fora do commit/]);
+  exige(WORK, secao(WORK, "3.1 Implementar Código"), [/siga "Fora do plano" de `\$IDE\/rules-on-demand\/engineering\/eng\.work-rules\.md`/, /Melhoria vira uma linha em "Ideias adiadas" e fica fora do commit;/]);
   exige(WORK, secao(WORK, "6.2 Se Todas"), [/💡 Ideias adiadas/]);
   exige(REGRA_WORK, secao(REGRA_WORK, "Checklist de Conclusão de Fase"), [/Nada fora do plano no diff/]);
 });
@@ -232,6 +238,7 @@ test("ideias adiadas: defeito antigo para em qualquer execução, com três dest
   ]);
   const opcoes = [...texto.matchAll(/^- \*\*(Registrar e seguir|Corrigir nesta tarefa|Parar aqui):\*\*/gm)].map((m) => m[1]);
   assert.deepEqual(opcoes, ["Registrar e seguir", "Corrigir nesta tarefa", "Parar aqui"], DE_PROPOSITO);
+  exige(WORK, secao(WORK, "3.1 Implementar Código"), [/defeito que já existia para a execução e vai à pessoa na hora;/]);
   exige(WORK, secao(WORK, "1.3 Escolhas do início"), [/\*\*Em qualquer escolha\*\*.+um defeito que já existia \*\*param\*\*/]);
   exige(REGRA_WORK, secao(REGRA_WORK, "Pontos de Pausa"), [/Em qualquer escolha.+diante de um defeito que já existia/]);
   exige(TRANSICOES, read(TRANSICOES), [/a parada em questão nova em aberto ou em defeito que já existia/]);
@@ -241,6 +248,7 @@ test("ideias adiadas: o que a tarefa precisa para funcionar é questão em abert
   exige(REGRA_WORK, foraDoPlano(), [
     /^\| \*\*Algo sem o qual a tarefa não funciona\*\*, seja melhoria ou defeito \| É questão em aberto, e não ideia adiada: pare e pergunte/m,
   ]);
+  exige(WORK, secao(WORK, "3.1 Implementar Código"), [/; o que a tarefa precisa para funcionar é questão em aberto\.$/m]);
 });
 
 test("ideias adiadas: nenhuma issue é aberta pelo Jarvis", () => {
@@ -284,7 +292,7 @@ test("questões adiadas: sem relatório, o eng.pr lê a seção 8", () => {
 test("ideias adiadas: a consolidação as leva à seção 9 e tira a implementada", () => {
   exige(CONSOLIDAR, secao(CONSOLIDAR, "Passo 5"), [/as 12 seções do template.+"Ideias adiadas" da sessão na seção 9 \(a que esta entrega implementou sai de lá\)/]);
   exige(CONSOLIDADOR, secao(CONSOLIDADOR, "Fontes"), [/`architecture\.md`.+na tarefa pequena, também "Ideias adiadas"/, /`plan\.md`.+"Ideias adiadas"/]);
-  exige(CONSOLIDADOR, secao(CONSOLIDADOR, "O que você produz"), [/cada uma com o tipo e o card de origem/, /tire a que esta entrega implementou, confirmada no código/]);
+  exige(CONSOLIDADOR, secao(CONSOLIDADOR, "O que você produz"), [/cada uma com o tipo e o card de origem/, /a que não é de nenhuma em especial fica na página principal desta entrega/, /tire a que esta entrega implementou, confirmada no código/]);
   exige(PAGINA, secao(PAGINA, "9. Fora do escopo"), [/\*\*Ideias adiadas:\*\* .*\{card de origem\}.*Tire a que já foi implementada/]);
   assert.equal(read(PAGINA).match(/^## \d+\. /gm).length, 12, `${PAGINA}: continuam 12 seções. ${DE_PROPOSITO}`);
 });

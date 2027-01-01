@@ -207,7 +207,7 @@ Separe o que falta saber pela seção "Fato ou decisão" de `eng.start-rules.md`
 
 **Pergunte agora só a decisão que muda o rumo da investigação** (o que será lido depende da resposta), com `AskUserQuestion`, e aguarde. Ela entra na seção 8 já respondida, com o status de "Status das questões", e não é perguntada de novo. As outras seguem o modo escolhido na Fase 0.5 ou, com Advisor, a Fase 4.3.
 
-**Nenhuma decisão muda o rumo?** Siga para a Fase 3 sem perguntar. Não invente pergunta.
+**Nenhuma decisão muda o rumo?** Siga para a Fase 3 sem perguntar. Não há número certo de perguntas: não invente uma.
 
 ---
 
