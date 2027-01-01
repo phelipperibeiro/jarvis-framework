@@ -26,7 +26,9 @@ updated_at: {YYYY-MM-DD}
 
 ## Decisões transversais
 
-{Decisões de arquitetura ou de negócio que afetam mais de uma funcionalidade. Uma funcionalidade específica linka esta seção em vez de repetir o texto.}
+> As decisões difíceis de reverter deste produto ficam em [Decisões](../{produto}/decisoes.md). Aqui entram só as que não foram registradas lá.
+
+{Decisões de arquitetura ou de negócio que afetam mais de uma funcionalidade e não viraram `DEC-NNN`. Sem `decisoes.md` publicado, apague a nota acima. Uma funcionalidade específica linka esta seção em vez de repetir o texto.}
 
 ## Funcionalidades
 

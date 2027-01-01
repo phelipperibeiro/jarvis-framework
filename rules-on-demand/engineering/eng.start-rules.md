@@ -157,6 +157,7 @@ Fonte única do que o `architecture.md` traz em cada `tamanho` e de onde ficam a
 - **Passos:** o título é `### Passo {N}: {nome} [Não Iniciada ⏳]`, com os mesmos status do `plan.md`. Abaixo dele vêm até três frases, `**Critérios:**` e, por último, `**Prova:**`.
 - **Ideias adiadas:** ficam no `plan.md`; no `pequeno`, na seção "Ideias adiadas" do `architecture.md`, depois dos passos, que só existe quando há uma ideia.
 - **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
+- **Seção 3 em qualquer tamanho:** ela entra sempre que houver decisão em vigor ligada à tarefa ("Registro de decisões").
 - **O que não muda em nenhum tamanho:** uma prova por critério, a aprovação gravada e a pergunta antes de publicar.
 
 ### Critérios de Qualidade
@@ -198,6 +199,28 @@ Fonte única da regra dos critérios da seção 1.4 do `architecture.md`; os out
 1. O critério novo recebe o próximo número livre; número nunca é reaproveitado.
 2. O antigo fica no lugar, riscado: `- ~~**CA-02** — {texto antigo}~~ → substituído por CA-09 em {data}: {motivo}`.
 3. No `plan.md`, se já existir, as tarefas que citavam o antigo passam a citar o novo.
+
+### Registro de decisões
+
+Fonte única do que a seção 3 do `architecture.md` diz sobre a página de decisões do produto no Central docs (`{SQUAD}/{produto}/decisoes.md`). O `eng.start` cita e marca; o `/eng.spec-consolidate` registra; o `prod.pm-checker` cobra. Com `CENTRAL_DOCS_STORAGE` vazio, nada desta seção vale.
+
+**Citar as que estão em vigor.** Vale a decisão com status `ativa` cujo Escopo toca a tarefa. Escreva a linha `**Decisões em vigor:** DEC-003 (segue); DEC-005 (substitui)` no começo da seção 3:
+
+- **Segue:** a tarefa respeita a decisão. Basta a linha.
+- **Substitui:** a tarefa contraria a decisão. A linha pede também um bloco `3.N` com a decisão nova, e o campo "Segue ou substitui" dele traz o número.
+- **Em qualquer tamanho:** na tarefa `pequeno`, a seção 3 traz só a linha, mais o bloco quando há "substitui". Sem decisão ligada, a tarefa `pequeno` fica sem a seção, e as outras escrevem "nenhuma ligada a esta tarefa".
+
+**Marcar as novas.** Em "Registrar como DEC?", escreva "sim" só quando as três respostas são sim:
+
+1. **É difícil de reverter?** Voltar atrás custa migração, contrato quebrado ou retrabalho em várias partes.
+2. **Surpreende quem não estava lá?** Quem lê o código depois perguntaria por que é assim.
+3. **Teve alternativa real?** Havia outra opção viável, e ela foi descartada por um motivo.
+
+Faltou uma, é "não". Escreva o motivo ao lado, nos dois casos. Com "sim", preencha "O que se perde" e "Escopo"; com "não", apague os dois.
+
+- **Quem decide:** você sugere a marca, e a aprovação do `architecture.md` a confirma.
+- **Substitui, mas não passa nos três filtros:** a decisão antiga continuaria em vigor na página. Não escolha sozinho: leve para a seção 8.
+- **Número:** não invente o da decisão nova. Ela só recebe o `DEC-NNN` quando é publicada.
 
 ### Nove assuntos
 

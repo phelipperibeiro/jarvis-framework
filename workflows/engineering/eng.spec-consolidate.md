@@ -13,7 +13,8 @@ recommended_model: opus
 Este comando registra no **Central docs** o que a entrega **de fato implementou**, na estrutura por funcionalidade (`{SQUAD}/{produto}/{funcionalidade}/…`). Ele roda **depois do merge do PR** (o `/eng.pr` pergunta no fim se o PR já foi mergeado e oferece chamá-lo) e gera, para cada funcionalidade tocada:
 - a **página da funcionalidade** (`{funcionalidade}.md`), com o estado atual, nova ou atualizada;
 - o **registro da entrega** (`delivery-{AAAA-MM-DD}-{task_key}[-{funcionalidade}].md`), com o PR, os commits e os autores;
-- se houver conteúdo que não é de uma funcionalidade só, a **página do produto** (`{produto}.md`).
+- se houver conteúdo que não é de uma funcionalidade só, a **página do produto** (`{produto}.md`);
+- se o `architecture.md` marcou alguma decisão para registro, as **decisões novas** do produto (`decisoes.md`), que o CLI numera e acrescenta à página.
 
 Os documentos de trabalho (PRD, FRD, ARD, RFC, SPEC, discovery…) continuam em `$JARVIS_DOCS`. Um documento **ligado a uma entrega consolidada** (chave da sessão, `related_*`, ou indicação sua) é **também publicado** em `decisions/`, na pasta da funcionalidade — o Central docs passa a ser, além do registro do implementado, o registro técnico oficial (#220). O que não está ligado **não é tocado**.
 
@@ -22,7 +23,7 @@ Os documentos de trabalho (PRD, FRD, ARD, RFC, SPEC, discovery…) continuam em 
 > ⚠️ **Três execuções separadas** (Q3/Q15 da #220), cada uma com o seu Sim: publicar (copia; os originais continuam onde estão), `--archive` (guarda os originais em `archive/`, ainda sem apagar nada) e `--finalize` (apaga os originais de `$JARVIS_DOCS`, só os que não mudaram desde o `--archive`; irreversível). Rodar só `/eng.spec-consolidate {chave}` cobre o primeiro Sim; os outros dois são chamadas separadas, de propósito.
 
 > 🤖 **Modelo**: se a IDE informar o modelo desta sessão e ele for de outra família que o `recommended_model` do documento (ou do template, se for novo), avise em uma linha e siga, sem bloquear e sem repetir. Sem essa informação, não avise.
-> 📤 **Templates**: `$IDE/templates/engineering/central-feature-template.md`, `central-delivery-template.md`, `central-session-template.md` (página-índice da sessão) e `central-product-template.md`
+> 📤 **Templates**: `$IDE/templates/engineering/central-feature-template.md`, `central-delivery-template.md`, `central-session-template.md` (página-índice da sessão), `central-product-template.md` e `central-decisions-template.md`
 >
 > 🔗 **Links**: antes de escrever a consolidação, leia `$IDE/rules-on-demand/doc-links-rules.md` e siga-a: toda citação com lugar exato (requisito, documento, código, card, PR) vira link. O Central docs pode ser lido fora do workspace: siga a regra 6 (URL absoluta, com o sha do merge; sessão e `$JARVIS_DOCS` em texto).
 
@@ -116,7 +117,8 @@ A entrega pode tocar **mais de uma** funcionalidade (Q9 da #220: um documento de
 
    Se o slug veio como argumento, confirme com a mesma pergunta antes das demais.
 4. Na atualização, `jarvis docs fetch {SQUAD}/{produto}/{slug}/{slug}.md` é o ponto de partida.
-5. **Conteúdo transversal:** se algo do que foi coletado não pertence a nenhuma funcionalidade específica (decisão de arquitetura geral, visão do produto), ele vai para a página do produto (`{produto}.md`) no Passo 5 — não se perde, nem se repete em cada funcionalidade.
+5. **Conteúdo transversal:** se algo do que foi coletado não pertence a nenhuma funcionalidade específica (decisão de arquitetura geral, visão do produto), ele vai para a página do produto (`{produto}.md`) no Passo 5 — não se perde, nem se repete em cada funcionalidade. A decisão marcada para registro (item 6) é a exceção: vai só para `decisoes.md`.
+6. **Decisões a registrar:** separe, na seção 3 do `architecture.md`, as decisões com "Registrar como DEC? sim". A que a entrega não implementou fica de fora, com o motivo na listagem do Passo 4. Sem nenhuma marcada, ou numa sessão sem esse campo, não há o que registrar: não escreva `decisoes.md` nem a entrada dele no manifesto. O mesmo vale para a sessão já entregue (Passo 2B) e para o `--inicial`.
 
 ## Passo 4: Listagem — o que é publicado e o que fica (Q1, Q10, Q11, Q23 e #229)
 
@@ -141,20 +143,22 @@ Para cada candidato, determine:
 
    O nome em `decisions/` leva o **card** (o CLI monta; você não precisa nomear): assim cards diferentes da mesma funcionalidade não colidem. Um documento quebrado em partes vira `architecture-{card}-{funcionalidade}.md`. A **funcionalidade principal** (`feature` do manifesto) é a da entrega (a primeira do Passo 3).
 4. **Quebra por funcionalidade (Q9 e Q1 da #229):** `architecture.md`, `plan.md` e `light-arch.md` que cobrirem mais de uma das funcionalidades do Passo 3 são marcados para ser **quebrados em partes** no Passo 5 (uma por funcionalidade, cabeçalho comum com a issue e o PR/MR — ver "Regra de separação por funcionalidade" em `skills/jarvis-docs-central/SKILL.md`), e **o mapa "trecho → funcionalidade" aparece nesta listagem**, antes do Sim. O documento inteiro também vai para `archive/` (Passo 8). Documento de uma funcionalidade só não é quebrado.
-5. **Versão (Q6 da #229):** rode `jarvis docs publish --manifest …/manifest.json --dry-run` (só simula, não grava) e mostre ao lado de cada arquivo o que vai acontecer: **novo**, **igual** (já publicado com o mesmo conteúdo: nada a fazer), **nova versão** (`-v1`, `-v2`…; o conteúdo mudou depois da última publicação e a versão anterior permanece, sem mesclar) ou **sobrescreve** (`feature-*`, `delivery-*`, `product`, que são "estado atual").
+5. **Versão (Q6 da #229):** rode `jarvis docs publish --manifest …/manifest.json --dry-run` (só simula, não grava) e mostre ao lado de cada arquivo o que vai acontecer: **novo**, **igual** (já publicado com o mesmo conteúdo: nada a fazer), **nova versão** (`-v1`, `-v2`…; o conteúdo mudou depois da última publicação e a versão anterior permanece, sem mesclar), **sobrescreve** (`feature-*`, `delivery-*`, `product`, que são "estado atual") ou **acrescenta** (`decision-log`: as decisões novas entram no fim da página, com o número previsto de cada uma).
 6. **Casos duvidosos (Q4 e Q15 da #229):** o comando **pergunta** (`AskUserQuestion`: publicar, deixar na sessão ou escolher os arquivos) em vez de decidir por você sobre:
    - **qualquer arquivo que não seja `.md`** (`.txt`, `.json`, `.sh`, `.mjs`, `.estado`, `.md5`, `.sha`…): uma pergunta **por grupo** (mesma pasta e mesma extensão), com a lista dos arquivos e os tamanhos;
    - **binário** (o arquivo contém byte nulo), **acima de 1 MB** e **`.md` com possível segredo** (`api_key`, `token`, `secret`, `password` ou `senha` seguidos de um valor longo, com ou sem prefixo como `GITHUB_TOKEN=`; chave privada PEM; credencial dentro de uma URL; `Bearer …`; tokens de prefixo conhecido como `ghp_`, `glpat-`, `AKIA…` e `sk-`; pode ser só um placeholder): uma pergunta **por arquivo**, mostrando a linha (sem o valor).
    O que você aprovar ganha `"confirmed": true` no manifesto (Passo 5); o CLI **não publica** o arquivo sinalizado sem essa marca, e o `--dry-run` lista os que ainda precisam dela. O que você mandar deixar na sessão **fica** lá, sai do manifesto, e a pasta da sessão não será apagada por completo (Passo 9.1).
+7. **Decisões a registrar (Passo 3, item 6):** uma linha por decisão, com o título, o Escopo e, quando houver, o número da que ela substitui: `decisão: {título} — {Escopo} — substitui DEC-NNN — acrescenta em decisoes.md`. Ela não tem pergunta própria: a aprovação do `architecture.md` confirmou a marca, e o Sim do Passo 7 a publica. Se a pessoa tirar uma da lista, ela não entra.
 
-Mostre a lista final, uma linha por item: `{arquivo} — {origem do vínculo} — {destino} — {novo | igual | nova versão | sobrescreve} | fica (motivo)`. Só prossiga para o Passo 5 depois de o usuário conferir essa lista (ela não precisa de uma pergunta própria se não houve nenhum item incerto nos passos 1–2 acima; senão, aguarde as respostas pendentes).
+Mostre a lista final, uma linha por item: `{arquivo} — {origem do vínculo} — {destino} — {novo | igual | nova versão | sobrescreve | acrescenta} | fica (motivo)`. Só prossiga para o Passo 5 depois de o usuário conferir essa lista (ela não precisa de uma pergunta própria se não houve nenhum item incerto nos passos 1–2 acima; senão, aguarde as respostas pendentes).
 
 ## Passo 5: Escrever na sessão
 
 O agente gera em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/consolidation/` (no `--inicial`, em `$SESSIONS_DIR/eng/inicial-{AAAA-MM-DD}/consolidation/`):
 - **`feature-{slug}.md`**, por funcionalidade do Passo 3: as 12 seções do template, com o estado atual, as "Ideias adiadas" da sessão na seção 9 (a que esta entrega implementou sai de lá) e a linha nova no Histórico de entregas, que linka o `delivery-*` e (na seção 4) os documentos de `decisions/`;
 - **`delivery-{AAAA-MM-DD}-{task_key}[-{slug}].md`**, por funcionalidade (o sufixo `-{slug}` só quando a entrega tocar mais de uma): as 7 seções (não existe no `--inicial`); a seção 7 (Referências) linka a página-índice da sessão e os documentos de `decisions/`;
-- **`product-{produto}.md`**, só se o Passo 3.5 identificou conteúdo transversal, no template `central-product-template.md`;
+- **`product-{produto}.md`**, só se o Passo 3.5 identificou conteúdo transversal, no template `central-product-template.md`. A seção "Decisões transversais" dela só traz a decisão que não foi para `decisoes.md`;
+- **`decisoes.md`**, só se o Passo 3.6 achou decisão a registrar, no template `$IDE/templates/engineering/central-decisions-template.md`: uma entrada `## DEC-NOVA — {título}` por decisão, só as novas, sem copiar as já publicadas. Os campos vêm do bloco dela na seção 3: Decisão, Motivo (a Justificativa), O que se perde e Escopo; Data é a da entrega, e Card, o link do card. Quando ela substitui outra, ponha `- **Substitui:** DEC-NNN` (mais de um número, separados por vírgula) acima do Status. Copie o título como está: é por ele e pelo Card que o CLI reconhece a decisão já publicada. O número só existe depois de publicar: `feature-*` (seção 4) e `delivery-*` (seção 2) linkam a página (`../decisoes.md` e `../../decisoes.md`) sem citá-lo;
 - **`session-{card}.md`**, a **página-índice da sessão**, no template `$IDE/templates/engineering/central-session-template.md`: resumo do que foi feito, funcionalidades tocadas (links), tabela de artefatos (arquivo, tipo, onde está, versão, fonte), anexos que não são Markdown e **artefatos ausentes com as fontes consultadas**. Só fontes reais; o que faltou vira "não informado" e entra em `absent` no frontmatter. Os links dela são **relativos ao Central docs** (`../../{slug}/…`), nunca ao workspace;
 - **as partes** dos documentos quebrados (Q1): uma por funcionalidade, cada uma só com o que é dela, com o cabeçalho comum e o campo `sibling_parts`, nunca inventando nem perdendo conteúdo. **Documento inteiro e arquivos de `history/` não são copiados para cá:** o manifesto aponta direto para o arquivo da sessão (campo `file` com o caminho relativo a partir de `consolidation/`, como `../architecture.md`);
 - **`manifest.json`**: a lista de tudo o que será publicado. Campos de cada entrada: `file` (arquivo, relativo a `consolidation/`), `tipo`, `feature`, `taskKey`, `relPath` (só `history`: caminho sob `history/{card}/`, preservando subpastas), `fromSession: true` (marca o arquivo vindo da sessão: o CLI versiona por hash, **converte os links** do `.md` para o Central docs e libera a remoção só dentro da pasta do card), `confirmed: true` (**só** nos arquivos que você aprovou no Passo 4 item 6: o CLI recusa publicar um arquivo de sessão que não seja `.md`, seja binário, passe de 1 MB ou tenha possível segredo sem essa marca; o `--dry-run` mostra "PRECISA DE CONFIRMAÇÃO" em cada um) e `originalPath` (o arquivo na sessão, caminho absoluto; é o que o `--archive`/`--finalize` vão arquivar e apagar, e a base para resolver os links). Exemplo:
@@ -165,9 +169,12 @@ O agente gera em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/consolidation/` (no `--in
   {"file": "../ferramentas/saidas/E8.txt", "tipo": "history", "feature": "checkout", "taskKey": "229", "relPath": "ferramentas/saidas/E8.txt", "fromSession": true, "confirmed": true, "originalPath": "/ws/.jarvis/sessions/eng/229/ferramentas/saidas/E8.txt"},
   {"file": "session-229.md", "tipo": "history", "feature": "checkout", "taskKey": "229", "relPath": "229.md", "fromSession": true},
   {"file": "feature-checkout.md", "tipo": "feature", "feature": "checkout"},
-  {"file": "delivery-2026-11-06-229.md", "tipo": "delivery", "feature": "checkout", "taskKey": "229"}
+  {"file": "delivery-2026-11-06-229.md", "tipo": "delivery", "feature": "checkout", "taskKey": "229"},
+  {"file": "decisoes.md", "tipo": "decision-log"}
 ]
 ```
+
+A última entrada, `decision-log`, só existe quando há decisão a registrar. Ela leva só `file` e `tipo`.
 
 A página-índice **não tem `originalPath`** (é gerada, não existe na sessão) e `feature-*`/`delivery-*` também não. Para documentos de `$JARVIS_DOCS` (PRD, FRD, ARD…), o manifesto continua como na #220 (`originalPath` do documento, sem `fromSession`).
 
@@ -186,6 +193,7 @@ Confira antes de aprovar:
 - [ ] nenhuma frase depende de um documento de origem;
 - [ ] se houve quebra (Q9), cada parte tem o cabeçalho comum (issue, PR/MR, partes irmãs) e nada ficou de fora;
 - [ ] a página-índice da sessão só tem links relativos ao Central docs (`../../{slug}/…`), lista os artefatos ausentes e as fontes, e cada afirmação tem fonte (o que faltou está como "não informado");
+- [ ] cada decisão marcada "sim" está em `decisoes.md` como `DEC-NOVA`, com os sete campos, e não se repete na página do produto;
 - [ ] o `--dry-run` do Passo 4 não mostra link que aponte para fora do Central docs (o CLI avisa dos que não resolvem).
 
 ## Passo 7: Publicar
@@ -197,6 +205,8 @@ Pergunte com `AskUserQuestion` (**Sim / Não**): **"Publicar no Central docs?"**
   jarvis docs publish --manifest .../consolidation/manifest.json --slug {task_key}
   ```
   Uma chamada só, para todos os arquivos. Com o Central docs num repositório git, publica numa **única branch e um único PR** para a entrega inteira (não um por arquivo): informe a URL. O CLI converte os links dos `.md` da sessão para resolverem dentro do Central docs (o original na sessão não muda), grava no manifesto o destino de cada arquivo (`publishedAs`, que pode ser um `-v1`/`-v2` se o conteúdo mudou desde a última publicação) e o hash publicado (`publishedHash`), e **avisa** dos links que ainda não resolvem. Mostre ao usuário o relatório: quantos links foram convertidos e quantos viraram texto, as novas versões e os avisos.
+
+  **Decisões:** o CLI lê `decisoes.md` na hora de gravar, numera e acrescenta, e põe o número de cada uma no manifesto (`decisionIds`). Se ele recusar uma decisão ou a página (campo faltando, número repetido, substituição inválida), nada do lote foi publicado: corrija o que a mensagem aponta e rode de novo. Em git, se o PR der conflito em `decisoes.md`, outra entrega aberta ao mesmo tempo recebeu o mesmo número: feche este PR, apague a branch dele (local e remota) e, com o outro já mesclado, publique o mesmo manifesto de novo. A decisão recebe o próximo número.
 - **Não:** os arquivos ficam na sessão. Para publicar depois, use o mesmo comando.
 
 Com `ARTIFACT_STYLE=human-generated`, a versão humanizada (`{nome}.public.md`) fica ao lado da consolidação, na sessão, e **não** entra no manifesto.
@@ -249,6 +259,7 @@ Liste o que sobrou na pasta `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/` (`ls -A`, qu
 📄 Arquivos da sessão (consolidado acumulado, regra 5 de `eng.transitions-rules.md`): links de `context.md`, `architecture.md`, `plan.md`, `proofs.md`, `teste-manual.md`, `verification.md`, das rodadas anteriores `gate-checklist-rodada-{N}.md`, `gate-checklist.md`, `pull-request.md`, `daily.md` e dos arquivos de `consolidation/` (novos), só os que ainda existem (depois do Passo 9.1, nenhum)
 
 📄 Funcionalidade(s): {SQUAD}/{produto}/{slug}/{slug}.md (uma linha por funcionalidade)
+{se registrou decisões:} 📌 Decisões: {DEC-NNN — título}, uma por linha, de `decisionIds` no manifesto, em {SQUAD}/{produto}/decisoes.md
 🧾 Entrega(s):        {SQUAD}/{produto}/{slug}/deliveries/delivery-{AAAA-MM-DD}-{task_key}[-{slug}].md
 🔗 PR/MR: {URL} · Card: {URL ou número}
 🔗 Links: {N} convertido(s), {M} viraram texto, {K} aviso(s) de link que não resolve

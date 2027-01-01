@@ -441,6 +441,8 @@ test("workflow eng.spec-consolidate: o manifesto de exemplo do Passo 5 é aceito
   write(join(sessao, "consolidation/session-229.md"), "---\nid: SES-229\nname: Sessão 229\n---\n# Sessão 229\n[arquitetura](../../checkout/decisions/architecture-229.md)\n");
   write(join(sessao, "consolidation/feature-checkout.md"), "---\nid: FEAT-1\nname: Checkout\nstatus: in_production\nproduct: loja\nupdated_at: 2026-11-06\n---\n# Checkout\n");
   write(join(sessao, "consolidation/delivery-2026-11-06-229.md"), "---\nid: DEL-1\nfeature: feature-checkout.md\ntask_key: 229\npr: \"#230\"\ndate: 2026-11-06\n---\n# Entrega\n");
+  const decisoes = decisionManifestFixture("fila");
+  write(join(sessao, "consolidation/decisoes.md"), readFileSync(join(decisoes.ws, "consolidation/decisoes.md"), "utf-8"));
 
   const manifest = join(sessao, "consolidation/manifest.json");
   assert.equal(await captureRun(() => docsPublish({ manifest, slug: "229", dryRun: true, "env-file": envFile })), 0);
@@ -453,6 +455,7 @@ test("workflow eng.spec-consolidate: o manifesto de exemplo do Passo 5 é aceito
     "CORE/loja/history/229/229.md",
     "CORE/loja/checkout/checkout.md",
     "CORE/loja/checkout/deliveries/delivery-2026-11-06-229.md",
+    "CORE/loja/decisoes.md",
   ]) {
     assert.ok(existsSync(join(centralDocs, rel)), rel);
   }

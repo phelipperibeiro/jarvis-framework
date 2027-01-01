@@ -57,6 +57,14 @@ O `/eng.pre-pr` passa a branch base (a `Branch base:` do `architecture.md`) e, d
 
 **Se o pedido trouxer o `Commit:` da rodada anterior**, revise só o que mudou desde ele: `git diff {Commit da rodada anterior}` mais os arquivos não rastreados do `git status` (no modo workspace, em cada repositório; no que veio sem `Commit:`, use `git diff {BRANCH_BASE}...HEAD` mais o não commitado), no lugar do diff contra a base, mesmo que as instruções acima falem na branch inteira. Você pode ler e buscar qualquer arquivo para conferir quem é afetado, sem revisar a branch de novo. Se o pedido trouxer um documento de referência alterado, confira também esse documento contra a branch. Para cada lacuna recebida (do item 1, ou sem item, em relatório antigo), responda `continua` ou `corrigida`, com a evidência. Sem o `Commit:` no pedido, revise a branch inteira, e responda do mesmo jeito sobre as lacunas que vierem.
 
+**Decisões em vigor do produto.** Com `CENTRAL_DOCS_STORAGE` preenchido no `ENV.md`, rode `jarvis docs fetch {SQUAD}/{WORKSPACE}/decisoes.md` e compare a branch com cada decisão de status `ativa` cujo Escopo ela toca:
+
+- **A branch contraria a decisão, e a seção 3 do `architecture.md` da sessão não diz que a substitui:** lacuna 🔴. Cite o número (`DEC-NNN`) e o trecho da decisão em "Lacuna" e o `arquivo:linha` da branch em "Onde". A sugestão traz as duas saídas: seguir a decisão, ou declarar a substituição na seção 3, com a aprovação da pessoa.
+- **A seção 3 diz que a substitui** ("Decisões em vigor" ou "Segue ou substitui"): não é lacuna.
+- **Decisão já `substituída por DEC-NNN`:** não cobre.
+- **Página que não existe** (o comando sai com 2): siga sem lacuna. Outro erro: diga em uma linha que as decisões não foram conferidas.
+- **`CENTRAL_DOCS_STORAGE` vazio:** não rode o comando e siga sem lacuna.
+
 Devolva uma lista de lacunas, uma por item, com os campos da tabela de lacunas do `gate-checklist.md`:
 
 - **Lacuna**: o que falta ou está errado, terminando com "(item 1)", o número deste gate na lista do `/eng.pre-pr`.
