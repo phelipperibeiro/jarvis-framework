@@ -11,9 +11,14 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { listRules } from "./profile-filter.js";
+import { buildIndex } from "../flow-map/index.js";
+import { section } from "../flow-map/parse.js";
+import { parseFrontmatter } from "../utils/frontmatter.js";
 
 /** Bytes por token usados na estimativa. */
 export const BYTES_PER_TOKEN = 4;
+
+const ESTIMATE = `tokens = bytes ÷ ${BYTES_PER_TOKEN} (estimativa)`;
 
 /**
  * @param {number} bytes
@@ -92,8 +97,48 @@ export function buildReport(root, profile = {}, opts = {}) {
   return {
     profile: { ARTIFACT_STYLE: profile.ARTIFACT_STYLE || "ai-generated" },
     rtkEnabled,
-    estimate: `tokens = bytes ÷ ${BYTES_PER_TOKEN} (estimativa)`,
+    estimate: ESTIMATE,
     categories,
     total: { bytes, tokens: estimateTokens(bytes) },
   };
+}
+
+/**
+ * Modelo e tamanho de cada agente (#299): o arquivo dele mais todo arquivo de skill citado em
+ * "## Skills Disponíveis" (`SKILL.md` e `references/`). É um teto: o agente lê os skills sob
+ * demanda. Não soma o overlay da empresa nem as especializações do `ENV.md`.
+ * @param {string} root - Raiz do framework (`agents/`, `skills/`)
+ * @returns {{ estimate: string, agents: Array<{ name: string, path: string, model: string | null,
+ *   bytes: number, skills: Array<{ path: string, bytes: number, missing?: true }>,
+ *   skillsBytes: number, tokens: number }> }} do maior para o menor; `model: null` = o da sessão
+ */
+export function buildAgentReport(root) {
+  const agents = [...buildIndex(root).items.values()]
+    .filter((item) => item.type === "agent")
+    .map(({ name, path }) => {
+      const content = readFileSync(join(root, path), "utf-8");
+      const cited = (section(content, "Skills Disponíveis") ?? "").matchAll(
+        /\$IDE\/(skills\/[\w./-]+\.md)/g
+      );
+      const skills = [...new Set([...cited].map((m) => m[1]))].map((skill) =>
+        existsSync(join(root, skill))
+          ? { path: skill, bytes: fileBytes(join(root, skill)) }
+          : { path: skill, bytes: 0, missing: true }
+      );
+      const bytes = Buffer.byteLength(content, "utf-8");
+      const skillsBytes = skills.reduce((sum, s) => sum + s.bytes, 0);
+      return {
+        name,
+        path,
+        model: parseFrontmatter(content).model ?? null,
+        bytes,
+        skills,
+        skillsBytes,
+        tokens: estimateTokens(bytes + skillsBytes),
+      };
+    })
+    .sort(
+      (a, b) => b.bytes + b.skillsBytes - (a.bytes + a.skillsBytes) || a.name.localeCompare(b.name)
+    );
+  return { estimate: ESTIMATE, agents };
 }

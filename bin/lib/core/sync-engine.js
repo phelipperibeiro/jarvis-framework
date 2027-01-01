@@ -602,7 +602,6 @@ function reconcileRtk(ideDir, targetDir, ide, { keepEnvValues = false } = {}) {
  * @returns {string} Model no formato OpenCode (ex: "anthropic/claude-opus-5-5")
  */
 function resolveOpenCodeModel(model) {
-  if (!model) return "anthropic/claude-sonnet-5-5";
   const trimmed = model.trim();
   if (trimmed.includes("/")) return trimmed; // já no formato provider/model
   if (OPENCODE_MODEL_MAP[trimmed]) return OPENCODE_MODEL_MAP[trimmed];
@@ -643,7 +642,8 @@ function transformOpenCodeAgents(agentsDir) {
     // Build OpenCode frontmatter
     const lines = [`description: "${description.replace(/"/g, '\\"')}"`];
     lines.push(`mode: ${mode}`);
-    lines.push(`model: ${resolveOpenCodeModel(model)}`);
+    // Sem model na origem, sem a linha: o OpenCode usa o da sessão (#299).
+    if (model) lines.push(`model: ${resolveOpenCodeModel(model)}`);
     lines.push("permission:");
     for (const [key, val] of Object.entries(OPENCODE_DEFAULT_PERMISSIONS)) {
       lines.push(`  ${key}: ${val}`);

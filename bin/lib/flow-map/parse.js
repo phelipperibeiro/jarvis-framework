@@ -141,7 +141,13 @@ function parseTable(text, title) {
   return rows;
 }
 
-function section(text, title) {
+/**
+ * Corpo de uma seção `## {title}`, até a próxima seção ou `---`.
+ * @param {string} text
+ * @param {string} title - Texto exato do cabeçalho
+ * @returns {string | null} `null` sem a seção
+ */
+export function section(text, title) {
   const m = text.match(
     new RegExp(`^## ${title}\\s*\\n([\\s\\S]*?)(?=\\n## |\\n---\\s*\\n|(?![\\s\\S]))`, "m")
   );

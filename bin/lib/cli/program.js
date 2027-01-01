@@ -255,6 +255,7 @@ export function buildProgram() {
         "ai-generated ou human-generated (padrão: lido do ENV.md)"
       )
       .option("--rtk", "Força RTK ligado (padrão: lido do ENV.md)")
+      .option("--por-agente", "Modelo e tamanho de cada agente, com os skills que ele cita")
       .option("--json", "Saída em JSON")
   ).action((options) => tokens(toLegacyFlags(options)));
 
