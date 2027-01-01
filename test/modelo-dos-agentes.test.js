@@ -152,3 +152,12 @@ test("modelos: nenhum workflow declara model, e o lote segue no modelo da sessã
     /\| Subagente sem arquivo de agente, como o lote do `eng\.work` \| O da sessão \|/
   );
 });
+
+test("modelos: --por-agente está em docs/comandos.md e em docs/estrutura/bin.md", () => {
+  const guia = read("docs/comandos.md").split(/^### /m);
+  const secao = guia.find((s) => s.startsWith("Modelo e tamanho de cada agente"));
+  assert.match(secao, /^jarvis tokens --por-agente --json/m);
+  assert.match(secao, /É um teto/);
+  assert.match(secao, /rules-on-demand\/engineering\/eng\.models-rules\.md/);
+  assert.match(read("docs/estrutura/bin.md"), /^\| `jarvis tokens` \|.*`--por-agente`/m);
+});
