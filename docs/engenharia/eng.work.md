@@ -13,7 +13,7 @@ Escreve o código e os testes, fase por fase, seguindo o `plan.md`, sempre pedin
 ## Quando usar
 
 - Depois de [`eng.start`](./eng.start.md) e [`eng.plan`](./eng.plan.md) aprovados
-- Para retomar uma implementação interrompida (o plano diz onde parou)
+- Para retomar uma implementação interrompida, mesmo em outra conversa ([como funciona](#retomar-de-onde-parou))
 
 ## Quando **não** usar
 
@@ -73,6 +73,29 @@ O resultado fica no `verification.md` da sessão: uma linha por critério, com a
 - **A verificação não roda quando** o plano não tem provas ou os critérios não são numerados (ele avisa em uma linha). Se todas as provas são manuais, o arquivo só lista os critérios sem teste.
 - **IDE sem subagente:** quem escreveu o código verifica, o arquivo diz isso, e o pedido aparece pronto para você colar numa sessão nova.
 
+## Retomar de onde parou
+
+O comando continua pelo que está escrito na sessão e no git, e não pelo que foi dito na conversa. Ele guarda três coisas no cabeçalho do `plan.md` (na tarefa pequena, no do `architecture.md`):
+
+| Campo | O que guarda |
+|---|---|
+| `Respondido durante a execução:` | Cada resposta sua, assim que você a dá. Ela não é perguntada de novo |
+| `Subagentes enviados:` | Quem foi chamado e se já voltou, para não mandar o mesmo trabalho duas vezes |
+| `Último commit:` | Onde a entrega estava no git |
+
+No início, e sempre que a conversa for resumida, ele compara isso com a branch, as mudanças sem commit e os commits. **Se tudo concorda, mostra uma linha e segue, sem perguntar.** Se não concorda, vale o git, e ele mostra a diferença:
+
+| O que encontrou | O que faz |
+|---|---|
+| Você está em outra branch | Para e pergunta; não troca de branch |
+| Arquivo sem commit que não é da fase atual | Para, lista e pergunta: deixar como está, incluir na tarefa ou parar |
+| Fase pronta no git, mas não marcada no plano | Roda as provas dela e a marca, sem refazer |
+| Fase marcada como pronta, sem commit nem código | Para e pergunta: o código pode estar em outro lugar |
+| O último commit sumiu (rebase, squash) | Avisa e acha as fases pelo título dos commits |
+| Tudo pronto, mas faltam as provas finais ou a verificação | Vai direto ao fim do plano e faz só o que falta |
+
+Ele nunca descarta nem guarda à parte (`stash`) o que achar sem commit.
+
 ## O limite da IA
 
 O comando respeita `MAX_AI_EXECUTION_PERCENTAGE` do `ENV.md` (padrão 80, mínimo 60, máximo 100). Ele conta as tarefas do plano e executa só até `floor(total × MAX / 100)`. Ao atingir o limite, **para**, conta o que fez, lista o que sobrou e pergunta como você quer continuar. Ele nunca contorna esse limite. As tarefas restantes ele pode ajudar a explicar, mas quem executa é você.
@@ -81,7 +104,7 @@ Exemplo: plano com 10 tarefas e `MAX=80` → a IA executa 8 e para.
 
 ## Perguntas que ele faz
 
-No início, três perguntas (a primeira opção de cada é o fluxo de sempre); as respostas ficam no cabeçalho do `plan.md`, e numa retomada ele só pergunta se você mantém:
+No início, três perguntas (a primeira opção de cada é o fluxo de sempre); as respostas ficam no cabeçalho do `plan.md`, e numa retomada ele só as mostra e segue (para mudar, é só dizer):
 
 | Pergunta | Opções |
 |---|---|

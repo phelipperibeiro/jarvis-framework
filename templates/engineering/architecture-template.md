@@ -134,7 +134,7 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 
 ## Passos (se aplicável)
 
-> Só na tarefa pequena: de 1 a 5 passos, no lugar do `plan.md`. Escreva o título como `## Passos`. Os comandos e a `Prova:` seguem o formato do `plan.md` (`rules-on-demand/engineering/eng.plan-rules.md`, "Prova da tarefa"). Nos outros tamanhos, apague a seção. Apague esta nota ao preencher.
+> Só na tarefa pequena: de 1 a 5 passos, no lugar do `plan.md`. Escreva o título como `## Passos`. Os comandos e a `Prova:` seguem o formato do `plan.md` (`rules-on-demand/engineering/eng.plan-rules.md`, "Prova da tarefa"). O que o `eng.work` registra na execução (respostas, subagentes e último commit) vai para o cabeçalho deste documento: `rules-on-demand/engineering/eng.work-rules.md`, "Registro da execução". Nos outros tamanhos, apague a seção. Apague esta nota ao preencher.
 
 **Comandos de `{repo}`** (rodar em `{pasta}`):
 - Run {nome}: `{comando}` (`{arquivo de origem}`)

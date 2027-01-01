@@ -77,6 +77,8 @@ Pergunte com `AskUserQuestion`: **"O que fazer com o PR?"**
 
 ## Fase 1: Validação Pré-PR
 
+**Conferência com o git.** Antes de rodar qualquer comando abaixo, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md` e siga-a: os testes têm de rodar na branch certa. Aqui ela só mostra: o `plan.md` não muda. A mudança sem commit é perguntada na 2.3.
+
 ### 1.1 Executar Testes, Build, Tipos e Lint
 
 **Tarefa `pequeno` sem `plan.md`** (`tamanho` do `context.md`): onde este comando diz plano ou `plan.md`, vale a seção "Passos" do `architecture.md` ("Documento por tamanho" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`). O documento curto é o esperado: a falta do `plan.md` e das outras seções não é problema.
@@ -122,22 +124,14 @@ A branch segue o padrão da skill `eng-global-branch` (criada no `eng.start`): c
 
 | Situação | Ação |
 |----------|------|
-| Branch com `{TASK_MANAGER_KEY}` | ✅ Prosseguir |
-| Branch errada / `main` / `develop` | Fazer checkout na branch da tarefa: `git checkout {NOME_DA_BRANCH}` (o `Branch:` do `architecture.md`) |
+| É a `Branch:` do `architecture.md` | ✅ Prosseguir |
+| É outra, mesmo com o `{TASK_MANAGER_KEY}` no nome | **Pare e pergunte** ("O que fazer" da `eng.reconcile-rules.md`). Não troque de branch sozinho: mostre a gravada (`{NOME_DA_BRANCH}`, o `Branch:` do `architecture.md`) e deixe a pessoa decidir |
 
 ### 2.2 Confirmar Branch de Destino
 
 Branch de destino: a **`Branch base:`** do `architecture.md` (`{BRANCH_BASE}`). Sem o campo, pergunte com `AskUserQuestion` (`main`, `dev` ou Outro); não presuma.
 
 > ⚠️ **Nunca fazer push direto para `main` ou `master`** sem confirmação explícita do usuário.
-
----
-
-**Se não estiver na branch correta:**
-
-```bash
-git checkout {NOME_DA_BRANCH}   # o Branch: do architecture.md da sessão
-```
 
 ### 2.3 Verificar Commits da Branch
 
@@ -147,10 +141,16 @@ git log {BRANCH_BASE}..HEAD --oneline
 
 Deve listar os commits das fases implementadas no `eng.work`.
 
-**Se houver mudanças não commitadas** (ex: ajuste manual fora do `eng.work`):
+**Se houver mudanças não commitadas** (ex: ajuste manual fora do `eng.work`, ou correção da Fase 1), liste os arquivos e pergunte com `AskUserQuestion`, com qualquer escolha da Fase 0, inclusive "Publicar sem revisar o texto": **"Há mudança sem commit: {arquivos}. O que fazer?"**
+
+- **Commitar e incluir no PR:** um commit com esses arquivos, como abaixo.
+- **Deixar fora do PR:** os arquivos ficam no diretório de trabalho. Se algum for código, avise que os testes da Fase 1 rodaram com ele.
+- **Parar aqui:** o comando termina, e nada é enviado.
+
+Nunca commite nem descarte sem essa resposta.
 
 ```bash
-# Adicionar arquivos individualmente (NUNCA git add .)
+# Só com "Commitar e incluir no PR". Adicionar arquivos individualmente (NUNCA git add .)
 git add {arquivo1} {arquivo2}
 git commit -m "{TASK_MANAGER_KEY} chore: ajustes pré-PR
 

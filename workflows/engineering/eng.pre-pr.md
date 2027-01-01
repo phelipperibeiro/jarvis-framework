@@ -63,6 +63,15 @@ Da rodada 2 em diante, em diff pequeno, um só subagente faz os itens 1, 2, 3 e 
 - **Só apontar**: cada agente/gate devolve lacunas, não correções. Nenhum arquivo do projeto é alterado por este comando.
 - **Evidências**: cite o comando rodado e o resultado, ou `arquivo:linha` com o trecho, para cada lacuna, e o que a derrubaria (coluna Refutação; seção "Passe crítico").
 
+## Conferência com o git
+
+Em toda rodada, depois do Gate 0 e antes de tudo o que vem abaixo, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md` e siga-a. Aqui ela só mostra: o `plan.md` não muda.
+
+**Mudança sem commit.** Não há fase atual, então compare com o plano inteiro:
+
+- **Casa com a entrega:** o arquivo está no "Onde fazer" ou nos testes de alguma tarefa, foi gerado por ela, ou é citado numa lacuna do último `gate-checklist.md`. Siga, com o aviso de sempre ("Provas (item 5)", abaixo).
+- **Não casa:** pare, liste os arquivos e pergunte com `AskUserQuestion`: **"Há mudança sem commit fora do plano: {arquivos}. Como seguir?"** → **Deixar como está e revisar assim** / **Parar aqui para eu resolver**. Nada é descartado nem commitado por este comando.
+
 ## Rodadas
 
 O `/eng.pre-pr` pode rodar mais de uma vez na mesma sessão. Antes dos gates, veja se há algum `gate-checklist*.md` em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`:

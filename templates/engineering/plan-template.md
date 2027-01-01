@@ -19,6 +19,16 @@
 >
 > **Execução:** {fase a fase | tarefa a tarefa | todas de uma vez} · **Commits:** {um por fase | um por tarefa | um só ao final} · **Depois do work:** {rodar /eng.pre-pr | rodar /eng.pr | fluxo normal} _(preenchido pelo `eng.work`, Fase 1.3)_
 >
+> **Respondido durante a execução:** nenhum
+>
+> **Subagentes enviados:** nenhum
+>
+> **Último commit:** —
+>
+> Retomou a tarefa, ou a conversa foi resumida? Releia este arquivo e confira com o git antes de seguir: `rules-on-demand/engineering/eng.reconcile-rules.md`.
+>
+> _(Os três campos acima são do `eng.work`: `rules-on-demand/engineering/eng.work-rules.md`, "Registro da execução". Nascem assim. Apague esta nota ao preencher.)_
+>
 > **Ajustes antes da aprovação:** {0} _(o `eng.plan` soma 1 a cada "Ajustar o plano"; o `eng.pre-pr` copia o número para o PR Brief)_
 >
 > **Aprovado em:** — (aguardando aprovação)

@@ -27,6 +27,7 @@ rules-on-demand/                    # lidas pelo comando; não carregadas no in�
 │   ├── eng.start-rules.md
 │   ├── eng.cdd-rules.md          # rigor por contexto (eng.start, plan, work, pre-pr, debug, frontend-review, revisor e planejador de testes)
 │   ├── eng.gate0-rules.md        # Gate 0 de eng.plan, eng.work, eng.pre-pr e eng.pr
+│   ├── eng.reconcile-rules.md    # conferência da sessão com o git (eng.work, eng.pre-pr, eng.pr e retomada do warm-up)
 │   ├── eng.plan-rules.md
 │   ├── eng.work-rules.md
 │   ├── eng.pre-pr-rules.md

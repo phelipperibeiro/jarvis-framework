@@ -40,8 +40,8 @@ O `work` atua **exclusivamente** em:
 
 ```
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
-├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:" (na tarefa `pequeno`, também os passos e "Ideias adiadas")
-├── plan.md          → LEITURA + ESCRITA (progresso e "Ideias adiadas")
+├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:" (na tarefa `pequeno`, também os passos, "Ideias adiadas" e o registro da execução)
+├── plan.md          → LEITURA + ESCRITA (progresso, registro da execução e "Ideias adiadas")
 ├── proofs.md        → LEITURA; quem escreve é o `jarvis proofs`
 ├── verification.md  → ESCRITA, no fim: a resposta do verificador e o "Fechado em" dos achados
 └── debug-report.md  → LEITURA, só na correção trivial sem plano; ESCRITA só da linha "Aprovado em:"
@@ -222,6 +222,39 @@ Fonte única do que o `eng.work` faz com o que aparece no meio da execução. **
 
 ---
 
+## Registro da execução
+
+Fonte única dos três campos que o `eng.work` mantém no cabeçalho do `plan.md`. Se a conversa for resumida, o que só está nela se perde. Grave na hora, e não no fim da fase.
+
+```markdown
+> **Respondido durante a execução:**
+> - 2027-01-02, 1.2, commit na parada: "Deixar sem commit"
+>
+> **Subagentes enviados:**
+> - eng.qa.testing-engineer, 1.2: voltou
+>
+> **Último commit:** `api@1a2b3c4` "TASK-123 feat(auth): criar AuthService"
+```
+
+- **Resposta da pessoa:** grave a linha (data, tarefa ou etapa, assunto e a resposta tal como foi dada) assim que ela chegar, antes do próximo passo. E-mail, senha ou token na resposta vira `[removido]`, em qualquer lugar onde ela for gravada.
+- **Subagente:** grave a linha com o nome dele, a tarefa ou etapa e `enviado` **antes** de enviá-lo, e troque por `voltou` quando a resposta chegar. Vale para todo subagente do `eng.work`, inclusive a reconferência da verificação.
+- **Último commit:** atualize logo depois de cada commit, com o sha curto e o título; um por repositório.
+- **Campo que falta** (plano antigo): crie-o abaixo da linha `Execução:`, quando houver o que gravar.
+- **Nada disso muda o que foi aprovado:** a linha `Aprovado em:` fica como está.
+
+**Resposta que já tem lugar próprio fica só nele**, sem cópia:
+
+| Resposta | Onde fica |
+| -------- | --------- |
+| Escolhas do início e aprovação | `Execução:`, `Commits:`, `Depois do work:` e `Aprovado em:` |
+| Destino do defeito que já existia | "Ideias adiadas" ou a tarefa nova; "Parar aqui" vai para o campo |
+| Questão nova | Seção 8 do `architecture.md`, e uma linha no campo com o link dela |
+| Validação de fase ou tarefa, commit na parada, ofertas do fim, achados da verificação e o que mais for respondido | `Respondido durante a execução:` |
+
+**Sem `plan.md`:** na tarefa `pequeno`, os mesmos campos vão para o cabeçalho do `architecture.md`, só quando há o que gravar. Na correção do `debug-report.md` e na manutenção de robô, não há campos: a retomada usa só o git.
+
+---
+
 ## Desvio da arquitetura
 
 Quando o código diverge do `architecture.md` num detalhe, deixe um comentário no ponto da divergência: `DESVIO-ARQ: {o quê} — {motivo}`. O `eng.pre-pr` o lista no `gate-checklist.md`.
@@ -273,7 +306,7 @@ Com **"Fase a fase, com aprovação (como hoje)"**, o workflow **DEVE pausar e a
 
 Com **"Tarefa a tarefa, com aprovação"**, as mesmas três pausas valem para cada tarefa: antes de iniciá-la, depois de implementá-la (antes de marcá-la no `plan.md` e de commitar) e antes da próxima tarefa (que substitui a pausa entre fases).
 
-Com **"Todas de uma vez"**, essas pausas não acontecem. **Em qualquer escolha**, o workflow para no limite do `MAX_AI_EXECUTION_PERCENTAGE`, com um teste falhando, diante de uma questão nova em aberto e diante de um defeito que já existia ("Fora do plano"). Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele também pergunta se commita o que já está pronto ou deixa sem commit (o padrão), como na Fase 1.3 do workflow, mas só quando o commit é possível sem tirar nada do lugar (nem `git stash`): só arquivos que a tarefa interrompida não tocou, com a suíte passando, a prova de cada tarefa pronta conferida (3.2) e sem dependência do que ela criou ou mudou; senão, ou na dúvida, avisa que fica sem commit; com o commit, as tarefas commitadas ficam `[Completada ✅]`; a retomada segue só as tarefas que não estão `[Completada ✅]` e confere com `git status` e `git log` o que ainda falta commitar.
+Com **"Todas de uma vez"**, essas pausas não acontecem. **Em qualquer escolha**, o workflow para no limite do `MAX_AI_EXECUTION_PERCENTAGE`, com um teste falhando, diante de uma questão nova em aberto, diante de um defeito que já existia ("Fora do plano") e diante de uma diferença com o git que a `eng.reconcile-rules.md` manda perguntar. Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele também pergunta se commita o que já está pronto ou deixa sem commit (o padrão), como na Fase 1.3 do workflow, mas só quando o commit é possível sem tirar nada do lugar (nem `git stash`): só arquivos que a tarefa interrompida não tocou, com a suíte passando, a prova de cada tarefa pronta conferida (3.2) e sem dependência do que ela criou ou mudou; senão, ou na dúvida, avisa que fica sem commit; com o commit, as tarefas commitadas ficam `[Completada ✅]`; a retomada segue só as tarefas que não estão `[Completada ✅]`, depois da conferência da `eng.reconcile-rules.md`.
 
 ### Comunicação
 
