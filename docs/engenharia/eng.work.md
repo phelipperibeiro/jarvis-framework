@@ -108,7 +108,7 @@ No início, três perguntas (a primeira opção de cada é o fluxo de sempre); a
 
 | Pergunta | Opções |
 |---|---|
-| Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite da IA) |
+| Execução | Fase a fase, com aprovação (como hoje) · Tarefa a tarefa, com aprovação · Todas de uma vez ("N de M tarefas", pelo limite da IA) · Todas de uma vez, em lotes ({K} lotes), só em plano com mais de 8 tarefas |
 | Commits | Um por fase (como hoje) · Um por tarefa ("até N commits") · Um commit só ao final |
 | Depois do work | Rodar o `/eng.pre-pr` · Rodar o `/eng.pr` · Fluxo normal (como hoje: você segue os próximos comandos manualmente) |
 
@@ -119,11 +119,12 @@ No fim, depois de todas as fases, até duas ofertas, nesta ordem (as duas opcion
 | Teste no navegador (só com frontend) | Sim, montar os cenários e testar no navegador · Não, seguir sem testar (como hoje) |
 | Documentação (só se o diff ainda não altera o guia de uso) | Sim, gerar ou atualizar agora · Não, seguir sem atualizar (como hoje) |
 
-Durante a execução, só quando aparece um defeito que já existia:
+Durante a execução, só quando aparece um destes casos:
 
 | Pergunta | Opções |
 |---|---|
-| O que fazer com o defeito | Registrar e seguir · Corrigir nesta tarefa (a escolha já aprova a tarefa nova) · Parar aqui |
+| O que fazer com o defeito que já existia | Registrar e seguir · Corrigir nesta tarefa (a escolha já aprova a tarefa nova) · Parar aqui |
+| Como seguir quando um lote falha ([lotes](#plano-grande-em-lotes)) | Terminar o lote num subagente novo · Terminar o lote nesta conversa · Parar aqui |
 
 E, na verificação independente dos testes, só quando há achado:
 
@@ -139,6 +140,17 @@ Quando sai o commit, conforme a combinação (nada é commitado antes da sua val
 - **Um commit só ao final:** depois da última fase.
 
 Em qualquer escolha, ele para no limite da IA, com um teste falhando, diante de uma questão nova ou de um defeito que já existia. Se a parada cai no meio de uma fase cujo commit só sai no fim dela, ele pergunta se commita agora o que já está pronto ou deixa sem commit para a retomada (o padrão). A pergunta só aparece quando dá para commitar sem mexer no que está em andamento (arquivos que a tarefa interrompida não tocou, com os testes passando e a prova de cada tarefa pronta conferida); senão, ele avisa e deixa sem commit. Numa retomada, segue só as tarefas que não estão completadas.
+
+## Plano grande em lotes
+
+Num plano grande, a conversa acumula a leitura de todas as fases, fica cara e perde precisão no fim. Com mais de 8 tarefas no plano (contando as `X.T`) e numa IDE que abre subagente, a pergunta de execução ganha a opção **Todas de uma vez, em lotes**.
+
+- **Como divide:** só fases inteiras, na ordem, até 8 tarefas por lote. Um plano com fases de 4, 3 e 4 tarefas vira dois lotes: as fases 1 e 2 (7 tarefas) e a fase 3 (4 tarefas).
+- **O que cada lote faz:** um subagente novo escreve o código e os testes, roda as provas, atualiza o `plan.md` e commita. Ele não faz push, não abre PR e não comenta no card.
+- **O que você vê:** a divisão no início e um resumo curto a cada lote. Antes de começar o seguinte, a conversa confere o plano, o git e o `proofs.md`.
+- **Quando para:** o subagente não decide nada por você. Uma questão nova ou um defeito que já existia volta para a conversa, você responde, e um subagente novo faz o resto do lote. Se o lote falha, ele mostra o motivo e pergunta como seguir. Nos dois casos, os lotes seguintes esperam. Caso de borda que o plano não cita não para o lote: ele faz o mais simples, e a conversa pergunta a você antes do lote seguinte.
+- **O limite da IA** continua contado sobre o plano inteiro. Se cai no meio de um lote, a execução para ali.
+- **Com "Um commit só ao final"**, os lotes não commitam: a conversa faz o commit depois do último.
 
 ## Regras que importam
 

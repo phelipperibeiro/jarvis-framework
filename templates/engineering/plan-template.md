@@ -17,7 +17,7 @@
 >
 > _(Um bloco por repositório que o plano toca. Origem: o arquivo do projeto que tem o comando, ou `informado pelo usuário`. No `Build`, só os que existem; nenhum = `Build: nenhum`. Projeto sem testes: `Run: nenhum (conferência manual)`. Apague esta nota ao preencher.)_
 >
-> **Execução:** {fase a fase | tarefa a tarefa | todas de uma vez} · **Commits:** {um por fase | um por tarefa | um só ao final} · **Depois do work:** {rodar /eng.pre-pr | rodar /eng.pr | fluxo normal} _(preenchido pelo `eng.work`, Fase 1.3)_
+> **Execução:** {fase a fase | tarefa a tarefa | todas de uma vez | todas de uma vez, em lotes} · **Commits:** {um por fase | um por tarefa | um só ao final} · **Depois do work:** {rodar /eng.pre-pr | rodar /eng.pr | fluxo normal} _(preenchido pelo `eng.work`, Fase 1.3)_
 >
 > **Respondido durante a execução:** nenhum
 >
