@@ -4,11 +4,11 @@
 >
 > Se você está trabalhando nesta feature, **atualize este arquivo** conforme progride.
 >
-> Links (inclusive nos comentários de fase): `rules-on-demand/doc-links-rules.md`; os arquivos de "Onde fazer" que já existem viram link (`{RAIZ}{repo}/{arquivo}#L{n}`), e os novos ficam em texto. `{RAIZ}` é a sequência de `../` até a pasta do workspace, contada para este arquivo (regra 1).
+> Links (inclusive nos comentários de fase): `rules-on-demand/doc-links-rules.md`; os arquivos de "Onde fazer" que já existem viram link (`{RAIZ}{repo}/{arquivo}#L{n}`), e os novos ficam em texto. `{RAIZ}` é a sequência de `../` até a pasta do workspace, contada para este arquivo (regra 1). Apague esta nota ao preencher.
 >
 > **Critérios:** cada tarefa cita os `CA-NN` da seção 1.4 do `architecture.md` que ela atende, ou diz que é preparação. `architecture.md` sem `CA-NN`: tire o campo de todas as tarefas.
 >
-> **Prova:** uma linha por prova, com o critério na frente: `run {nome} | {nome do teste}`, um comando sozinho (vale o código de saída) ou `manual: {o que a pessoa confere}`. Regra completa: `rules-on-demand/engineering/eng.plan-rules.md`, "Prova da tarefa".
+> **Prova:** uma linha por prova, com o critério na frente: `run {nome} | {nome do teste}`, um comando sozinho (vale o código de saída) ou `manual: {o que a pessoa confere}`. Regra completa: `rules-on-demand/engineering/eng.plan-rules.md`, "Prova da tarefa". Apague esta nota ao preencher.
 >
 > **Comandos de `{repo}`** (rodar em `{pasta}`):
 > - Run {nome}: `{comando}` (`{arquivo de origem}`)

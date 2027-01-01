@@ -34,6 +34,7 @@ import { map } from "../../commands/map.js";
 import { fork } from "../../commands/fork.js";
 import { dailyReport } from "../../commands/daily-report.js";
 import { proofs } from "../../commands/proofs.js";
+import { validate } from "../../commands/validate.js";
 import { runCreateMerge } from "../vcs/create-merge.js";
 import { runCreateIssue } from "../vcs/create-issue.js";
 import { runComment } from "../tasks/comment.js";
@@ -163,7 +164,10 @@ export function buildProgram() {
       "--manifest <path>",
       "Manifesto JSON com vários arquivos ([{file, tipo, feature?, taskKey?, relPath?, fromSession?}]); publica em lote, numa branch e um PR só"
     )
-    .option("--slug <chave>", "Nome da branch/commit do lote (ex.: a chave da entrega); só com --manifest")
+    .option(
+      "--slug <chave>",
+      "Nome da branch/commit do lote (ex.: a chave da entrega); só com --manifest"
+    )
     .option(
       "--force",
       "Só com --manifest: publica e já finaliza (apaga os originais), sem --archive — zero reversão (Q15, #220)"
@@ -324,6 +328,18 @@ export function buildProgram() {
     .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
   withEnvOptions(withLogOptions(proofsCmd)).action((key, options, command) =>
     proofs(toLegacyFlags(options, { _: command.args }))
+  );
+
+  const validateCmd = cmd(program, "validate")
+    .description(
+      "Confere a forma do architecture.md ou do plan.md de uma tarefa, só lendo (0 ok, 1 tem problema, 2 nada conferido)"
+    )
+    .argument("[documento]", "architecture ou plan")
+    .argument("[key]", "Chave da tarefa (pasta da sessão)")
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "o documento tem problema".
+    .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+  withEnvOptions(withLogOptions(validateCmd)).action((documento, key, options, command) =>
+    validate(toLegacyFlags(options, { _: command.args }))
   );
 
   const vcs = cmd(program, "vcs").description("Git host pela CLI oficial (gh, glab)");

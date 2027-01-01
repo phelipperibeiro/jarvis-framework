@@ -233,7 +233,8 @@ export function readLines(text) {
   let fence = null;
   let fenceLine = null;
   for (const [i, raw] of text.split(/\r?\n/).entries()) {
-    const mark = raw.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    // Crase depois das três crases é código em linha (```x``` no começo da linha), não uma cerca.
+    const mark = raw.match(/^\s*(`{3,}(?!.*`)|~{3,})/)?.[1];
     if (fence) {
       if (mark && mark[0] === fence[0] && mark.length >= fence.length) fence = null;
       continue;
@@ -262,7 +263,9 @@ function readCriteria(text, line) {
  */
 function readRequired(line) {
   const value = line.match(/\*\*Dependências?:?\*\*:?\s*(.*)$/i)?.[1];
-  const sentence = value?.match(/\b(?:Requer|Depende)\b([^.(;]*)/i)?.[1];
+  const sentence = value
+    ?.match(/(?:\b(?:Requer|Depende)\b|^(?=FASES?\s))(.*)$/i)?.[1]
+    .split(/\.(?:\s|$)|[(;]/)[0];
   const list = sentence?.match(
     /FASES?\s+\d+(?:(?:\s*,\s*|\s+(?:e|a|à|até)\s+|\s*[-–]\s*)(?:a\s+)?(?:FASES?\s+)?\d+)*/i
   )?.[0];
@@ -304,11 +307,13 @@ export function parsePlan(text) {
   let task = null;
   let inProof = false;
   let proofEnded = false;
+  let inCriteria = false;
 
   for (const { text: line, number } of body === -1 ? [] : lines.slice(body)) {
     if (/^#{1,6} /.test(line)) {
       inProof = false;
       proofEnded = false;
+      inCriteria = false;
       const phase = line.match(/^## FASE (\d+)\b/i)?.[1];
       if (phase) {
         phases.push(phase);
@@ -324,7 +329,16 @@ export function parsePlan(text) {
     const requires = phaseTitles.length ? readRequired(line) : null;
     if (requires) dependencies.push({ phase: phaseTitles.at(-1).id, line: number, requires });
     const criteria = task && !inProof && line.match(/^\*\*Critérios:\*\*\s*(.*)$/);
-    if (criteria && !task.criteria) task.criteria = readCriteria(criteria[1], number);
+    if (criteria && !task.criteria) {
+      task.criteria = readCriteria(criteria[1], number);
+      inCriteria = true;
+      continue;
+    }
+    if (inCriteria && /^\s*[^\s*#>|-]/.test(line)) {
+      task.criteria = readCriteria(`${task.criteria.text} ${line}`, task.criteria.line);
+      continue;
+    }
+    inCriteria = false;
     const field = task && line.match(/^\*\*Prova:\*\*\s*(.*)$/);
     if (field) {
       inProof = true;
