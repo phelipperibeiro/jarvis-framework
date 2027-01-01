@@ -223,14 +223,12 @@ function parseProof(body, repos) {
 }
 
 /**
- * Lê o plano inteiro. `errors` vazio = dá para executar.
- * @param {string} text - Conteúdo do `plan.md`
- * @returns {{ approval: { status: string, line: number|null }, repos: RepoCommands[],
- *   phases: string[], tasks: Array<{ id: string, phase: string, line: number, hasProof: boolean }>,
- *   proofs: Proof[], errors: Array<{ line: number|null, message: string }> }}
+ * Linhas de um markdown que ficam fora de bloco de código cercado, com o número de cada uma.
+ * @param {string} text
+ * @returns {{ lines: Array<{ text: string, number: number }>, openFence: number|null }}
+ *   `openFence`: linha do bloco aberto e não fechado
  */
-export function parsePlan(text) {
-  const errors = [];
+export function readLines(text) {
   const lines = [];
   let fence = null;
   let fenceLine = null;
@@ -247,8 +245,49 @@ export function parsePlan(text) {
     }
     lines.push({ text: raw.trimEnd(), number: i + 1 });
   }
+  return { lines, openFence: fence ? fenceLine : null };
+}
 
-  if (fence) errors.push({ line: fenceLine, message: "bloco de código aberto e não fechado" });
+/** `CA-NN` do campo `Critérios:`; os riscados e os de dentro de um `nenhum (…)` não contam. */
+function readCriteria(text, line) {
+  const live = text.replace(/~~.*?~~/g, "").trim();
+  const ids = /^nenhum\b/i.test(live) ? [] : (live.match(/CA-\d+/g) ?? []);
+  return { text: live, ids: [...new Set(ids)], line };
+}
+
+/**
+ * Fases exigidas por uma linha `**Dependência**: Requer …`, nas formas `FASE 1`, `FASES 1 e 2`,
+ * `FASES 1 a 3` e `FASE 2 e FASE 3`. O que vem depois da frase (parênteses, ponto) é explicação.
+ * @returns {string[]|null} `null` quando a linha não é uma dependência de fase
+ */
+function readRequired(line) {
+  const value = line.match(/\*\*Dependências?:?\*\*:?\s*(.*)$/i)?.[1];
+  const sentence = value?.match(/\b(?:Requer|Depende)\b([^.(;]*)/i)?.[1];
+  const list = sentence?.match(
+    /FASES?\s+\d+(?:(?:\s*,\s*|\s+(?:e|a|à|até)\s+|\s*[-–]\s*)(?:a\s+)?(?:FASES?\s+)?\d+)*/i
+  )?.[0];
+  if (!list) return null;
+  const numbers = new Set();
+  for (const [, from, to] of list.matchAll(/(\d+)(?:(?:\s+(?:a|à|até)\s+|\s*[-–]\s*)(\d+))?/gi)) {
+    for (let n = Number(from); n <= Number(to ?? from); n++) numbers.add(String(n));
+  }
+  return [...numbers];
+}
+
+/**
+ * Lê o plano inteiro. `errors` vazio = dá para executar.
+ * @param {string} text - Conteúdo do `plan.md`
+ * @returns {{ approval: { status: string, line: number|null }, repos: RepoCommands[],
+ *   phases: string[], phaseTitles: Array<{ id: string, line: number }>,
+ *   dependencies: Array<{ phase: string, line: number, requires: string[] }>,
+ *   tasks: Array<{ id: string, phase: string, line: number, hasProof: boolean,
+ *     criteria: { text: string, ids: string[], line: number }|null }>,
+ *   proofs: Proof[], errors: Array<{ line: number|null, message: string }> }}
+ */
+export function parsePlan(text) {
+  const errors = [];
+  const { lines, openFence } = readLines(text);
+  if (openFence) errors.push({ line: openFence, message: "bloco de código aberto e não fechado" });
 
   const body = lines.findIndex((l) => /^## /.test(l.text));
   const header = lines
@@ -258,6 +297,8 @@ export function parsePlan(text) {
   const approval = readApproval(header);
   const repos = readRepos(header, errors);
   const phases = [];
+  const phaseTitles = [];
+  const dependencies = [];
   const tasks = [];
   const items = [];
   let task = null;
@@ -269,12 +310,21 @@ export function parsePlan(text) {
       inProof = false;
       proofEnded = false;
       const phase = line.match(/^## FASE (\d+)\b/i)?.[1];
-      if (phase) phases.push(phase);
+      if (phase) {
+        phases.push(phase);
+        phaseTitles.push({ id: phase, line: number });
+      }
       const id = line.match(/^### (\d+\.(?:\d+|T))\b/)?.[1];
-      task = id ? { id, phase: id.split(".")[0], line: number, hasProof: false } : null;
+      task = id
+        ? { id, phase: id.split(".")[0], line: number, hasProof: false, criteria: null }
+        : null;
       if (task) tasks.push(task);
       continue;
     }
+    const requires = phaseTitles.length ? readRequired(line) : null;
+    if (requires) dependencies.push({ phase: phaseTitles.at(-1).id, line: number, requires });
+    const criteria = task && !inProof && line.match(/^\*\*Critérios:\*\*\s*(.*)$/);
+    if (criteria && !task.criteria) task.criteria = readCriteria(criteria[1], number);
     const field = task && line.match(/^\*\*Prova:\*\*\s*(.*)$/);
     if (field) {
       inProof = true;
@@ -328,7 +378,7 @@ export function parsePlan(text) {
   if (items.length === 0 && errors.length === 0) {
     errors.push({ line: null, message: "nenhuma tarefa do plano tem o campo Prova:" });
   }
-  return { approval, repos, phases, tasks, proofs, errors };
+  return { approval, repos, phases, phaseTitles, dependencies, tasks, proofs, errors };
 }
 
 /**

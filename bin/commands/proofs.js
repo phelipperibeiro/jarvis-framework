@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { resolveEnvPath, loadEnv } from "../lib/env-loader.js";
-import { expandEnvPath } from "../lib/core/env-paths.js";
+import { isAbsolute, join, relative, sep } from "node:path";
+import { TaskSessionError, findTaskSession, parseTaskKey } from "../lib/core/task-session.js";
 import { parsePlan, selectProofs } from "../lib/proofs/plan-reader.js";
 import { executeProofs, planExecutions } from "../lib/proofs/run-proofs.js";
 import { hideSecret } from "../lib/proofs/run-command.js";
@@ -26,10 +25,7 @@ function readOptions(flags) {
   if (!rawKey) throw new NothingRan(`falta a chave da tarefa\n${USAGE}`);
   // O CLI aceita opção desconhecida; aqui, um `--fse 2` rodaria o plano inteiro sem ninguém notar.
   if (extra.length) throw new NothingRan(`argumento desconhecido: ${extra.join(" ")}\n${USAGE}`);
-  const key = String(rawKey).replace(/^#/, "");
-  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(key)) {
-    throw new NothingRan(`chave inválida: "${rawKey}" (use letras, números, ponto, _ e -)`);
-  }
+  const key = parseTaskKey(rawKey);
   const { fase, tarefa, timeout } = flags;
   if (fase !== undefined && tarefa !== undefined) {
     throw new NothingRan("use --fase ou --tarefa, não as duas");
@@ -47,23 +43,6 @@ function readOptions(flags) {
     throw new NothingRan(`--timeout inválido: "${timeout}" (use segundos, de 1 a ${MAX_TIMEOUT})`);
   }
   return { key, phase: fase, task: tarefa?.toUpperCase(), timeout: seconds };
-}
-
-/** Pasta da sessão da tarefa; o nome dela é a chave em minúsculas. */
-function findSession(flags, cwd, key) {
-  let root;
-  let sessions;
-  try {
-    const { path, root: found } = resolveEnvPath(cwd, flags);
-    root = found || cwd;
-    sessions = resolve(root, expandEnvPath(loadEnv(cwd, path), "SESSIONS_DIR"), "eng");
-  } catch (err) {
-    throw new NothingRan(err.message);
-  }
-  const folders = [key.toLowerCase(), key].map((name) => join(sessions, name));
-  const session = folders.find((dir) => existsSync(join(dir, "plan.md")));
-  if (!session) throw new NothingRan(`plan.md não encontrado: ${join(folders[0], "plan.md")}`);
-  return { root, session };
 }
 
 /** As pastas dos comandos existem e ficam dentro do workspace. */
@@ -97,7 +76,7 @@ export async function runProofs(
 ) {
   try {
     const { key, phase, task, timeout } = readOptions(flags);
-    const { root, session } = findSession(flags, cwd, key);
+    const { root, session } = findTaskSession(flags, cwd, key, "plan.md");
     const plan = parsePlan(readFileSync(join(session, "plan.md"), "utf8"));
 
     if (plan.errors.length) {
@@ -163,7 +142,8 @@ export async function runProofs(
     log(`${DIM}Relatório: ${relative(cwd, report)}${NC}`);
     return { code: run.code, report };
   } catch (err) {
-    if (err instanceof NothingRan) return { code: 2, error: err.message };
+    if (err instanceof NothingRan || err instanceof TaskSessionError)
+      return { code: 2, error: err.message };
     throw err;
   }
 }
