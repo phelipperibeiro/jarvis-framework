@@ -23,7 +23,7 @@ Vale para os agentes de `agents/` e para todo subagente que um comando abre. É 
 2. **Na dúvida entre dois níveis, o mais forte.**
 3. **Quem revisa código ou julga teste nunca usa `haiku`.**
 4. **Declare a família** (`opus`, `sonnet` ou `haiku`), nunca a versão: a versão sai de linha, a família não.
-5. **Agente sem modelo fixo diz o motivo.** O texto dele traz a frase "não declara `model:`" e por quê. Exemplo: o Advisor recebe o modelo de quem o chama.
+5. **Agente sem modelo fixo diz o motivo.** O texto dele traz, na mesma linha, a frase "não declara `model:`" e o motivo, com "porque" ou "por isso". Exemplo: o Advisor recebe o modelo de quem o chama.
 
 ### Ao abrir um agente
 

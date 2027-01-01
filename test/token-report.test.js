@@ -351,8 +351,8 @@ const AGENTE_SKILL_AUSENTE =
 test("buildAgentReport: soma o agente e as skills citadas, do maior para o menor", () =>
   comAgentes(
     {
-      "agents/b.md": "b".repeat(40),
-      "agents/a.md": "a".repeat(40),
+      "agents/b.md": "b".repeat(800),
+      "agents/a.md": "a".repeat(800),
       "agents/eng/grande.md": AGENTE_COM_SKILLS,
       "skills/skill-a/SKILL.md": "s".repeat(1000),
       "skills/skill-a/references/1-tema.md": "é".repeat(100), // 200 bytes: conta bytes, não letras
@@ -361,6 +361,7 @@ test("buildAgentReport: soma o agente e as skills citadas, do maior para o menor
     (dir) => {
       const { agents } = buildAgentReport(dir);
       const bytes = Buffer.byteLength(AGENTE_COM_SKILLS);
+      assert.ok(bytes < 800); // só com os skills ele é o maior
       assert.deepEqual(agents, [
         {
           name: "grande",
@@ -379,10 +380,10 @@ test("buildAgentReport: soma o agente e as skills citadas, do maior para o menor
           name,
           path: `agents/${name}.md`,
           model: null,
-          bytes: 40,
+          bytes: 800,
           skills: [],
           skillsBytes: 0,
-          tokens: 10,
+          tokens: 200,
         })),
       ]);
     }
@@ -469,6 +470,30 @@ test("jarvis tokens: sem --por-agente, o relatório é o do início da sessão",
   const r = tokensComDoisEnvs("--json", "--ide", "claude");
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout), buildReport(root, {}, { rtkEnabled: true }));
+});
+
+test("jarvis tokens: sem --por-agente, a tabela traz cada tipo e o total (#299)", () => {
+  const r = tokensComDoisEnvs("--ide", "claude");
+  assert.equal(r.status, 0, r.stderr);
+  const kb = (bytes) => (bytes / 1000).toFixed(1);
+  const { categories, total } = buildReport(root, {}, { rtkEnabled: true });
+  const linhas = semCor(r.stdout).split("\n");
+  assert.ok(linhas.includes("📏 Custo estimado no início da sessão"));
+  assert.ok(linhas.includes("ARTIFACT_STYLE=ai-generated | RTK=ligado"));
+  const colunas = linhas.map((l) =>
+    l
+      .trim()
+      .split(/\s{2,}/)
+      .join("|")
+  );
+  for (const c of categories) {
+    assert.ok(
+      colunas.includes([c.label, c.files.length, kb(c.bytes), c.tokens].join("|")),
+      c.label
+    );
+  }
+  assert.ok(colunas.includes(["Total", kb(total.bytes), total.tokens].join("|")));
+  assert.ok(!r.stdout.includes("KB agente"));
 });
 
 test("jarvis tokens --por-agente: mostra a skill ausente", () =>

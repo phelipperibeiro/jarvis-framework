@@ -44,7 +44,9 @@ function problemas(raiz) {
     const texto = readFileSync(join(raiz, path), "utf8");
     const { model } = parseFrontmatter(texto);
     if (model === undefined) {
-      return texto.includes("não declara `model:`")
+      return texto
+        .split("\n")
+        .some((l) => l.includes("não declara `model:`") && /\b(porque|por isso)\b/i.test(l))
         ? []
         : [`${path}: sem model: e sem a frase que diz o motivo. Critério: ${REGRA}`];
     }
@@ -72,8 +74,15 @@ function problemasDe(arquivo, texto) {
 
 test("modelos: a regra traz os três níveis, o desempate e cabe em 60 linhas", () => {
   const regra = read(REGRA);
-  for (const familia of FAMILIAS)
-    assert.match(regra, new RegExp(`^\\s*\\| \`${familia}\` \\|`, "m"));
+  const niveis = {
+    haiku: /Trabalho mecânico, com resultado que se confere na hora.*\| Nenhum agente hoje \|/,
+    sonnet: /outra etapa ou a pessoa ainda confere \| Escrever testes, apontar lacunas/,
+    opus: /Dá a última palavra, decide o rumo.*\| Julgar se o teste prova o critério, revisar código/,
+  };
+  for (const familia of FAMILIAS) {
+    const linha = regra.split("\n").find((l) => l.trim().startsWith(`| \`${familia}\` |`));
+    assert.match(linha ?? "", niveis[familia], familia);
+  }
   assert.match(regra, /Na dúvida entre dois níveis, o mais forte/);
   assert.match(regra, /Quem revisa código ou julga teste nunca usa `haiku`/);
   assert.ok(regra.trimEnd().split("\n").length <= 60);
@@ -121,6 +130,8 @@ test("modelos: agente sem model nem justificativa é acusado com o arquivo e a r
   const comMotivo =
     "---\nname: novo\n---\n\nRecebe de quem chama; por isso não declara `model:`.\n";
   assert.deepEqual(problemasDe("novo.md", comMotivo), []);
+  const semMotivo = "---\nname: novo\n---\n\nEste arquivo não declara `model:`.\n";
+  assert.equal(problemasDe("novo.md", semMotivo).length, 1);
 });
 
 test("modelos: versão no lugar da família é acusada", () => {
@@ -160,4 +171,21 @@ test("modelos: --por-agente está em docs/comandos.md e em docs/estrutura/bin.md
   assert.match(secao, /É um teto/);
   assert.match(secao, /rules-on-demand\/engineering\/eng\.models-rules\.md/);
   assert.match(read("docs/estrutura/bin.md"), /^\| `jarvis tokens` \|.*`--por-agente`/m);
+});
+
+test("modelos: nenhuma etapa é pulada ou barrada por causa do modelo", () => {
+  const proibido = read(REGRA).split("### Proibido")[1];
+  assert.match(proibido, /^- Pular, barrar ou mudar uma etapa por causa do modelo\.$/m);
+  // Fora do frontmatter, só a escolha do modelo do Advisor (eng.start) cita uma família.
+  const citam = readdirSync(join(root, "workflows"), { recursive: true })
+    .filter((p) => p.endsWith(".md"))
+    .flatMap((p) => {
+      const texto = read(join("workflows", p));
+      return texto
+        .replace(extractFrontmatterBlock(texto) ?? "", "")
+        .split("\n")
+        .filter((l) => /\b(haiku|sonnet|opus)\b/i.test(l) && !l.includes("`ADVISOR_MODELS`"))
+        .map((l) => `${p}: ${l}`);
+    });
+  assert.deepEqual(citam, []);
 });
