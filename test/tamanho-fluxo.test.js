@@ -64,7 +64,9 @@ test("tamanho no fluxo: a detecção define os três valores e o motivo", () => 
   assert.equal(readSize(ler(DETECCAO)), "grande");
   const gravado = ler(PERFIL).replace("{TAMANHO}", "pequeno (confirmado)");
   assert.equal(readSize(gravado), "pequeno");
-  exige(START, sugestao(), [/"Tamanho da Tarefa" de `[^`]*jarvis-context-detect\/SKILL\.md`/]);
+  exige(START, sugestao(), [
+    /"Tamanho da Tarefa" de `[^`]*jarvis-context-detect\/SKILL\.md` e grave-o no `context\.md`, com o `motivo_tamanho` em uma linha/,
+  ]);
 });
 
 test("tamanho no fluxo: pequeno tem até 3 arquivos, sem contar teste, documentação e gerado", () => {
@@ -138,6 +140,12 @@ test("tamanho no fluxo: o documento curto tem só as partes do pequeno", () => {
   for (const { level, title } of requiredHeadings(MODELO_ARQUITETURA, "pequeno")) {
     if (level === 3) assert.ok(pequeno.includes(title.split(" ")[0]), title);
   }
+  // E só elas: nenhuma outra seção numerada aparece na linha.
+  const exigidas = requiredHeadings(MODELO_ARQUITETURA, "pequeno")
+    .filter(({ level }) => level === 3)
+    .map(({ title }) => title.split(" ")[0]);
+  const citadas = pequeno.split("|")[2].match(/\d+(\.\d+)?/g);
+  assert.deepEqual(citadas.sort(), [...exigidas, "8"].sort());
   exige(REGRA, pequeno, [/"Passos"/, /A seção 8 só entra se houver questão/, /De 1 a 5 passos/]);
   exige(REGRA, linha(regra, "| `médio` |"), [/<!-- tamanho: grande -->/, /uma fase/]);
   exige(REGRA, regra, [/Os nove assuntos ficam dispensados/, /\*\*Critérios:\*\*.*\*\*Prova:\*\*/]);
@@ -239,6 +247,8 @@ test("tamanho no fluxo: prova, aprovação e regra de ouro valem nos três taman
     /rode `jarvis proofs \{TASK_MANAGER_KEY\}`/,
     /inclusive as provas, a verificação independente e "Integridade dos testes"/,
   ]);
+  // A falta do plan.md não pula a verificação independente da tarefa pequena.
+  exige(WORK, ler(WORK), [/\(ou sem `plan\.md`, fora da tarefa `pequeno`\): mostre o aviso/]);
   // Nenhum dos textos do tamanho libera push, PR ou comentário.
   for (const texto of [tamanho(), sugestao(), documento(), plano(), pequena()]) {
     assert.doesNotMatch(texto, /git push|sem perguntar|publique/i);
@@ -269,6 +279,9 @@ test("tamanho no fluxo: gate, retomada, pre-pr e pr leem os passos", () => {
     retomada.slice(pequenas).split("\n")[0],
     /com passo pendente \| \/eng\.work \{KEY\} \|/
   );
+
+  const prontas = linha(retomada, "| tamanho pequeno no context.md, sem plan.md, com todos");
+  assert.match(prontas, /\| \/eng\.pre-pr \{KEY\}/);
 
   exige(TRANSICOES, linha(ler(TRANSICOES), "| Passos do `architecture.md` (tarefa `pequeno`)"), [
     /O mesmo que nas tarefas do `plan\.md` \| O mesmo que no `plan\.md` \|/,
