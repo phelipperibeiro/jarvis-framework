@@ -1,0 +1,191 @@
+// O tamanho da tarefa no fluxo (#311): detecção, eng.start e eng.plan, e quem lê os passos no lugar
+// do plan.md. Rode com: npm run test:filtro
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readSize } from "../bin/lib/core/task-document.js";
+import { MAX_STEPS } from "../bin/lib/validate/steps.js";
+import { requiredHeadings } from "../bin/lib/validate/template.js";
+import { MODELO_ARQUITETURA, repoRoot } from "./validate-helpers.js";
+
+const ler = (arquivo) => readFileSync(join(repoRoot, arquivo), "utf8");
+const trecho = (arquivo, de, ate) => {
+  const texto = ler(arquivo);
+  const inicio = texto.indexOf(de);
+  const fim = texto.indexOf(ate, inicio + de.length);
+  assert.ok(inicio !== -1 && fim !== -1, `${arquivo}: sem "${de}" ou "${ate}"`);
+  return texto.slice(inicio, fim);
+};
+const exige = (onde, texto, frases) => {
+  for (const frase of frases) assert.match(texto, frase, `${onde} sem ${frase}`);
+};
+const linha = (texto, comeco) => {
+  const achada = texto.split("\n").find((l) => l.startsWith(comeco));
+  assert.ok(achada, `sem a linha "${comeco}"`);
+  return achada;
+};
+
+const DETECCAO = "skills/jarvis-context-detect/SKILL.md";
+const PERFIL = "skills/jarvis-context-detect/assets/context-profile-template.md";
+const START = "workflows/engineering/eng.start.md";
+const PLAN = "workflows/engineering/eng.plan.md";
+const REGRA = "rules-on-demand/engineering/eng.start-rules.md";
+const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
+
+const tamanho = () => trecho(DETECCAO, "### 5. Tamanho da Tarefa", "## Geração do CONTEXT_PROFILE");
+const sugestao = () => trecho(START, "### 3.5 Tamanho da Tarefa", "## Fase 4");
+const aprovacao = () => trecho(START, "### 5.2 Iteração", "### 5.3");
+const documento = () => trecho(REGRA, "### Documento por tamanho", "### Critérios de Qualidade");
+const plano = () => trecho(PLAN, "**Por `tamanho`**", "#### 0.3");
+
+// --- Detecção -------------------------------------------------------------------------------
+
+test("tamanho no fluxo: a detecção define os três valores e o motivo", () => {
+  const regra = tamanho();
+  for (const valor of ["pequeno", "médio", "grande"]) linha(regra, `| \`${valor}\` |`);
+  exige(DETECCAO, regra, [
+    /grave `tamanho: a definir`/,
+    /campo ausente e sessão sem `context\.md` valem como `grande`/,
+    /\*\*Motivo:\*\* grave-o em uma linha, no campo `motivo_tamanho`/,
+  ]);
+  // O perfil gerado tem os dois campos, e o CLI lê o que a detecção grava.
+  for (const arquivo of [DETECCAO, PERFIL]) {
+    assert.match(ler(arquivo), /^ *tamanho: /m, arquivo);
+    assert.match(ler(arquivo), /^ *motivo_tamanho: /m, arquivo);
+  }
+  assert.equal(readSize(ler(DETECCAO)), "grande");
+  const gravado = ler(PERFIL).replace("{TAMANHO}", "pequeno (confirmado)");
+  assert.equal(readSize(gravado), "pequeno");
+  exige(START, sugestao(), [/"Tamanho da Tarefa" de `[^`]*jarvis-context-detect\/SKILL\.md`/]);
+});
+
+test("tamanho no fluxo: pequeno tem até 3 arquivos, sem contar teste, documentação e gerado", () => {
+  const regra = tamanho();
+  exige(DETECCAO, linha(regra, "| `pequeno` |"), [
+    /até 3 arquivos/,
+    new RegExp(`até ${MAX_STEPS} passos`),
+    /não tem decisão difícil de reverter/,
+    /o `rigor` não é `alto`/,
+  ]);
+  exige(DETECCAO, regra, [
+    /Teste, documentação e arquivo gerado \([^)]*\) não contam/,
+    /Em tarefa só de documentação, contam os de documentação/,
+  ]);
+});
+
+test("tamanho no fluxo: tema sensível nunca é sugerido como pequeno", () => {
+  const regra = tamanho();
+  exige(DETECCAO, linha(regra, "- **Tema sensível:**"), [
+    /autenticação ou permissão, dinheiro, dado pessoal ou migração de banco/,
+    /O mínimo é `médio`, mesmo que a pessoa peça `pequeno`/,
+  ]);
+  exige(DETECCAO, linha(regra, "| `pequeno` |"), [/não toca tema sensível/]);
+});
+
+test("tamanho no fluxo: a escolha da pessoa é gravada e mantida", () => {
+  exige(DETECCAO, tamanho(), [
+    /vira `\{tamanho\} \(confirmado\)`/,
+    /Uma nova detecção mantém o valor confirmado/,
+  ]);
+  const skill = ler(DETECCAO);
+  exige(DETECCAO, skill, [
+    /^- `tamanho`: pequeno, médio, grande$/m,
+    /Ao detectar de novo, manter .*o `tamanho` confirmado/,
+  ]);
+  exige(START, sugestao(), [/Valor já `\(confirmado\)` é mantido/]);
+  exige(START, aprovacao(), [
+    /"Mudar o tamanho":.*grave-o com `\(confirmado\)`.*refaça o documento.*pergunte de novo/,
+    /\*\*Aprovou:\*\* grave `\(confirmado\)` no `tamanho`/,
+  ]);
+});
+
+// --- eng.start ------------------------------------------------------------------------------
+
+test("tamanho no fluxo: eng.start mostra o tamanho e o motivo antes da aprovação", () => {
+  const texto = ler(START);
+  const ordem = [
+    "### 3.5 Tamanho da Tarefa",
+    "### 4.1 Criar Arquivo",
+    "- **Tamanho:** `{tamanho}`, o motivo e o que vem depois",
+    '**"Aprovar o architecture.md?"**',
+  ].map((t) => texto.indexOf(t));
+  assert.ok(!ordem.includes(-1), String(ordem));
+  assert.deepEqual(
+    ordem,
+    [...ordem].sort((a, b) => a - b)
+  );
+  exige(START, trecho(START, "### 5.1", "### 5.2"), [/Aprovar o documento confirma o tamanho/]);
+  for (const comeco of [
+    "| `eng.start` | Fim, **sem Advisor**",
+    "| `eng.start` | Fim, tarefa `pequeno`",
+  ]) {
+    assert.match(linha(ler(TRANSICOES), comeco), /Mudar o tamanho/);
+  }
+});
+
+test("tamanho no fluxo: o documento curto tem só as partes do pequeno", () => {
+  const regra = documento();
+  const pequeno = linha(regra, "| `pequeno` |");
+  // A regra cita toda seção que o template exige no pequeno; os títulos `##` só agrupam.
+  for (const { level, title } of requiredHeadings(MODELO_ARQUITETURA, "pequeno")) {
+    if (level === 3) assert.ok(pequeno.includes(title.split(" ")[0]), title);
+  }
+  exige(REGRA, pequeno, [/"Passos"/, /A seção 8 só entra se houver questão/, /De 1 a 5 passos/]);
+  exige(REGRA, linha(regra, "| `médio` |"), [/<!-- tamanho: grande -->/, /uma fase/]);
+  exige(REGRA, regra, [/Os nove assuntos ficam dispensados/, /\*\*Critérios:\*\*.*\*\*Prova:\*\*/]);
+  exige(START, trecho(START, "### 4.1", "### 4.3"), [
+    /copie só as partes desse tamanho: "Documento por tamanho"/,
+    /de 1 a 5 passos na seção "Passos", cada um com `\*\*Critérios:\*\*` e `\*\*Prova:\*\*`/,
+    /Não coube em 5 passos: o tamanho é `médio`/,
+  ]);
+});
+
+test("tamanho no fluxo: pequeno aprovado segue para o eng.work", () => {
+  exige(START, aprovacao(), [
+    /No `pequeno`, "seguir" chama o `\/eng\.work \{TASK_MANAGER_KEY\}`/,
+    /não há `plan\.md`/,
+  ]);
+  const fim = linha(ler(TRANSICOES), "| `eng.start` | Fim, tarefa `pequeno`");
+  assert.match(fim, /Aprovar e seguir para o `\/eng\.work`/);
+  assert.doesNotMatch(fim, /eng\.plan/);
+});
+
+test("tamanho no fluxo: pequeno pede a aprovação mesmo com Advisor", () => {
+  exige(START, aprovacao(), [
+    /No `pequeno`, a pergunta é sempre feita\*\*, mesmo com Advisor e autonomia `alta`/,
+  ]);
+  exige(TRANSICOES, trecho(TRANSICOES, "**Com Advisor**, o `eng.start`", "### Recomendado"), [
+    /Na tarefa `pequeno`, ela é obrigatória sempre/,
+  ]);
+});
+
+test("tamanho no fluxo: pequeno em tema sensível é recusado com alternativa", () => {
+  exige(START, sugestao(), [
+    /não o use\. Explique em uma frase qual tema apareceu/,
+    /\*\*Médio\*\* \/ \*\*Grande\*\* \/ \*\*O tema foi detectado por engano\*\*/,
+  ]);
+  exige(START, aprovacao(), [/Em tema sensível, `pequeno` segue a Fase 3\.5/]);
+});
+
+// --- eng.plan -------------------------------------------------------------------------------
+
+test("tamanho no fluxo: médio tem plano de uma fase", () => {
+  exige(PLAN, linha(plano(), "- **`médio`:**"), [
+    /uma fase só, com a tarefa `1\.T`/,
+    /Se não couber em cerca de 1 hora, avise e pergunte/,
+  ]);
+  exige(PLAN, plano(), [/- \*\*`grande`, ausente ou `a definir`:\*\*/]);
+});
+
+test("tamanho no fluxo: eng.plan numa tarefa pequena a torna média", () => {
+  exige(PLAN, linha(plano(), "- **`pequeno`:**"), [
+    /transforma a tarefa em média/,
+    /cada passo vira uma tarefa, com os critérios, a prova e o status que tinha/,
+    /grave `tamanho: médio \(confirmado\)` no `context\.md`/,
+    /O `architecture\.md` aprovado não muda/,
+  ]);
+  exige(PLAN, ler("rules-on-demand/engineering/eng.plan-rules.md"), [
+    /No `context\.md`, só o `tamanho` e o motivo dele/,
+  ]);
+});

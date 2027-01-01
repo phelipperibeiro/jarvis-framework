@@ -250,6 +250,25 @@ Analise a mensagem do usuário e contexto:
 | Palavras: `tech-debt`, `refactor`, `melhorar` | `baixa` |
 | Sem sinais específicos | `normal` |
 
+### 5. Tamanho da Tarefa
+
+Fonte única da regra do `tamanho`, que decide quantos documentos a tarefa tem. Os comandos apontam para cá; o que entra no documento de cada tamanho está em `$IDE/rules-on-demand/engineering/eng.start-rules.md`, "Documento por tamanho".
+
+**Na detecção, grave `tamanho: a definir`.** A lista de arquivos só existe depois de ler o código: quem sugere o valor é o `eng.start`, no fim da investigação (Fase 3.5). `a definir`, valor desconhecido, campo ausente e sessão sem `context.md` valem como `grande`.
+
+| `tamanho` | Quando | Caminho |
+|-----------|--------|---------|
+| `pequeno` | Muda até 3 arquivos, cabe em até 5 passos, não tem decisão difícil de reverter, não toca tema sensível e o `rigor` não é `alto` | `eng.start` com documento curto → `eng.work` |
+| `médio` | Não é `pequeno`, e cabe em uma fase de cerca de 1 hora | `eng.start` → `eng.plan` com uma fase → `eng.work` |
+| `grande` | O resto. Na dúvida entre dois tamanhos, o maior | `eng.start` → `eng.plan` com fases → `eng.work` |
+
+- **Arquivos que contam:** os que a tarefa cria, muda ou apaga. Teste, documentação e arquivo gerado (como o lockfile) não contam. Em tarefa só de documentação, contam os de documentação.
+- **Decisão difícil de reverter:** contrato que outro sistema usa, formato de dado gravado ou dependência nova, por exemplo.
+- **Tema sensível:** autenticação ou permissão, dinheiro, dado pessoal ou migração de banco. O mínimo é `médio`, mesmo que a pessoa peça `pequeno`. Se o tema foi detectado por engano, ela diz, e ele deixa de contar.
+- **Motivo:** grave-o em uma linha, no campo `motivo_tamanho`, com o que pesou (ex.: `2 arquivos, 3 passos, nada difícil de desfazer`).
+
+**Quem confirma é a pessoa.** O valor sugerido vira `{tamanho} (confirmado)` quando ela aprova o `architecture.md`, escolhe outro tamanho ou usa `--override tamanho=…`. Uma nova detecção mantém o valor confirmado e o motivo dele.
+
 ---
 
 ## Geração do CONTEXT_PROFILE
@@ -264,6 +283,10 @@ CONTEXT_PROFILE:
 
   # Calibração de Rigor
   rigor: [mínimo|padrão|alto]
+
+  # Tamanho da Tarefa (seção 5; o eng.start decide)
+  tamanho: a definir
+  motivo_tamanho: —
 
   # Calibração de Comunicação
   comunicacao: [didático|equilibrado|direto]
@@ -316,6 +339,8 @@ Salvar em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/context.md` (se `TASK_MANAGER_KE
 tipo: feature
 urgencia: normal
 rigor: padrão
+tamanho: a definir
+motivo_tamanho: —
 comunicacao: direto
 autonomia: alta
 
@@ -333,6 +358,7 @@ projeto:
 |---------|-------|---------|
 | Tipo | feature | Fluxo completo |
 | Rigor | padrão | Todas as validações |
+| Tamanho | a definir | O `eng.start` sugere depois da investigação |
 | Comunicação | direto | Foco em trade-offs |
 | Autonomia | alta | Executar e reportar |
 
@@ -366,6 +392,7 @@ projeto:
 🏷️ Tipo: {tipo}
 ⚡ Urgência: {urgencia}
 ⚙️ Rigor: {rigor}
+📏 Tamanho: {tamanho}
 💬 Comunicação: {comunicacao}
 🤖 Autonomia: {autonomia}
 
@@ -395,6 +422,7 @@ Parâmetros válidos para override:
 - `tipo`: hotfix, bugfix, feature, refactor
 - `urgencia`: alta, normal, baixa
 - `rigor`: mínimo, padrão, alto
+- `tamanho`: pequeno, médio, grande
 - `comunicacao`: didático, equilibrado, direto
 - `autonomia`: baixa, média, alta
 
@@ -412,7 +440,7 @@ Parâmetros válidos para override:
 - Respeitar hierarquia de detecção
 - Permitir override do usuário
 - Salvar perfil para reutilização
-- Ao detectar de novo, manter os comandos com origem `informado pelo usuário`
+- Ao detectar de novo, manter os comandos com origem `informado pelo usuário` e o `tamanho` confirmado, com o motivo
 
 ---
 

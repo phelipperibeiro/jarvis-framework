@@ -129,7 +129,7 @@ O nome da branch vem da skill `eng-global-branch` (ou do fork dela no overlay da
 
 ### Seções Obrigatórias
 
-O documento DEVE conter:
+O documento de uma tarefa `grande`, ou sem `tamanho` no `context.md`, DEVE conter o que está abaixo. Nos outros tamanhos, vale "Documento por tamanho".
 
 - [ ] **Contexto** - Por que isso está sendo feito
 - [ ] **Objetivo** - O que será alcançado
@@ -143,12 +143,27 @@ O documento DEVE conter:
 - [ ] **Riscos** - Com mitigações
 - [ ] **Estratégia de Testes** - Tipos e cobertura
 
+### Documento por tamanho
+
+Fonte única do que o `architecture.md` traz em cada `tamanho` e de onde ficam as tarefas. A regra que escolhe o tamanho está no skill `jarvis-context-detect`, "Tamanho da Tarefa".
+
+| `tamanho` | O que o `architecture.md` traz | Onde ficam as tarefas |
+| --------- | ------------------------------ | --------------------- |
+| `pequeno` | 1.1 Contexto, 1.3 Escopo, 1.4 Critérios de aceite, a linha da cobertura na 2.5 e "Passos". A seção 8 só entra se houver questão | De 1 a 5 passos no `architecture.md`, sem `plan.md` |
+| `médio` | Todas as seções, menos as que o template marca com `<!-- tamanho: grande -->`. Uma delas entra se a tarefa precisar | `plan.md` com uma fase |
+| `grande` | Todas as seções | `plan.md` com as fases necessárias |
+
+- **Seções do `pequeno`:** são as que o template não marca. Os nove assuntos ficam dispensados, e a 1.3 termina com a frase `Sem superfície de segurança nova.`; se ela não for verdade, o tamanho é `médio`.
+- **Passos:** o título é `### Passo {N}: {nome} [Não Iniciada ⏳]`, com os mesmos status do `plan.md`. Abaixo dele vêm até três frases, `**Critérios:**` e, por último, `**Prova:**`.
+- **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
+- **O que não muda em nenhum tamanho:** uma prova por critério, a aprovação gravada e a pergunta antes de publicar.
+
 ### Critérios de Qualidade
 
 | Critério                    | Descrição                                      |
 | --------------------------- | ---------------------------------------------- |
 | **Especificidade**          | Usa caminhos reais, não genéricos              |
-| **Completude**              | Todas as seções preenchidas (a 6.0 pode ser dispensada, com o motivo: "Nove assuntos") |
+| **Completude**              | Todas as seções do tamanho preenchidas (a 6.0 pode ser dispensada, com o motivo: "Nove assuntos") |
 | **Clareza**                 | Sem ambiguidades ou jargões indefinidos        |
 | **Rastreabilidade**         | Toda citação com lugar exato (requisito, documento, código, card, PR) é um link, no formato de `rules-on-demand/doc-links-rules.md`; vale para cada citação, não só na seção 9 |
 | **Decisões Justificadas**   | Cada decisão tem "por quê"                     |
@@ -352,6 +367,8 @@ Ao finalizar o `start`, informe claramente:
 ⚠️ Lembre-se: Use eng.plan antes de eng.work
 ```
 
+Na tarefa `pequeno`, tire o passo 1 e a última linha: o próximo comando é o `eng.work`.
+
 ---
 
 ## Checklist de Conclusão
@@ -361,7 +378,8 @@ Antes de considerar o `start` completo:
 - [ ] Diretório `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/` criado
 - [ ] Arquivo `architecture.md` criado e completo
 - [ ] Template seguido corretamente
-- [ ] Todas as seções obrigatórias preenchidas
+- [ ] Tamanho sugerido com o motivo, mostrado antes da aprovação e confirmado por ela (só com `context.md`)
+- [ ] Todas as seções do tamanho preenchidas; no `pequeno`, de 1 a 5 passos com critério e prova
 - [ ] Critérios de aceite numerados (`CA-NN`), em um dos quatro formatos, com valor concreto e sem palavra vaga
 - [ ] Nove assuntos (seção 6.0) respondidos ou dispensados conforme o `rigor`, sem linha em branco
 - [ ] Cobertura do card (seção 2.5) conferida: todo requisito com um destino e `n = k + m + q`

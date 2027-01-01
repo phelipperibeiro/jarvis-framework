@@ -16,6 +16,10 @@ CONTEXT_PROFILE:
   # Calibração de Rigor
   rigor: {RIGOR}         # mínimo | padrão | alto
 
+  # Tamanho da Tarefa
+  tamanho: {TAMANHO}     # a definir | pequeno | médio | grande, com "(confirmado)" depois da escolha da pessoa
+  motivo_tamanho: {MOTIVO_TAMANHO}
+
   # Calibração de Comunicação
   comunicacao: {COMUNICACAO}  # didático | equilibrado | direto
 
@@ -40,6 +44,7 @@ CONTEXT_PROFILE:
 | **Tipo** | {TIPO} | {IMPACTO_TIPO} |
 | **Urgência** | {URGENCIA} | {IMPACTO_URGENCIA} |
 | **Rigor** | {RIGOR} | {IMPACTO_RIGOR} |
+| **Tamanho** | {TAMANHO} | {MOTIVO_TAMANHO} |
 | **Comunicação** | {COMUNICACAO} | {IMPACTO_COMUNICACAO} |
 | **Autonomia** | {AUTONOMIA} | {IMPACTO_AUTONOMIA} |
 
