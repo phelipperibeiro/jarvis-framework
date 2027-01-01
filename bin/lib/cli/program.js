@@ -332,7 +332,7 @@ export function buildProgram() {
 
   const validateCmd = cmd(program, "validate")
     .description(
-      "Confere a forma do architecture.md ou do plan.md de uma tarefa, só lendo (0 ok, 1 tem problema, 2 nada conferido)"
+      "Confere a forma do architecture.md ou do plan.md de uma tarefa (na pequena, dos passos), só lendo (0 ok, 1 tem problema, 2 nada conferido)"
     )
     .argument("[documento]", "architecture ou plan")
     .argument("[key]", "Chave da tarefa (pasta da sessão)")

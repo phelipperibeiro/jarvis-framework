@@ -310,7 +310,8 @@ export function parsePlan(text) {
   return { approval, repos, ...found, errors };
 }
 
-const STEPS_RE = /^## (?:\d+\.\s*)?Passos\b/i;
+/** Título da seção "Passos" do `architecture.md`, com ou sem número. */
+export const isStepsHeading = (line) => /^## (?:\d+\.\s*)?Passos\b/i.test(line);
 
 /**
  * Lê os passos da tarefa pequena (#311), na seção "Passos" do `architecture.md`, e devolve o mesmo
@@ -326,7 +327,7 @@ export function parseSteps(text) {
 
   const body = lines.findIndex((l) => /^## /.test(l.text));
   const approval = readApproval(unquote(lines.slice(0, body === -1 ? undefined : body)));
-  const start = lines.findIndex((l) => STEPS_RE.test(l.text));
+  const start = lines.findIndex((l) => isStepsHeading(l.text));
   if (start === -1) {
     errors.push({ line: null, message: 'falta a seção "## Passos"' });
     const empty = { phases: [], phaseTitles: [], dependencies: [], tasks: [], proofs: [] };

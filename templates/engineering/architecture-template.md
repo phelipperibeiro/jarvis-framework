@@ -18,6 +18,8 @@
 
 > **Como usar o alerta:** use o formato acima só para o que o leitor não pode deixar passar: risco, bloqueio, divergência, dado sensível ou ação irreversível. Texto comum continua sem ícone, para o alerta não perder a força. Os alertas-modelo das seções 5, 6.1, 6.5.2 e 6.5.3 mostram o uso. Ao preencher, use o alerta acima só se houver algo a alertar no documento inteiro (senão, apague-o) e apague os alertas-modelo que não se aplicam e esta nota. A linha "Aprovado em:" fica como está até a pessoa aprovar: `rules-on-demand/engineering/eng.transitions-rules.md`, "Aprovação gravada".
 
+> **Tamanho da tarefa:** a marca `<!-- tamanho: … -->` abaixo de um título diz a partir de que tamanho a seção é exigida; sem marca, ela vale nos três. O que entra em cada tamanho: `rules-on-demand/engineering/eng.start-rules.md`, "Documento por tamanho". Apague esta nota e as marcas ao preencher.
+
 ---
 
 ## 1. Visão Geral
@@ -27,6 +29,8 @@
 {Descreva a motivação e o contexto de negócio por trás desta tarefa. Por que isso está sendo feito? Qual problema resolve?}
 
 ### 1.2 Objetivo
+
+<!-- tamanho: médio -->
 
 {Qual é o resultado esperado? O que o usuário/sistema poderá fazer após a implementação?}
 
@@ -55,7 +59,11 @@
 
 ## 2. Análise Técnica
 
+<!-- tamanho: médio -->
+
 ### 2.1 Estado Atual (As-Is)
+
+<!-- tamanho: médio -->
 
 {Descreva como o sistema funciona hoje. Quais são os fluxos atuais? Quais componentes estão envolvidos?}
 
@@ -68,6 +76,8 @@ Fluxo atual (se aplicável):
 
 ### 2.2 Estado Proposto (To-Be)
 
+<!-- tamanho: médio -->
+
 {Descreva como o sistema funcionará após a implementação. Quais são as mudanças principais?}
 
 ```
@@ -79,6 +89,8 @@ Novo fluxo:
 
 ### 2.3 Componentes Impactados
 
+<!-- tamanho: médio -->
+
 > Caminhos como link relativo a este arquivo (`rules-on-demand/doc-links-rules.md`); arquivo ainda não criado fica em texto. `{RAIZ}` é a sequência de `../` até a pasta do workspace, contada para este arquivo (`doc-links-rules.md`, regra 1); troque ao gravar. Apague esta nota ao preencher.
 
 | Componente | Caminho | Tipo de Mudança | Descrição da Mudança |
@@ -88,6 +100,8 @@ Novo fluxo:
 | {Nome}     | [`{path}`]({RAIZ}{repo}/{path}) | 🗑️ Remoção      | {descrição}          |
 
 ### 2.4 Padrões e Convenções a Seguir
+
+<!-- tamanho: grande -->
 
 | Padrão             | Descrição                      | Referência no Projeto      |
 | ------------------ | ------------------------------ | -------------------------- |
@@ -118,7 +132,28 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 
 ---
 
+## Passos (se aplicável)
+
+> Só na tarefa pequena: de 1 a 5 passos, no lugar do `plan.md`. Escreva o título como `## Passos`. Os comandos e a `Prova:` seguem o formato do `plan.md` (`rules-on-demand/engineering/eng.plan-rules.md`, "Prova da tarefa"). Nos outros tamanhos, apague a seção. Apague esta nota ao preencher.
+
+**Comandos de `{repo}`** (rodar em `{pasta}`):
+- Run {nome}: `{comando}` (`{arquivo de origem}`)
+- Build: `{build}`; `{tipos}`; `{lint}` (`{arquivo de origem}`)
+
+### Passo 1: {nome do passo} [Não Iniciada ⏳]
+
+{O que muda, onde e como, em até três frases}
+
+**Critérios:** {CA-01}
+
+**Prova:**
+- {CA-01}: `run {nome} | {nome do teste}`
+
+---
+
 ## 3. Decisões Arquiteturais
+
+<!-- tamanho: grande -->
 
 ### 3.1 Decisão: {Título da Decisão}
 
@@ -152,7 +187,11 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 
 ## 4. Dependências
 
+<!-- tamanho: grande -->
+
 ### 4.1 Dependências Internas
+
+<!-- tamanho: grande -->
 
 | Módulo/Componente | Motivo da Dependência  | Status              |
 | ----------------- | ---------------------- | ------------------- |
@@ -160,11 +199,15 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 
 ### 4.2 Dependências Externas
 
+<!-- tamanho: grande -->
+
 | Biblioteca/Serviço | Versão | Motivo                | Já existe no projeto? |
 | ------------------ | ------ | --------------------- | --------------------- |
 | {biblioteca}       | {ver}  | {para que será usada} | ✅ Sim / ❌ Não       |
 
 ### 4.3 Dependências de Outras Tasks
+
+<!-- tamanho: grande -->
 
 | Task         | Descrição           | Status              |
 | ------------ | ------------------- | ------------------- |
@@ -173,6 +216,8 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 ---
 
 ## 5. Riscos e Mitigações
+
+<!-- tamanho: médio -->
 
 | ID  | Risco                     | Probabilidade | Impacto | Mitigação              | Plano B           |
 | --- | ------------------------- | ------------- | ------- | ---------------------- | ----------------- |
@@ -185,7 +230,11 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 
 ## 6. Considerações Técnicas
 
+<!-- tamanho: médio -->
+
 ### 6.0 Nove assuntos que costumam faltar
+
+<!-- tamanho: médio -->
 
 > Cada linha recebe uma destas respostas, ou mais de uma, separadas por ponto e vírgula: `CA-NN` (escrito na 1.4), `já coberto por {link do código}`, `não se aplica: {motivo}` ou o link da questão aberta na seção 8. Quantas linhas entram, e quando a tabela é dispensada: `rules-on-demand/engineering/eng.start-rules.md`, "Nove assuntos". O detalhe continua nas seções 6.1 a 6.5. Apague esta nota ao preencher.
 
@@ -205,6 +254,8 @@ Fora desta tarefa: {assunto e assunto} ({motivo}); {assunto} ({motivo}). _(só q
 
 ### 6.1 Segurança
 
+<!-- tamanho: médio -->
+
 - **Autenticação/Autorização:** {considerações}
 - **Validação de Dados:** {considerações}
 - **Dados Sensíveis:** {considerações}
@@ -214,6 +265,8 @@ Fora desta tarefa: {assunto e assunto} ({motivo}); {assunto} ({motivo}). _(só q
 
 ### 6.2 Performance
 
+<!-- tamanho: grande -->
+
 - **Latência esperada:** {ex: < 200ms p95}
 - **Throughput:** {ex: X req/s}
 - **Otimizações planejadas:** {lista}
@@ -221,16 +274,22 @@ Fora desta tarefa: {assunto e assunto} ({motivo}); {assunto} ({motivo}). _(só q
 
 ### 6.3 Escalabilidade
 
+<!-- tamanho: grande -->
+
 - **Como escala horizontalmente:** {descrição}
 - **Limitações conhecidas:** {lista}
 
 ### 6.4 Observabilidade
+
+<!-- tamanho: grande -->
 
 - **Logs necessários:** {lista de logs importantes}
 - **Métricas:** {métricas a adicionar/monitorar}
 - **Alertas:** {alertas a configurar}
 
 ### 6.5 Estratégia de Testes
+
+<!-- tamanho: médio -->
 
 > 💡 **Nota**: Se a feature tiver requisitos de performance ou segurança, esta seção deve ser preenchida pelo agente `eng.qa.test-architect` durante o `eng.start`.
 
@@ -286,6 +345,8 @@ Fora desta tarefa: {assunto e assunto} ({motivo}); {assunto} ({motivo}). _(só q
 
 ## 7. Diagrama de Arquitetura
 
+<!-- tamanho: grande -->
+
 ```mermaid
 graph TD
     subgraph "Frontend"
@@ -305,6 +366,8 @@ graph TD
 ---
 
 ## 8. Questões em Aberto
+
+<!-- tamanho: médio -->
 
 > Tudo que for **diferente do código ou ambíguo no card** vira uma questão aqui, detalhada a ponto de outro agente entendê-la sem reconstruir a análise. No mínimo 3 opções, mais a **4 — Outra**.
 > **Com Advisor** (cabeçalho), a sugestão do Advisor prevalece e é a decisão adotada; o agente principal não a substitui nem contesta. **Sem Advisor**, "Sugestão do Sub-Agent (Advisor)" e "Divergência" ficam "N/A (Advisor não utilizado)", a regra em destaque é omitida e a decisão é a do usuário ao revisar o documento.
@@ -363,6 +426,8 @@ graph TD
 
 ## 9. Referências
 
+<!-- tamanho: grande -->
+
 - [PRD/Requisitos]({RAIZ}$PROD_DOCS/{prd}/{prd}.md)
 - [Documentação relacionada]({caminho relativo a este arquivo ou URL})
 - [Código de referência]({RAIZ}{repo}/{caminho}#L{n})
@@ -373,6 +438,8 @@ graph TD
 
 ## 10. Próximos Passos
 
+<!-- tamanho: grande -->
+
 Após aprovação deste documento:
 
 1. [ ] Executar `eng.plan` para criar o plano detalhado de execução
@@ -382,6 +449,8 @@ Após aprovação deste documento:
 ---
 
 ## Histórico de Revisões
+
+<!-- tamanho: grande -->
 
 | Data   | Autor  | Mudança              |
 | ------ | ------ | -------------------- |
