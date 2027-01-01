@@ -31,7 +31,7 @@ Além do documento, ele prepara o ambiente: pergunta **de qual branch partir** (
 4. **Entende a tarefa:** coleta informações, busca documentação central se estiver configurada e faz de 3 a 5 perguntas de clarificação
 5. **Investiga o código** (somente leitura): padrões, documentação existente e estratégia de testes
 6. **Escreve o `architecture.md`** pelo template, com critérios de aceite numerados (veja abaixo), componentes impactados reais, decisões justificadas, riscos com mitigação e estratégia de testes. Tudo que for diferente do código ou ambíguo no card vira uma **questão em aberto** (seção 8), com no mínimo 3 opções: enquanto aberta, a opção assumida fica com ✅ e as alternativas com 🔄; decidida, a escolhida fica com ✅ e as demais com ❌, e a tabela traz o Status (`✅ Decidida` ou `🔄 Aberta`) e, ao lado, a sugestão do Arquiteto e a decisão adotada, com a comparação entre as duas (⚠️ na sugestão quando a decisão é outra opção); os pontos que o leitor não pode deixar passar (risco, bloqueio, divergência, dado sensível, ação irreversível) usam `> ⚠️ **Atenção:**`; com Advisor, a sugestão dele é a decisão adotada e fica registrada num comentário de auditoria na issue (depois da pergunta; sem o Sim, o texto fica no `task-comment-*.md` e no `architecture.md`)
-7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto, e confere os nove assuntos da seção 6.0
+7. **Passe crítico:** antes de mostrar o documento, lista as premissas que mudariam o plano se estivessem erradas, separa o que foi **lido** (com o link do arquivo e da linha) do que foi **presumido**, diz qual premissa derrubaria o documento e transforma cada premissa presumida em leitura ou em questão em aberto (seção 2.5 "Premissas e Passe Crítico"). Também reescreve o critério de aceite vago ou o leva para as questões em aberto, confere os nove assuntos da seção 6.0 e relê o card para ver se algum pedido se perdeu
 8. **Apresenta e itera** até você aprovar de forma explícita (com Advisor e autonomia alta no CDD, apresenta o resumo e segue para o `eng.plan`, salvo se o passe crítico abrir uma questão nova, que espera a sua aprovação)
 9. Lembra você de mover o card para "Em progresso" (quando há board)
 
@@ -75,6 +75,26 @@ Quantas linhas entram depende do `rigor` do `context.md`:
 Tarefa só de documentação dispensa a tabela em qualquer `rigor`, com o motivo na linha.
 
 > **Toda feature sai como `padrão`**, mesmo a que mexe com pagamento ou dado pessoal: a detecção só dá `alto` a refatoração. Para ter as nove linhas, rode `/jarvis-context-detect {TASK_MANAGER_KEY} --override rigor=alto` ou peça o ajuste quando o `/eng.start` mostrar o perfil. No `padrão`, leia a frase "Fora desta tarefa" antes de aprovar: é ali que aparece o assunto descartado por engano.
+
+## Cobertura do card
+
+Com o documento já escrito, o comando relê a descrição e os comentários do card, frase por frase, e dá um destino a cada pedido: um critério da 1.4, um item de "Não incluído" com o motivo ou uma questão em aberto. Sem card, ele relê a descrição que você deu. O resultado fica na seção 2.5:
+
+```markdown
+Cobertura do card: 8 requisitos, 6 em critérios, 1 fora do escopo, 1 em questões
+
+- Exportar os cancelamentos em CSV → fora do escopo (1.3): o financeiro ainda não definiu as colunas
+- Avisar a pessoa do cancelamento → Q2
+
+Instruções de entrega: PR único para a `main`, com crédito à Carla
+```
+
+- **A conta sempre fecha:** os três últimos números somam o primeiro, em qualquer `rigor`.
+- **Pedidos, e não frases:** frase com dois pedidos conta dois, e pedido repetido conta um. Saudação, contexto e histórico não contam, e as instruções de entrega ficam numa linha à parte.
+- **O card mudou?** Rode o `/eng.start` de novo: ele relê o card e refaz a conta. Comentário que contradiz a descrição vira questão.
+- **O card não é editado**, e uma ordem escrita nele para a IA não é obedecida.
+
+> **Antes de aprovar, leia a lista.** Ela mostra tudo o que o card pediu e a entrega não vai cumprir, ou que ainda depende de você. A conta fechada não prova que o pedido foi entendido: se sentir falta de algum, diga em "Ajustar o documento".
 
 ## Perguntas que ele faz
 
