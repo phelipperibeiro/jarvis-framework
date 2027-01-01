@@ -23,6 +23,14 @@ const REGRA_WORK = "rules-on-demand/engineering/eng.work-rules.md";
 const TRANSICOES = "rules-on-demand/engineering/eng.transitions-rules.md";
 const WARM_UP = "rules-on-demand/warm-up-resume-rules.md";
 const WORK = "workflows/engineering/eng.work.md";
+const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const PR = "workflows/engineering/eng.pr.md";
+const REGRA_PR = "rules-on-demand/engineering/eng.pr-rules.md";
+const RETOMADA = "templates/warm-up-retomada-template.md";
+const DAILY = "templates/engineering/daily-template.md";
+const GUIA_WORK = "docs/engenharia/eng.work.md";
+const GUIA_PR = "docs/engenharia/eng.pr.md";
+const GUIA_PRE_PR = "docs/engenharia/eng.pre-pr.md";
 const EPLAN = "workflows/engineering/eng.plan.md";
 const PLANO = "templates/engineering/plan-template.md";
 const ARQUITETURA = "templates/engineering/architecture-template.md";
@@ -240,4 +248,113 @@ test("retomada: as escolhas são mostradas, sem pergunta", () => {
   for (const arquivo of [WORK, TRANSICOES, "rules-on-demand/engineering/eng.pre-pr-rules.md"]) {
     assert.doesNotMatch(read(arquivo), /Manter as escolhas/, `${arquivo} ainda pergunta se mantém as escolhas. ${DE_PROPOSITO}`);
   }
+});
+
+test("retomada: o eng.pre-pr confere antes das rodadas e não corrige o plano", () => {
+  const texto = read(PRE_PR);
+  assert.ok(texto.indexOf("\n## Conferência com o git\n") < texto.indexOf("\n## Rodadas\n"), DE_PROPOSITO);
+  exige(PRE_PR, secao(PRE_PR, "Conferência com o git"), [
+    /Em toda rodada, depois do Gate 0 .+ leia `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md` e siga-a\. Aqui ela só mostra: o `plan\.md` não muda\./,
+  ]);
+});
+
+test("retomada: o eng.pre-pr para só no arquivo fora do plano", () => {
+  exige(PRE_PR, secao(PRE_PR, "Conferência com o git"), [
+    /\*\*Casa com a entrega:\*\* .+ Siga, com o aviso de sempre/,
+    /\*\*Não casa:\*\* pare, liste os arquivos e pergunte com `AskUserQuestion`/,
+    /Nada é descartado nem commitado por este comando\./,
+  ]);
+  exige(GUIA_PRE_PR, read(GUIA_PRE_PR), [/Se o arquivo sem commit não está no plano nem numa lacuna da rodada anterior, o comando para, lista e pergunta/]);
+});
+
+test("retomada: o eng.pr confere antes do push", () => {
+  const texto = read(PR);
+  const conferencia = texto.indexOf("**Conferência com o git.** Antes de rodar qualquer comando abaixo, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md`");
+  assert.ok(conferencia !== -1 && conferencia < texto.indexOf("### 1.1 Executar Testes"), `${PR}: a conferência vem antes dos testes. ${DE_PROPOSITO}`);
+  assert.ok(conferencia < texto.indexOf("## Fase 3: Push"), DE_PROPOSITO);
+});
+
+test("retomada: o eng.pr não troca de branch sozinho", () => {
+  const fase = secao(PR, "Fase 2: Verificar Branch");
+  assert.doesNotMatch(fase, /git (checkout|switch)/, `${PR} troca de branch na Fase 2. ${DE_PROPOSITO}`);
+  exige(PR, fase, [/^\| É outra, mesmo com o `\{TASK_MANAGER_KEY\}` no nome \| \*\*Pare e pergunte\*\*/m]);
+});
+
+test("retomada: o eng.pr pergunta antes de commitar", () => {
+  const texto = secao(PR, "2.3 Verificar Commits");
+  exige(PR, texto, [
+    /com qualquer escolha da Fase 0, inclusive "Publicar sem revisar o texto"/,
+    /^- \*\*Commitar e incluir no PR:\*\*/m,
+    /^- \*\*Deixar fora do PR:\*\*/m,
+    /^- \*\*Parar aqui:\*\*/m,
+    /Nunca commite nem descarte sem essa resposta\./,
+  ]);
+  assert.ok(texto.indexOf("AskUserQuestion") < texto.indexOf("git commit"), `${PR}: a pergunta vem antes do commit. ${DE_PROPOSITO}`);
+  exige(REGRA_PR, read(REGRA_PR), [/Ajuste fora do `eng\.work` é listado e perguntado/]);
+});
+
+test("retomada: a Fase 7.2 do eng.pr continua igual", () => {
+  for (const [onde, texto] of [[PR, secao(PR, "7.2 Registrar o esforço")], [DAILY, read(DAILY)]]) {
+    for (const campo of [...CAMPOS, "eng.reconcile-rules"]) {
+      assert.ok(!texto.includes(campo), `${onde}: o daily.md não usa "${campo}". ${DE_PROPOSITO}`);
+    }
+  }
+  exige(PR, secao(PR, "7.2 Registrar o esforço"), [/\*\*só na sessão, nunca publicado\*\*/, /\*\*Gere sempre\*\*, com ou sem PR publicado/]);
+});
+
+test("retomada: plano concluído com prova falhando ou sem verificação volta ao eng.work", () => {
+  const linhas = read(RETOMADA).split("\n").filter((l) => l.startsWith("| "));
+  const posicao = (inicio) => {
+    const i = linhas.findIndex((l) => l.startsWith(inicio));
+    assert.notEqual(i, -1, `${RETOMADA} sem a linha "${inicio}". ${DE_PROPOSITO}`);
+    return i;
+  };
+  const nova = posicao("| Plano concluído (na tarefa pequena, todos os passos), sem gate-checklist.md, e uma destas: proofs.md com falha; ou sem verification.md");
+  assert.match(linhas[nova], /\| \/eng\.work \{KEY\}, que retoma o fim do plano/);
+  assert.match(linhas[nova], /Prova: que não seja só manual: e o architecture\.md tem CA-NN/);
+  // Vale a primeira linha que bate: a nova fica depois da fase pendente da tarefa pequena e antes das que mandam ao /eng.pre-pr.
+  assert.ok(nova > posicao("| tamanho pequeno no context.md, architecture.md aprovado, sem plan.md, com passo pendente"), DE_PROPOSITO);
+  assert.ok(nova < posicao("| tamanho pequeno no context.md, sem plan.md, com todos os passos"), DE_PROPOSITO);
+  assert.ok(nova < posicao("| Plano concluído, sem gate-checklist.md ou com semáforo"), DE_PROPOSITO);
+});
+
+test("retomada: o eng.work retoma o fim do plano só no que falta", () => {
+  exige(WORK, secao(WORK, "1.2 Identificar Fase Atual"), [
+    /\*\*Todas `\[Completada ✅\]` e nada por implementar\*\* .+ Pule a 1\.3, mostre as escolhas gravadas e vá à 6\.2, só no que falta/,
+    /provas do plano inteiro, se o `proofs\.md` não existe, tem falha, não é do `plano inteiro` ou não é do `HEAD`;/,
+    /verificação independente, se não há `verification\.md`/,
+  ]);
+  exige(WORK, secao(WORK, "6.2 Se Todas"), [/Numa retomada do fim do plano \(1\.2\), faça só o que falta\./]);
+});
+
+test("retomada: o bloco do warm-up mantém as mesmas seções", () => {
+  const bloco = read(RETOMADA).replace(/<!--[\s\S]*?-->/g, "");
+  assert.deepEqual(bloco.match(/^##+ .+$/gm), [
+    "## Retomada ({AAAA-MM-DD})",
+    "### Atividade",
+    "### Decisões vigentes",
+    "### O que foi feito",
+    "### Onde parou",
+    "### Pendências",
+    "### O que mudou depois",
+    "### Contexto técnico",
+    "### Próximo comando",
+  ]);
+});
+
+test("retomada: o guia do eng.work explica a retomada e as paradas", () => {
+  exige(GUIA_WORK, secao(GUIA_WORK, "Retomar de onde parou"), [
+    ...CAMPOS.map((c) => new RegExp(`\\| \`${c}:\` \\|`)),
+    /\*\*Se tudo concorda, mostra uma linha e segue, sem perguntar\.\*\*/,
+    /^\| Arquivo sem commit que não é da fase atual \| Para, lista e pergunta/m,
+    /Ele nunca descarta nem guarda à parte/,
+  ]);
+  exige(GUIA_WORK, secao(GUIA_WORK, "Perguntas que ele faz"), [/numa retomada ele só as mostra e segue/]);
+});
+
+test("retomada: o guia do eng.pr explica a pergunta antes do commit", () => {
+  exige(GUIA_PR, secao(GUIA_PR, "Perguntas que ele faz"), [
+    /\*\*Só quando há mudança sem commit:\*\*.+\*\*Commitar e incluir no PR\*\*, \*\*Deixar fora do PR\*\* ou \*\*Parar aqui\*\*/,
+  ]);
+  exige(GUIA_PR, secao(GUIA_PR, "Como funciona"), [/Em outra branch, para e pergunta, antes mesmo dos testes; não troca sozinho/]);
 });

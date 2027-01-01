@@ -49,7 +49,7 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 - **Uma busca nas linhas novas** acha teste pulado ou isolado (`.skip(`, `.only(`), supressão de tipos ou de lint sem justificativa e `rejectUnauthorized: false`. O que já existia na branch base não aparece. O revisor de código não repete o que o lint e a checagem de tipos conferiram.
 - **Sem provas no plano** (sessão antiga), os revisores rodam por inteiro.
 
-Mudança sem commit, mesmo de arquivo que não é da tarefa, faz as provas rodarem de novo e o revisor de cobertura voltar: confira o `git status` antes de começar.
+Mudança sem commit, mesmo de arquivo que não é da tarefa, faz as provas rodarem de novo e o revisor de cobertura voltar: confira o `git status` antes de começar. Se o arquivo sem commit não está no plano nem numa lacuna da rodada anterior, o comando para, lista e pergunta se revisa assim mesmo. Ele também compara o plano com os commits e mostra a diferença, sem mudar o plano ([como funciona](./eng.work.md#retomar-de-onde-parou)).
 
 **Teste no navegador:** se a sessão tiver o `teste-manual.md` (do teste no navegador oferecido no fim do `/eng.work`), o resultado de cada cenário entra na área Testes, com a evidência, e a revisão de usabilidade usa os snapshots dele. Se a branch mexe em frontend e esse teste não foi feito, o relatório aponta a lacuna 🟡 "mudança de frontend sem teste no navegador" ([testes no navegador](../testes-no-navegador.md)). Nas rodadas seguintes, os gates de testes e de interface também rodam quando o `teste-manual.md` é mais novo que o relatório anterior (pela data de modificação do arquivo), mesmo sem commit novo, para essa lacuna poder fechar e um cenário ❌ novo entrar na área Testes.
 

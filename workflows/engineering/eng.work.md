@@ -102,6 +102,11 @@ Procure no `plan.md`:
 
 - Fase marcada como `[Em Progresso ⏰]`
 - Se nenhuma, identifique a primeira `[Não Iniciada ⏳]`
+- **Todas `[Completada ✅]` e nada por implementar** (sem correção nova e sem lacuna `🔧 Corrigir` no `gate-checklist.md`): retome o **fim do plano**. Pule a 1.3, mostre as escolhas gravadas e vá à 6.2, só no que falta, nesta ordem:
+  - oferta sem resposta em `Respondido durante a execução:`;
+  - provas do plano inteiro, se o `proofs.md` não existe, tem falha, não é do `plano inteiro` ou não é do `HEAD`;
+  - verificação independente, se não há `verification.md`; com ele, só a reconferência de achado corrigido que não foi fechado;
+  - a escolha "Depois do work" gravada (sem ela, o fluxo normal).
 - Com **Tarefa a tarefa**, a tarefa da retomada é identificada depois das escolhas, no fim da 1.3, porque a escolha pode mudar ali.
 
 ### 1.3 Escolhas do início (`eng.transitions-rules.md`)
@@ -489,7 +494,7 @@ Com **Tarefa a tarefa**, a pergunta é pela próxima tarefa (`{próxima}`): a {N
 
 ### 6.2 Se Todas as Fases Foram Concluídas
 
-Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação", as "Provas do plano inteiro", a "Verificação independente" e a escolha "Depois do work".
+Numa retomada do fim do plano (1.2), faça só o que falta. Antes de mostrar a mensagem abaixo, faça a conferência da documentação ("Oferta de Documentação", depois da mensagem): ela decide se a linha `📚` entra. Depois da mensagem vêm, nesta ordem, a "Oferta de teste no navegador" (só com frontend), a "Oferta de Documentação", as "Provas do plano inteiro", a "Verificação independente" e a escolha "Depois do work".
 
 ```
 🎉 TODAS AS FASES CONCLUÍDAS!

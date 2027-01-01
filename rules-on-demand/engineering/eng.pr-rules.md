@@ -94,7 +94,7 @@ Rodar os comandos do cabeçalho do `plan.md`, como na Fase 1.1 do workflow `eng.
    git branch --show-current
    ```
 2. **Branch de destino**: a `Branch base:` do `architecture.md` (seção "Branch de Destino" acima).
-3. **Commits**: os das fases do `eng.work` (`git log {BRANCH_BASE}..HEAD --oneline`). Ajuste fora do `eng.work` vira um commit com os arquivos adicionados um a um (nunca `git add .`) e a mensagem do padrão acima.
+3. **Commits**: os das fases do `eng.work` (`git log {BRANCH_BASE}..HEAD --oneline`). Ajuste fora do `eng.work` é listado e perguntado (Fase 2.3 do workflow); com o Sim, vira um commit com os arquivos adicionados um a um (nunca `git add .`) e a mensagem do padrão acima.
 
 ### Fase 3: Push
 
