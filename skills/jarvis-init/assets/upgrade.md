@@ -59,4 +59,4 @@ Lido pelo passo 2 do `SKILL.md` quando o `ENV.md` existe e a opção é C (ou o 
    ✅ ENV.md atualizado! N variável(is) nova(s) adicionada(s).
    ⚠️ Preencha os valores em branco antes de usar os novos recursos.
    ```
-12. Oferecer o **passo 9 (adicionar as stacks)**, que a pessoa pode pular; depois rodar o **passo 9.5 do `SKILL.md` (validar o ENV.md)**, cujo **item 5 (Resumo)** é o resumo do Upgrade. **Só a etapa das stacks pode ser pulada**; o Upgrade **nunca encerra** antes do passo 9.5 e do resumo, em nenhum caminho. Não continua para o fluxo de onboarding completo.
+12. Oferecer o **passo 9 (adicionar as stacks)**, que a pessoa pode pular; depois rodar o **passo 9.5 do `SKILL.md` (validar o ENV.md)**, cujo **item 5 (Resumo)** é o resumo do Upgrade. **Só a etapa das stacks pode ser pulada**; o Upgrade **nunca encerra** antes do passo 9.5 e do resumo, em nenhum caminho. Depois do resumo, faça a pergunta do **passo 9.6 do `SKILL.md` (hook que confere a mensagem de commit)**, em que "Não instalar (como hoje)" é a primeira opção, e encerre. Não continua para o fluxo de onboarding completo.

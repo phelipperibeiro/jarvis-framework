@@ -513,3 +513,89 @@ test("jarvis commit-check: erro inesperado sai com 2, para o hook não recusar o
   assert.equal(status, 2);
   assert.match(stderr, /erro inesperado[^]*Nada foi conferido/);
 });
+
+// --- Textos do framework --------------------------------------------------------------------
+
+const WORK = ler("workflows/engineering/eng.work.md");
+const PR = ler("workflows/engineering/eng.pr.md");
+const SKILL_PR = ler("skills/eng-global-pr/SKILL.md");
+const INIT = ler("skills/jarvis-init/SKILL.md");
+const CHAMADA = 'jarvis commit-check --message "{mensagem inteira}" --key {TASK_MANAGER_KEY}';
+
+/** Da linha do título até o próximo título numerado do mesmo nível ou acima (`# x` é comentário de bash). */
+function secao(texto, titulo) {
+  const inicio = texto.indexOf(titulo);
+  assert.ok(inicio >= 0, `seção não encontrada: ${titulo}`);
+  const nivel = titulo.match(/^#+/)[0].length;
+  const resto = texto.slice(inicio + titulo.length);
+  const fim = resto.search(new RegExp(`^#{2,${nivel}} (?:Fase )?\\d`, "m"));
+  return fim < 0 ? resto : resto.slice(0, fim);
+}
+
+test("eng.work: confere a mensagem antes de cada commit e só commita com saída 0", () => {
+  const commit = secao(WORK, "### 5.3 Commit da Fase ou da Tarefa");
+  assert.ok(commit.includes(CHAMADA));
+  assert.match(commit, /\*\*Antes de cada commit, confira a mensagem\*\*/);
+  assert.match(commit, /\*\*Saída 1:\*\*.*só commite com a saída 0/);
+  assert.match(commit, /\*\*Saída 2:\*\*.*nada foi conferido/);
+});
+
+test("eng-global-pr: confere os dois commits que descreve", () => {
+  const passo3 = secao(SKILL_PR, "### 3. Stage e Commit");
+  assert.ok(passo3.includes(CHAMADA));
+  assert.match(passo3, /\*\*Saída 1:\*\*.*só commite com a saída 0/);
+  const passo7 = secao(SKILL_PR, "### 7. Processar Code Review");
+  assert.match(passo7, /Antes do commit, confira a mensagem com o `jarvis commit-check`/);
+});
+
+test("eng.work e eng-global-pr: sem o commit-check avisam uma vez e seguem", () => {
+  for (const texto of [WORK, SKILL_PR]) {
+    assert.match(
+      texto,
+      /`commit-check` não aparece em `jarvis --help`:\*\* avise uma vez.*commite como sempre/
+    );
+    assert.match(texto, /sem número de controle, chame sem o `--key`/);
+  }
+});
+
+test('jarvis-init: a oferta do hook começa por "Não instalar (como hoje)"', () => {
+  const passo = secao(INIT, "### 9.6 Hook que confere a mensagem de commit");
+  const opcoes = passo.split("\n").filter((l) => /^\s+- (?:Um repositório|Vários):/.test(l));
+  assert.equal(opcoes.length, 2);
+  for (const linha of opcoes) assert.match(linha, /: \*\*Não instalar \(como hoje\)\*\* \|/);
+  assert.match(passo, /Sem resposta, vale \*\*Não instalar \(como hoje\)\*\*/);
+  // Criação e Upgrade chegam ao passo.
+  const upgrade = ler("skills/jarvis-init/assets/upgrade.md");
+  assert.match(
+    upgrade.split("\n").find((l) => l.startsWith("12. ")),
+    /passo 9\.6 do `SKILL\.md`/
+  );
+  assert.match(INIT, /B e C terminam pelo .*em A e C, da pergunta do passo 9\.6/);
+});
+
+test("jarvis-init: o hook é gravado pelo CLI em cada repositório escolhido", () => {
+  const passo = secao(INIT, "### 9.6 Hook que confere a mensagem de commit");
+  assert.match(
+    passo,
+    /em cada repositório escolhido.*`jarvis commit-check --install-hook --ide \{ide\}`/
+  );
+  assert.match(passo, /não escreva o arquivo à mão/);
+  assert.match(passo, /core\.hooksPath/);
+});
+
+test("commit-check: todo exemplo de commit do framework passa na conferência", () => {
+  const campos = { TASK_MANAGER_KEY: "TASK-123", tipo: "feat", escopo: "cli" };
+  let vistos = 0;
+  for (const texto of [WORK, PR, SKILL_PR]) {
+    for (const [comando] of texto.matchAll(/^ *git commit(?: -m "[^"]*")+/gm)) {
+      // Cada -m vira um parágrafo, como no git.
+      const mensagem = [...comando.matchAll(/-m "([^"]*)"/g)]
+        .map(([, parte]) => parte)
+        .join("\n\n")
+        .replace(/\{([^}]*)\}/g, (_, campo) => campos[campo] ?? "texto");
+      passa(mensagem, { key: "TASK-123", refs: true, noToolMarks: true });
+      vistos++;
+    }
+  }
+  assert.equal(vistos, 8);
+});

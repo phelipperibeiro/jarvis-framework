@@ -308,7 +308,7 @@ Se necessário, faça as correções e o commit. O push das correções sai só 
 ```bash
 # Fazer mudanças
 git add {arquivos_alterados}
-git commit -m "fix: corrigir {problema} conforme code review"
+git commit -m "fix: corrigir {problema} conforme code review" -m "Refs: {TASK_MANAGER_KEY}"
 # só com o Sim da pergunta acima
 git push
 ```
