@@ -45,7 +45,7 @@ jarvis lessons list --confirmadas --area {área}
 | `criterio_sem_teste` | Achado do `verification.md` fechado por um commit: critério ou comportamento sem teste | `verification.md#A1` |
 | `criterio_impreciso` | Achado do `verification.md` fechado por um commit: o critério aceitava mais de uma leitura | `verification.md#A1` |
 | `desvio_arq` | Marcador `DESVIO-ARQ` com motivo, mesmo sem correção | `{repo}/{caminho}:{linha}` do marcador, ou `plan.md`, quando ele está nos comentários da fase |
-| `prova_vermelha` | Falha na execução do plano inteiro, no fim do `eng.work`. A prova vermelha de quem ainda escreve o código não conta | `plan.md`, onde a falha foi anotada |
+| `prova_vermelha` | Falha na execução do plano inteiro, no fim do `eng.work`. A prova vermelha de quem ainda escreve o código não conta | `plan.md`, onde a falha foi anotada (na tarefa `pequeno`, `architecture.md`) |
 | `lacuna_pre_pr` | Lacuna 🔴 ou 🟡 do `eng.pre-pr` já corrigida | `gate-checklist-rodada-1.md#Código-2`: o relatório em que ela apareceu, a área e o número |
 
 O comando só confere se o arquivo do lugar existe. Conferir que o achado é real e está fechado é com você.

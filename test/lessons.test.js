@@ -33,6 +33,7 @@ import {
   penalizeLesson,
 } from "../bin/lib/lessons/lessons.js";
 import { readLessons, writeLessons } from "../bin/lib/lessons/store.js";
+import { parseSteps } from "../bin/lib/proofs/plan-reader.js";
 import { validateArchitecture } from "../bin/lib/validate/architecture.js";
 import { requiredHeadings } from "../bin/lib/validate/template.js";
 import { ARQUITETURA as ARQUITETURA_OK, erros, trocar } from "./validate-helpers.js";
@@ -681,6 +682,9 @@ const DE_PROPOSITO =
 const REGRA = "rules-on-demand/engineering/eng.lessons-rules.md";
 const START = "workflows/engineering/eng.start.md";
 const PLAN = "workflows/engineering/eng.plan.md";
+const WORK = "workflows/engineering/eng.work.md";
+const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const PRE_PR_RULES = "rules-on-demand/engineering/eng.pre-pr-rules.md";
 const TEMPLATE = "templates/engineering/architecture-template.md";
 
 const le = (arquivo) => readFileSync(join(RAIZ, arquivo), "utf8");
@@ -814,7 +818,7 @@ test("lessons: a regra e o CLI têm os mesmos sinais, áreas e opções", () => 
   for (const area of AREAS) assert.ok(linhaDaArea.includes(`\`${area}\``), `área ${area}`);
 
   const lessons = buildProgram().commands.find((c) => c.name() === "lessons");
-  for (const arquivo of [REGRA, START, PLAN]) {
+  for (const arquivo of [REGRA, START, PLAN, WORK, PRE_PR, PRE_PR_RULES]) {
     for (const { sub, opcoes: citadas } of chamadas(le(arquivo))) {
       const comando = lessons.commands.find((c) => c.name() === sub);
       assert.ok(comando, `${arquivo}: jarvis lessons ${sub} não existe`);
@@ -846,4 +850,121 @@ test("lessons: a regra e o CLI têm os mesmos sinais, áreas e opções", () => 
     const { code, out } = w.jarvis(...args);
     assert.equal(code, 0, `${cheio}\n${out}`);
   }
+});
+
+const DEPOIS_DO_WORK = "Depois das lições, siga a escolha **Depois do work**";
+const noWork = () => trecho(WORK, "**Lições desta tarefa (", DEPOIS_DO_WORK);
+const noPrePr = () =>
+  trecho(PRE_PR_RULES, "**Lições para as próximas tarefas.**", "**Pergunta do teto.**");
+
+const SEGUE_A_REGRA = /`\$IDE\/rules-on-demand\/engineering\/eng\.lessons-rules\.md`/;
+const SEM_O_COMANDO =
+  /Se `lessons` não aparece em `jarvis --help`, mostre o aviso de uma linha da regra e siga\./;
+const SO_COM_A_RESPOSTA = /grave só depois de \*\*Gravar todas\*\* ou \*\*Escolher quais\*\*/;
+const SEM_PROPOR = /siga sem propor e sem chamar o `add`/;
+
+test("lessons: o eng.work propõe depois da verificação e antes do Depois do work", () => {
+  const texto = le(WORK);
+  const ordem = [
+    "**Provas do plano inteiro (",
+    "**Verificação independente (",
+    "**Lições desta tarefa (",
+    DEPOIS_DO_WORK,
+  ].map((marca) => texto.indexOf(marca));
+  assert.ok(!ordem.includes(-1), `${WORK}: ${ordem}. ${DE_PROPOSITO}`);
+  assert.deepEqual(
+    ordem,
+    [...ordem].sort((a, b) => a - b),
+    `${WORK}: ordem. ${DE_PROPOSITO}`
+  );
+  exige(WORK, noWork(), [
+    SEGUE_A_REGRA,
+    /mesmo que ela não tenha rodado/,
+    /não conta no `MAX_AI_EXECUTION_PERCENTAGE`/,
+    /achado do `verification\.md` com um commit em "Fechado em"/,
+    /`DESVIO-ARQ` com motivo/,
+    /prova vermelha na execução do plano inteiro, anotada nos comentários da última fase/,
+  ]);
+  // O proofs.md é substituído: sem a anotação, a prova vermelha não teria lugar.
+  exige(WORK, trecho(WORK, "**Provas do plano inteiro (", "**Verificação independente ("), [
+    /\*\*Saída 1: pare\*\*.+Antes de corrigir, anote a falha nos comentários da última fase do `plan\.md`/,
+  ]);
+  // Sem verificação, o fluxo passa pelas lições do mesmo jeito.
+  exige(WORK, trecho(WORK, "**Verificação independente (", "**Lições desta tarefa ("), [
+    /mostre o aviso abaixo e siga para "Lições desta tarefa"/,
+  ]);
+});
+
+test("lessons: o eng.work só grava depois da resposta", () => {
+  exige(WORK, noWork(), [SO_COM_A_RESPOSTA, /O que já foi respondido não é perguntado de novo/]);
+});
+
+test("lessons: o eng.work segue sem propor quando não há achado", () => {
+  exige(WORK, noWork(), [/\*\*Sem achado que sirva:\*\*/, SEM_PROPOR]);
+});
+
+test("lessons: o eng.work pergunta se alguma lição usada atrapalhou", () => {
+  exige(WORK, noWork(), [
+    /\*\*A tarefa usou lições\*\* \(a 2\.6 do `architecture\.md` ou o `plan\.md` cita alguma\): pergunte se alguma atrapalhou e registre a resposta com `jarvis lessons penalize`, com o motivo dado pela pessoa/,
+  ]);
+  exige(REGRA, le(REGRA).split("## Penalizar")[1], [
+    /Sem nenhuma, não pergunte\./,
+    /\*\*Nenhuma atrapalhou\*\* \/ \*\*Sim, dizer qual e por quê\*\*/,
+    /Sem resposta, não registre nada\./,
+  ]);
+});
+
+test("lessons: o eng.work segue sem o comando", () => {
+  exige(WORK, noWork(), [SEM_O_COMANDO]);
+});
+
+test("lessons: o eng.pre-pr propõe só das lacunas 🔴 e 🟡 corrigidas", () => {
+  exige(PRE_PR_RULES, noPrePr(), [
+    SEGUE_A_REGRA,
+    /\*\*Só serve\*\* a lacuna 🔴 ou 🟡 com situação `Corrigida` na "Resolução da rodada anterior"/,
+    /O lugar é o relatório em que ela apareceu, como `gate-checklist-rodada-1\.md#Código-2`/,
+    /antes de qualquer outra pergunta deste fechamento, cujas opções não mudam/,
+  ]);
+  exige(PRE_PR, trecho(PRE_PR, "## Fechamento\n", "`Aprovado em:`"), [/a proposta de lições/]);
+  const brief = le(PRE_PR)
+    .split("\n")
+    .filter((l) => l.startsWith("- Lições desta tarefa:"));
+  assert.equal(brief.length, 1, `${PRE_PR}: a linha do PR Brief continua`);
+  assert.doesNotMatch(le(PRE_PR), /#169/);
+});
+
+test("lessons: o eng.pre-pr só grava depois da resposta", () => {
+  exige(PRE_PR_RULES, noPrePr(), [SO_COM_A_RESPOSTA]);
+});
+
+test("lessons: o eng.pre-pr segue sem propor quando não há lacuna corrigida", () => {
+  exige(PRE_PR_RULES, noPrePr(), [/\*\*Sem nenhuma:\*\*/, SEM_PROPOR]);
+});
+
+test("lessons: o eng.pre-pr segue sem o comando", () => {
+  exige(PRE_PR_RULES, noPrePr(), [SEM_O_COMANDO]);
+});
+
+test("lessons: lacuna corrigida é proposta pelo eng.work ou pelo eng.pre-pr, nunca pelos dois", () => {
+  exige(WORK, noWork(), [
+    /lacuna 🔴 ou 🟡 do `gate-checklist\.md` corrigida nesta execução, \*\*só se o próximo passo é o `\/eng\.pr`\*\*\. Nos outros casos, quem a propõe é o `\/eng\.pre-pr`/,
+    /Grave as respostas em `Respondido durante a execução:`, com os achados propostos/,
+  ]);
+  exige(PRE_PR_RULES, noPrePr(), [
+    /Fica de fora a que o `\/eng\.work` já propôs: a resposta está em `Respondido durante a execução:`/,
+  ]);
+});
+
+test("lessons: a prova vermelha anotada no passo da tarefa pequena não vira prova", () => {
+  exige(WORK, trecho(WORK, "**Provas do plano inteiro (", "**Verificação independente ("), [
+    /na tarefa `pequeno`, anote-a no próprio passo, acima de `\*\*Critérios:\*\*`/,
+  ]);
+  const documento = le("test/fixtures/validate/architecture-pequeno.md");
+  const anotado = documento.replace(
+    "**Critérios:** CA-01",
+    "- **Prova vermelha no fim**: 1.1, CA-01: o total mudou\n\n**Critérios:** CA-01"
+  );
+  assert.notEqual(anotado, documento);
+  assert.deepEqual(parseSteps(documento).errors, []);
+  assert.deepEqual(parseSteps(anotado).errors, []);
 });

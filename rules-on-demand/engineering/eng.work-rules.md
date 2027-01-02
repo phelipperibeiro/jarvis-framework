@@ -47,7 +47,7 @@ $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 └── debug-report.md  → LEITURA, só na correção trivial sem plano; ESCRITA só da linha "Aprovado em:"
 ```
 
-E no **código do projeto** conforme definido no `plan.md`.
+E no **código do projeto** conforme definido no `plan.md`. As lições entre tarefas são gravadas só pelo `jarvis lessons`, com a resposta da pessoa (`eng.lessons-rules.md`).
 
 **Tarefa `pequeno` sem `plan.md`:** o plano são os passos do `architecture.md`, e a escrita nele inclui o status e o nome real do teste de cada passo ("Tarefa `pequeno`" do workflow). Onde estas regras dizem `plan.md`, vale a seção "Passos". O limite de execução da `eng-rules.md` conta os passos, com mínimo de um.
 
