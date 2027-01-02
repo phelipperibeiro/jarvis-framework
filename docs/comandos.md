@@ -116,6 +116,46 @@ jarvis validate plan TASK-123            # confere o plan.md contra o architectu
 - As seções obrigatórias vêm do template em uso: o do overlay da empresa ou, sem ele, o instalado na pasta da IDE. Depois de atualizar o CLI, rode `jarvis init --upgrade` para os dois ficarem na mesma versão.
 - Num documento antigo, sem nenhum `CA-NN`, a falta dos campos novos sai como aviso.
 
+### Mensagem de commit: `jarvis commit-check`
+
+Comando do terminal, usado pelo [`/eng.work`](./engenharia/eng.work.md) antes de cada commit e, se você quiser, pelo hook `commit-msg` do git. Ele confere a mensagem pela convenção do projeto e diz o que corrigir. Não faz o commit nem muda a mensagem.
+
+```bash
+jarvis commit-check --message "feat(auth): criar login"                   # confere um texto
+jarvis commit-check --message "feat(auth): criar login" --key TASK-123    # e exige "Refs: TASK-123"
+jarvis commit-check .git/COMMIT_EDITMSG                                   # confere um arquivo
+```
+
+```
+❌ mensagem de commit: 2 problemas
+  linha 1: tipo desconhecido: "feature" → tipos aceitos: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert
+  linha 1: falta a linha Refs: → acrescente "Refs: TASK-123"
+```
+
+| Saída | Significado | O que fazer |
+|---|---|---|
+| 0 | A mensagem está no padrão, ou o formato não foi conferido, com um aviso | Seguir |
+| 1 | A mensagem tem problema | Corrigir cada linha apontada |
+| 2 | Nada foi conferido: falta a mensagem, arquivo que não existe ou opção errada | Corrigir o que a mensagem aponta |
+
+- **De onde sai a convenção:** do primeiro arquivo, entre `CONTRIBUTING.md`, `AGENTS.md` e `CLAUDE.md` do repositório, que fala de commit. Ele reconhece o formato `<type>(<scope>): <description>` ou `{tipo}({escopo}): {descrição}`, o nome "Conventional Commits" e os tipos em tabela ou lista. Se não entende a regra, não confere o assunto e avisa o nome do arquivo.
+- **Sem regra no projeto**, vale `tipo(escopo): descrição`, com os tipos do exemplo acima e a linha `Refs:`.
+- **Chave da tarefa:** no começo do assunto é opcional (`TASK-123 feat: …`). A linha `Refs:` é exigida com `--key`; sem ele, só se a convenção a cita e o nome da branch tem a chave.
+- **Marcas de ferramenta de IA** (`Co-Authored-By` da ferramenta, "Generated with …" e o link dela) só reprovam com `ARTIFACT_STYLE=human-generated` no `ENV.md`.
+- **O que ele não confere:** se a descrição é boa, nem as mensagens de merge, revert, `fixup!`, `squash!` e `amend!`.
+
+**Hook do git.** Com ele, o git recusa a mensagem fora do padrão em qualquer commit, também nos feitos à mão. O `/jarvis-init` oferece a instalação; pelo terminal, dentro do repositório:
+
+```bash
+jarvis commit-check --install-hook --ide claude
+```
+
+- **Só na sua máquina:** o arquivo é o `.git/hooks/commit-msg`, que não vai para o repositório. Num worktree, vale para todos os worktrees.
+- **Nunca sobrescreve:** se já existe um `commit-msg`, ou se os hooks ficam em outra pasta (`core.hooksPath`, como no Husky), nada é gravado, e o comando mostra a linha para você acrescentar.
+- **Na dúvida, não trava:** sem o `jarvis`, com uma versão sem o comando ou com a saída 2, o hook avisa e o commit passa.
+- **Pular uma vez:** `git commit --no-verify`.
+- **Remover:** apague o arquivo `.git/hooks/commit-msg`.
+
 ### Modelo e tamanho de cada agente: `jarvis tokens --por-agente`
 
 Mostra que modelo cada agente usa e quanto ele pode ler, do maior para o menor. Serve para decidir o modelo de um agente novo e para achar o que vale encolher.
