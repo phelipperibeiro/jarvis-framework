@@ -736,6 +736,7 @@ const DE_PROPOSITO =
 
 const REGRA = "rules-on-demand/engineering/eng.lessons-rules.md";
 const START = "workflows/engineering/eng.start.md";
+const REGRA_START = "rules-on-demand/engineering/eng.start-rules.md";
 const PLAN = "workflows/engineering/eng.plan.md";
 const WORK = "workflows/engineering/eng.work.md";
 const PRE_PR = "workflows/engineering/eng.pre-pr.md";
@@ -794,6 +795,12 @@ test("lessons-rules: sem achado não propõe nem chama o add", () => {
   ]);
 });
 
+test("lessons-rules: repassa o aviso de candidatas vencidas, sem limpar por conta própria", () => {
+  exige(REGRA, trecho(REGRA, "**Antes de propor, procure", "## Perguntar e gravar"), [
+    /\*\*O comando avisou de candidatas vencidas:\*\* repasse o aviso em uma linha, sem pergunta\. Quem decide rodar o `jarvis lessons prune` é a pessoa\./,
+  ]);
+});
+
 test("lessons-rules: sem o comando avisa em uma linha e segue", () => {
   const texto = trecho(REGRA, "## Sem o comando", "## Saídas");
   exige(REGRA, texto, [
@@ -836,6 +843,10 @@ test("lessons: a 2.6 traz número, texto e o que mudou, e some sem lição", () 
   exige(PLAN, LEITURAS[1][1](), [
     /cite-a na própria tarefa.+pelo número/,
     /já foi aprovada: não a reescreva/,
+  ]);
+  const tamanhos = trecho(REGRA_START, "### Documento por tamanho", "\n### ");
+  exige(REGRA_START, tamanhos, [
+    /\*\*Seção 2\.6 em qualquer tamanho:\*\* ela entra sempre que uma lição de outra tarefa mudar algo no documento/,
   ]);
   const secao = trecho(TEMPLATE, "### 2.6 Lições usadas (se aplicável)", "\n## ");
   exige(TEMPLATE, secao, [

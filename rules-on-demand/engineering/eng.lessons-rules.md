@@ -63,6 +63,7 @@ O comando só confere se o arquivo do lugar existe. Conferir que o achado é rea
 - **Achou a mesma ideia:** proponha-a como a mesma, com o número dela (`mesma que L-003`). É assim que uma candidata é confirmada.
 - **Ela está `suspensa`:** não proponha.
 - **O achado já é origem de uma lição, nesta tarefa:** não proponha de novo.
+- **O comando avisou de candidatas vencidas:** repasse o aviso em uma linha, sem pergunta. Quem decide rodar o `jarvis lessons prune` é a pessoa.
 
 ## Perguntar e gravar
 
