@@ -506,6 +506,20 @@ test("lessons add: parecida sai 1 sem gravar; com --mesma ou --nova, grava", () 
   assert.match(mesma.out, /L-001 · confirmada/);
 });
 
+test("lessons add: com várias parecidas mostra até 5, cada uma com número e texto", () => {
+  const w = workspace();
+  const textos = ["um", "dois", "três", "quatro", "cinco", "seis"].map((n) => `${TEXTO} ${n}`);
+  const mostradas = (total) => {
+    w.guarda(...textos.slice(0, total).map((texto, i) => licao(`L-00${i + 1}`, texto)));
+    const { code, out } = w.add(`${TEXTO} sempre`, "302");
+    assert.equal(code, 1, out);
+    return textos.filter((texto, i) => out.includes(`L-00${i + 1} · candidata · ${texto}\n`))
+      .length;
+  };
+  assert.equal(mostradas(3), 3);
+  assert.equal(mostradas(6), 5);
+});
+
 test("lessons add: a mesma tarefa de novo sai 0 e conta uma", () => {
   const w = workspace();
   w.add(TEXTO, "301");
@@ -618,6 +632,47 @@ test("lessons prune: a data de hoje é a do relógio da pessoa", () => {
   const ensaio = (now) => runLessons("prune", { dryRun: true }, w.dir, { now }).lines.join("\n");
   assert.match(ensaio(new Date(2027, 1, 15, 23, 59)), /Nenhuma candidata/);
   assert.match(ensaio(new Date(2027, 1, 16, 0, 1)), /L-001/);
+});
+
+test("lessons prune: mostra cada uma das vencidas, com e sem --dry-run", () => {
+  const w = workspace();
+  const vencida = (id, text, date) => licao(id, text, { sources: [origem("301", { date })] });
+  w.guarda(
+    vencida("L-001", "primeira vencida", "2020-01-31"),
+    vencida("L-002", "segunda vencida", "2020-02-29")
+  );
+  for (const extra of [["--dry-run"], []]) {
+    const { code, out } = w.jarvis("prune", ...extra);
+    assert.equal(code, 0, out);
+    assert.match(out, /L-001 · última origem em 2020-01-31 · primeira vencida/);
+    assert.match(out, /L-002 · última origem em 2020-02-29 · segunda vencida/);
+  }
+  assert.deepEqual(readLessons(w.arquivo), []);
+});
+
+test("lessons: com duas IDEs no workspace, --ide escolhe o ENV.md dos quatro subcomandos", () => {
+  const w = workspace();
+  mkdirSync(join(w.dir, ".cursor"));
+  writeFileSync(join(w.dir, ".cursor", "ENV.md"), "IDE=cursor\nSESSIONS_DIR=outro/sessoes\n");
+  mkdirSync(join(w.dir, "outro", "sessoes"), { recursive: true });
+  const arquivo = join(w.dir, "outro", "sessoes", "lessons.json");
+  const vencida = licao("L-001", "só na outra IDE", {
+    sources: [origem("301", { date: "2020-01-31" })],
+  });
+  writeLessons(arquivo, [vencida]);
+  const noCursor = (...args) => {
+    const { code, out } = w.jarvis(...args, "--ide", "cursor");
+    assert.equal(code, 0, out);
+    return out;
+  };
+
+  assert.match(noCursor("list"), /L-001 .+\n\s+só na outra IDE/);
+  noCursor("add", TEXTO, ...opcoes({ lugar: "api/src/app.js:1" }));
+  noCursor("penalize", "L-002", "--tarefa", "302", "--motivo", "não se aplicava");
+  noCursor("prune");
+  const [unica, ...resto] = readLessons(arquivo);
+  assert.deepEqual([unica.id, unica.penalties.length, resto], ["L-002", 1, []]);
+  assert.equal(w.le(), null, "o da outra IDE não é tocado");
 });
 
 test("lessons: com o arquivo ilegível os quatro subcomandos saem 2 e ele fica idêntico", () => {
@@ -892,6 +947,14 @@ test("lessons: o eng.work propõe depois da verificação e antes do Depois do w
   // Sem verificação, o fluxo passa pelas lições do mesmo jeito.
   exige(WORK, trecho(WORK, "**Verificação independente (", "**Lições desta tarefa ("), [
     /mostre o aviso abaixo e siga para "Lições desta tarefa"/,
+  ]);
+});
+
+test("lessons: a retomada do fim do plano inclui as lições sem resposta", () => {
+  const verificacao = "  - verificação independente, se não há";
+  const depois = '  - a escolha "Depois do work" gravada';
+  exige(WORK, trecho(WORK, verificacao, depois), [
+    /- lições desta tarefa, se há o que perguntar e a resposta não está em `Respondido durante a execução:`;/,
   ]);
 });
 
