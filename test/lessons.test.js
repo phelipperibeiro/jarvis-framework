@@ -1,4 +1,4 @@
-// Testes do `jarvis lessons` (#309): regras da lição, arquivo, comando e os textos que o usam.
+// Testes do `jarvis eng-global-lessons` (#309): regras da lição, arquivo, comando e os textos que o usam.
 // Rode com: npm run test:filtro
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -354,7 +354,7 @@ function workspace() {
   grava("api/src/app.js", "// app\n");
   const arquivo = join(dir, "guardado", "sessoes", "lessons.json");
   const jarvis = (...args) => {
-    const r = spawnSync(process.execPath, [JARVIS, "lessons", ...args], {
+    const r = spawnSync(process.execPath, [JARVIS, "eng-global-lessons", ...args], {
       cwd: dir,
       env: ENV,
       encoding: "utf8",
@@ -786,9 +786,9 @@ const LEITURAS = [
   [PLAN, () => trecho(PLAN, "**Lições de outras tarefas:**", "### Fase 2: ")],
 ];
 
-/** Cada `jarvis lessons …` citado num texto, em bloco de código ou entre crases. */
+/** Cada `jarvis eng-global-lessons …` citado num texto, em bloco de código ou entre crases. */
 const chamadas = (texto) =>
-  [...texto.matchAll(/jarvis lessons ([a-z]+)([^`\n]*)/g)].map(([, sub, resto]) => ({
+  [...texto.matchAll(/jarvis eng-global-lessons ([a-z]+)([^`\n]*)/g)].map(([, sub, resto]) => ({
     sub,
     resto,
     opcoes: resto.match(/--[a-z-]+/g) ?? [],
@@ -802,7 +802,7 @@ test("lessons-rules: só grava depois de Gravar todas ou Escolher quais", () => 
     /\*\*Saída 1:\*\*.+pergunte se é a mesma lição.+`--mesma L-NNN` ou com `--nova`.+Sem resposta, não grave\./,
   ]);
   assert.ok(
-    texto.indexOf("**Não gravar**") < texto.indexOf("jarvis lessons add"),
+    texto.indexOf("**Não gravar**") < texto.indexOf("jarvis eng-global-lessons add"),
     `${REGRA}: a pergunta vem antes do add. ${DE_PROPOSITO}`
   );
 });
@@ -818,14 +818,14 @@ test("lessons-rules: sem achado não propõe nem chama o add", () => {
 
 test("lessons-rules: repassa o aviso de candidatas vencidas, sem limpar por conta própria", () => {
   exige(REGRA, trecho(REGRA, "**Antes de propor, procure", "## Perguntar e gravar"), [
-    /\*\*O comando avisou de candidatas vencidas:\*\* repasse o aviso em uma linha, sem pergunta\. Quem decide rodar o `jarvis lessons prune` é a pessoa\./,
+    /\*\*O comando avisou de candidatas vencidas:\*\* repasse o aviso em uma linha, sem pergunta\. Quem decide rodar o `jarvis eng-global-lessons prune` é a pessoa\./,
   ]);
 });
 
 test("lessons-rules: sem o comando avisa em uma linha e segue", () => {
   const texto = trecho(REGRA, "## Sem o comando", "## Saídas");
   exige(REGRA, texto, [
-    /confira se `lessons` aparece na saída de `jarvis --help`/,
+    /confira se `eng-global-lessons` aparece na saída de `jarvis --help`/,
     /siga o comando sem as lições, sem nenhuma pergunta sobre elas/,
     /sai com 1, o mesmo número de "há lição parecida"/,
   ]);
@@ -892,7 +892,7 @@ test("lessons: a 2.6 traz número, texto e o que mudou, e some sem lição", () 
 test("lessons: eng.start e eng.plan seguem sem o comando", () => {
   for (const [arquivo, leitura] of LEITURAS) {
     exige(arquivo, leitura(), [
-      /\*\*`lessons` não aparece em `jarvis --help`:\*\* mostre o aviso de uma linha da regra e siga\./,
+      /\*\*`eng-global-lessons` não aparece em `jarvis --help`:\*\* mostre o aviso de uma linha da regra e siga\./,
     ]);
   }
 });
@@ -904,11 +904,11 @@ test("lessons: a regra e o CLI têm os mesmos sinais, áreas e opções", () => 
   const linhaDaArea = regra.split("\n").find((l) => l.startsWith("- **Área:**"));
   for (const area of AREAS) assert.ok(linhaDaArea.includes(`\`${area}\``), `área ${area}`);
 
-  const lessons = buildProgram().commands.find((c) => c.name() === "lessons");
+  const lessons = buildProgram().commands.find((c) => c.name() === "eng-global-lessons");
   for (const arquivo of [REGRA, START, PLAN, WORK, PRE_PR, PRE_PR_RULES]) {
     for (const { sub, opcoes: citadas } of chamadas(le(arquivo))) {
       const comando = lessons.commands.find((c) => c.name() === sub);
-      assert.ok(comando, `${arquivo}: jarvis lessons ${sub} não existe`);
+      assert.ok(comando, `${arquivo}: jarvis eng-global-lessons ${sub} não existe`);
       const aceitas = comando.options.map((o) => o.long);
       for (const opcao of citadas)
         assert.ok(aceitas.includes(opcao), `${arquivo}: ${sub} ${opcao}`);
@@ -926,7 +926,9 @@ test("lessons: a regra e o CLI têm os mesmos sinais, áreas e opções", () => 
     "{motivo}": "não se aplicava",
     "L-NNN": "L-001",
   };
-  const blocos = [...regra.matchAll(/```bash\n\s*jarvis lessons (.+)\n/g)].map((m) => m[1]);
+  const blocos = [...regra.matchAll(/```bash\n\s*jarvis eng-global-lessons (.+)\n/g)].map(
+    (m) => m[1]
+  );
   assert.deepEqual(
     blocos.map((b) => b.split(" ")[0]),
     ["list", "add", "penalize"]
@@ -946,7 +948,7 @@ const noPrePr = () =>
 
 const SEGUE_A_REGRA = /`\$IDE\/rules-on-demand\/engineering\/eng\.lessons-rules\.md`/;
 const SEM_O_COMANDO =
-  /Se `lessons` não aparece em `jarvis --help`, mostre o aviso de uma linha da regra e siga\./;
+  /Se `eng-global-lessons` não aparece em `jarvis --help`, mostre o aviso de uma linha da regra e siga\./;
 const SO_COM_A_RESPOSTA = /grave só depois de \*\*Gravar todas\*\* ou \*\*Escolher quais\*\*/;
 const SEM_PROPOR = /siga sem propor e sem chamar o `add`/;
 
@@ -1000,7 +1002,7 @@ test("lessons: o eng.work segue sem propor quando não há achado", () => {
 
 test("lessons: o eng.work pergunta se alguma lição usada atrapalhou", () => {
   exige(WORK, noWork(), [
-    /\*\*A tarefa usou lições\*\* \(a 2\.6 do `architecture\.md` ou o `plan\.md` cita alguma\): pergunte se alguma atrapalhou e registre a resposta com `jarvis lessons penalize`, com o motivo dado pela pessoa/,
+    /\*\*A tarefa usou lições\*\* \(a 2\.6 do `architecture\.md` ou o `plan\.md` cita alguma\): pergunte se alguma atrapalhou e registre a resposta com `jarvis eng-global-lessons penalize`, com o motivo dado pela pessoa/,
   ]);
   exige(REGRA, le(REGRA).split("## Penalizar")[1], [
     /Sem nenhuma, não pergunte\./,
@@ -1067,11 +1069,15 @@ test("lessons: a prova vermelha anotada no passo da tarefa pequena não vira pro
 
 test("lessons: o guia traz os quatro subcomandos, os seis sinais e as três saídas", () => {
   const GUIA = "docs/comandos.md";
-  const secao = trecho(GUIA, "### Lições entre tarefas: `jarvis lessons`\n", "\n### ");
+  const secao = trecho(GUIA, "### Lições entre tarefas: `jarvis eng-global-lessons`\n", "\n### ");
   const linhas = (padrao) => [...secao.matchAll(padrao)].map((m) => m[1]);
 
-  const noCli = buildProgram().commands.find((c) => c.name() === "lessons").commands;
-  const exemplos = trecho(GUIA, "### Lições entre tarefas: `jarvis lessons`\n", "\nO status sai");
+  const noCli = buildProgram().commands.find((c) => c.name() === "eng-global-lessons").commands;
+  const exemplos = trecho(
+    GUIA,
+    "### Lições entre tarefas: `jarvis eng-global-lessons`\n",
+    "\nO status sai"
+  );
   const citados = chamadas(exemplos.replaceAll("\\\n", ""));
   assert.deepEqual(
     [...new Set(citados.map(({ sub }) => sub))].sort(),

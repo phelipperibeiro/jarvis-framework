@@ -244,7 +244,7 @@ test("tamanho no fluxo: prova, aprovação e regra de ouro valem nos três taman
   ]);
   exige(WORK, pequena(), [
     /\*\*Aprovação:\*\* a do `architecture\.md` \(Gate 0\.4\)/,
-    /rode `jarvis proofs \{TASK_MANAGER_KEY\}`/,
+    /rode `jarvis eng-global-proofs \{TASK_MANAGER_KEY\}`/,
     /inclusive as provas, a verificação independente e "Integridade dos testes"/,
   ]);
   // A falta do plan.md não pula a verificação independente da tarefa pequena.

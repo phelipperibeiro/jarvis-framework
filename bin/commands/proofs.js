@@ -9,7 +9,8 @@ import { buildReport, gitState, summary } from "../lib/proofs/report.js";
 import { configureFromFlags, logger } from "../lib/utils/logger.js";
 import { GREEN, YELLOW, RED, DIM, NC } from "../lib/utils/ui.js";
 
-const USAGE = "Uso: jarvis proofs {KEY} [--fase N | --tarefa N.n] [--timeout segundos] [--dry-run]";
+const USAGE =
+  "Uso: jarvis eng-global-proofs {KEY} [--fase N | --tarefa N.n] [--timeout segundos] [--dry-run]";
 
 /** @constant {number} Limite do `setTimeout`, em segundos; acima dele o tempo esgotaria na hora. */
 const MAX_TIMEOUT = 2147483;

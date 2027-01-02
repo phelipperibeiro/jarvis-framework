@@ -185,12 +185,12 @@ jarvis docs fetch {SQUAD}/{WORKSPACE}/decisoes.md
 Leia as confirmadas da área da tarefa por "Carregar" de `$IDE/rules-on-demand/engineering/eng.lessons-rules.md`, e só por este comando:
 
 ```bash
-jarvis lessons list --confirmadas --area {área}
+jarvis eng-global-lessons list --confirmadas --area {área}
 ```
 
 - **A lição mudou algo no documento** (um critério, um risco, uma decisão, um teste): cite-a na seção 2.6 do `architecture.md`, em qualquer tamanho, com o número, o texto e o que mudou.
 - **Nenhuma mudou nada:** siga sem a seção 2.6.
-- **`lessons` não aparece em `jarvis --help`:** mostre o aviso de uma linha da regra e siga.
+- **`eng-global-lessons` não aparece em `jarvis --help`:** mostre o aviso de uma linha da regra e siga.
 
 ### 2.3 Análise do Requisito
 
@@ -391,7 +391,7 @@ Antes de apresentar o documento, faça um passe contra ele e registre-o na seç�
 5. Confira cada critério da seção 1.4 contra "Critérios de aceite" de `eng.start-rules.md`. O que tem palavra vaga, não tem valor concreto ou está fora dos quatro formatos é reescrito agora, com um valor que esteja no card, no código ou na resposta do usuário. Sem esse valor, não invente: abra uma questão na seção 8, que segue o item 4. Confira também a seção 3 contra "Registro de decisões" da mesma regra: toda decisão em vigor ligada à tarefa está citada, e toda marca "sim" passa nos três filtros.
 6. Confira a seção 6.0 contra "Nove assuntos" de `eng.start-rules.md`: a quantidade de linhas (ou a dispensa) segue o `rigor`, nenhuma está em branco nem deixa parte da pergunta sem resposta, todo `CA-NN` citado existe na 1.4, todo "já coberto" tem o link do código e todo "não se aplica" ou "Fora desta tarefa" tem um motivo ligado à tarefa. O que falhar é corrigido agora: "já coberto" sem link pede a leitura do código e, se ele não resolve, vira `CA-NN`, "não se aplica" ou questão na seção 8, que segue o item 4.
 7. **Cobertura do card:** releia o card do início ao fim pela seção "Cobertura do card" de `eng.start-rules.md` e grave a linha da conta na 2.5. Requisito sem destino é corrigido agora: critério na 1.4, item de "Não incluído" com o motivo ou questão na seção 8, que segue o item 4. Não apresente o documento com `n` diferente de `k + m + q`. Fica por último porque os itens anteriores ainda mudam critérios e questões.
-8. Por último, rode `jarvis validate architecture {TASK_MANAGER_KEY}` e corrija o que ele apontar, em até três rodadas, por "Conferência de forma" de `eng.start-rules.md`: valor que só a pessoa tem vira questão na seção 8, e o que sobrar é mostrado com o documento. Se `validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência dos itens acima. Só então siga para a Fase 5. O passe vale com e sem Advisor.
+8. Por último, rode `jarvis eng-global-validate architecture {TASK_MANAGER_KEY}` e corrija o que ele apontar, em até três rodadas, por "Conferência de forma" de `eng.start-rules.md`: valor que só a pessoa tem vira questão na seção 8, e o que sobrar é mostrado com o documento. Se `eng-global-validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência dos itens acima. Só então siga para a Fase 5. O passe vale com e sem Advisor.
 
 ---
 

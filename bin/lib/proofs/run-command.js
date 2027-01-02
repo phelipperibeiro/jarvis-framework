@@ -1,7 +1,7 @@
 /**
  * @fileoverview Roda um comando do `plan.md` pelo shell do sistema e trata a saída linha a linha (#304):
  * tira as cores, entrega a linha a quem procura o nome do teste, troca a que parece ter segredo e guarda
- * só o fim. O comando vem do plano que a pessoa aprovou; quem confere a aprovação é o `jarvis proofs`.
+ * só o fim. O comando vem do plano que a pessoa aprovou; quem confere a aprovação é o `jarvis eng-global-proofs`.
  * @module proofs/run-command
  */
 

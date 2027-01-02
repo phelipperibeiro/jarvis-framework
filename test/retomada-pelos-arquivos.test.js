@@ -97,7 +97,7 @@ test("retomada: mudança que não casa com a fase é listada e perguntada, sem d
 test("retomada: fase não iniciada com commit é marcada depois da prova verde", () => {
   const texto = secao(REGRA, "Fase com commit");
   exige(REGRA, texto, [
-    /rode `jarvis proofs \{TASK_MANAGER_KEY\} --fase \{N\}`/,
+    /rode `jarvis eng-global-proofs \{TASK_MANAGER_KEY\} --fase \{N\}`/,
     /marque `\[Completada ✅\]` só as tarefas com todas as provas verdes/,
     /Sem `Prova:`, vale o commit\./,
     /a fase também fica `\[Completada ✅\]`\. Não a refaça e não pergunte\./,

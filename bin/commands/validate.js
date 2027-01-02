@@ -9,7 +9,7 @@ import { resolveTemplate } from "../lib/validate/template.js";
 import { configureFromFlags, logger } from "../lib/utils/logger.js";
 import { GREEN, YELLOW, RED, NC } from "../lib/utils/ui.js";
 
-const USAGE = "Uso: jarvis validate architecture|plan {KEY}";
+const USAGE = "Uso: jarvis eng-global-validate architecture|plan {KEY}";
 const DOCUMENTS = ["architecture", "plan"];
 
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;

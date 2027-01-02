@@ -10,7 +10,7 @@ import { configureFromFlags, logger } from "../lib/utils/logger.js";
 import { GREEN, YELLOW, RED, NC } from "../lib/utils/ui.js";
 
 const USAGE =
-  'Uso: jarvis commit-check <arquivo> | --message "<texto>" [--key <chave>]\n     jarvis commit-check --install-hook [--ide <ide>]';
+  'Uso: jarvis eng-global-commit-check <arquivo> | --message "<texto>" [--key <chave>]\n     jarvis eng-global-commit-check --install-hook [--ide <ide>]';
 
 /** Chamada errada: nada foi conferido (saída 2). */
 class UsageError extends Error {}

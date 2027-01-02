@@ -48,7 +48,7 @@ Antes de abrir o PR/MR, este comando **revê a branch atrás de possíveis lacun
 | Gates › item 2 | `eng.dev-code-reviewer` (agente) | Sempre na rodada 1; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver arquivo fora da pasta `docs/` da raiz do repositório (Rodada incremental) — revisar o código antes de lançar |
 | Gates › item 3 | `eng.qa.test-planner` (agente) | Na rodada 1, salvo quando o `verification.md` o dispensa ("Conferência mecânica"), o que vale em qualquer rodada; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver arquivo fora da pasta `docs/` da raiz do repositório (Rodada incremental) — identificar gaps de cobertura de testes na branch |
 | Gates › item 4 | `eng.qa.test-architect` (agente) | Se a feature tiver requisitos não-funcionais (no `architecture.md` ou explícitos na task); da rodada 2 em diante, também só com arquivo fora da pasta `docs/` da raiz do repositório no diff desde o `Commit:` da rodada anterior |
-| Gates › item 5 | `jarvis proofs` ou, sem as provas, `/eng-qa` + `QA_SPECIALIZATIONS` | Sempre na rodada 1, com o resultado do `proofs.md` quando ele vale ("Conferência mecânica"); da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver qualquer arquivo, ou se o `teste-manual.md` da sessão for mais novo que o relatório da rodada anterior (Rodada incremental) — frontend e/ou backend conforme o projeto |
+| Gates › item 5 | `jarvis eng-global-proofs` ou, sem as provas, `/eng-qa` + `QA_SPECIALIZATIONS` | Sempre na rodada 1, com o resultado do `proofs.md` quando ele vale ("Conferência mecânica"); da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior tiver qualquer arquivo, ou se o `teste-manual.md` da sessão for mais novo que o relatório da rodada anterior (Rodada incremental) — frontend e/ou backend conforme o projeto |
 | Gates › item 6 | `eng.frontend.agent` (agente) | Se a branch tiver mudanças de interface (componentes, estilos, estado); da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior as tiver, ou se o `teste-manual.md` da sessão for mais novo que o relatório da rodada anterior |
 | Gates › item 7 | `eng.ux-designer.agent` (agente) | Se a branch introduzir nova feature de UI ou alterar fluxo de usuário; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior o fizer |
 | Gates › item 8 | Nenhuma — checklist inline | Se a branch tocar em auth, sessions, inputs de usuário, CORS, CSP, permissões ou adicionar endpoints públicos; da rodada 2 em diante, só se o diff desde o `Commit:` da rodada anterior os tocar |
@@ -90,11 +90,11 @@ Antes dos gates, em toda rodada, veja o que um comando já respondeu. Só o que 
 Vale quando o `plan.md` da sessão tem `Prova:`. Sem `Prova:` no plano, com ou sem `proofs.md`, os itens 3 e 5 rodam por inteiro, sem aviso.
 
 - **O `proofs.md` da sessão está em dia** quando o `Escopo:` é `plano inteiro` e, em cada repositório, o `Commit:` é o `HEAD` e a linha "Mudança sem commit" diz `nenhuma`. Use o resultado gravado e não rode nada.
-- **Não está em dia, ou não existe:** rode `jarvis proofs {TASK_MANAGER_KEY}` uma vez nesta rodada. O que acabou de rodar vale, mesmo com mudança sem commit; nesse caso, avise em uma linha quais arquivos estão sem commit.
-- **Sem o comando** (`proofs` não aparece em `jarvis --help`) **ou com saída 2:** mostre o aviso abaixo e rode o item 5 por inteiro. Plano sem aprovação não é aprovado aqui.
+- **Não está em dia, ou não existe:** rode `jarvis eng-global-proofs {TASK_MANAGER_KEY}` uma vez nesta rodada. O que acabou de rodar vale, mesmo com mudança sem commit; nesse caso, avise em uma linha quais arquivos estão sem commit.
+- **Sem o comando** (`eng-global-proofs` não aparece em `jarvis --help`) **ou com saída 2:** mostre o aviso abaixo e rode o item 5 por inteiro. Plano sem aprovação não é aprovado aqui.
 
   ```
-  ℹ️ Provas não conferidas pelo jarvis proofs ({comando ausente | motivo da saída 2}): rodo os testes no item 5.
+  ℹ️ Provas não conferidas pelo jarvis eng-global-proofs ({comando ausente | motivo da saída 2}): rodo os testes no item 5.
   ```
 
 - **Fora das provas:** se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez; se ele só tem prova `manual:`, rode também o `Build`.
@@ -221,7 +221,7 @@ Critério de parada: {atingido na rodada {N} (teto de {T} rodadas da urgência `
 (uma tabela por área; a Refutação é o que, se verdadeiro, mostraria que a lacuna não existe, e o passe crítico a confere antes de gravar; a coluna Lacuna termina com o item do gate que a achou, entre parênteses, por exemplo "(item 3)", que a rodada incremental usa para saber se ela foi reavaliada; área sem lacuna: "Nenhuma lacuna encontrada."; área cujos gates não rodaram nesta rodada: "Não reavaliada nesta rodada (sem diff no escopo desde `{Commit da rodada anterior}`)", seção "Rodada incremental", que também traz o motivo do gate que falhou)
 
 ## Evidências
-{Comandos rodados (testes, lint, build, audit) e resultados. Uma linha por item de gate que rodaria: rodou na branch inteira | no recorte | no agente único | pulado | falhou ou não respondeu | dispensado (verification.md), só no item 3. Provas (item 5): lido do proofs.md | refeito nesta rodada{, com os arquivos sem commit} | rodado sem o jarvis proofs.}
+{Comandos rodados (testes, lint, build, audit) e resultados. Uma linha por item de gate que rodaria: rodou na branch inteira | no recorte | no agente único | pulado | falhou ou não respondeu | dispensado (verification.md), só no item 3. Provas (item 5): lido do proofs.md | refeito nesta rodada{, com os arquivos sem commit} | rodado sem o jarvis eng-global-proofs.}
 
 ## PR Brief
 - Resumo do que mudou:

@@ -203,7 +203,7 @@ test("lotes: a conversa confere plano, git e proofs.md antes do próximo", () =>
     /sem rodar os testes de novo:$/m,
     /^ {3}- o `plan\.md`, relido: as tarefas do lote estão `\[Completada ✅\]`;$/m,
     /^ {3}- o git, pela `\$IDE\/rules-on-demand\/engineering\/eng\.reconcile-rules\.md`: cada fase completada tem o seu commit, salvo a que não mudou arquivo \(com \*\*Um commit só ao final\*\*, o código dela está no diretório de trabalho, sem commit\);$/m,
-    /^ {3}- o `proofs\.md`: é da última fase \(ou tarefa\) do lote e passou\. Sem o comando `jarvis proofs`, vale o campo "Provas" do retorno\.$/m,
+    /^ {3}- o `proofs\.md`: é da última fase \(ou tarefa\) do lote e passou\. Sem o comando `jarvis eng-global-proofs`, vale o campo "Provas" do retorno\.$/m,
   ]);
 });
 

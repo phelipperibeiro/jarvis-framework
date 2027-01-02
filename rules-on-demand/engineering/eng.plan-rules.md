@@ -20,7 +20,7 @@ Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules
 > - ❌ Escrever código
 > - ❌ Criar arquivos de código (.ts, .js, .py, etc.)
 > - ❌ Modificar arquivos existentes do projeto
-> - ❌ Executar comandos de build/test (o `jarvis validate plan` só lê e é permitido)
+> - ❌ Executar comandos de build/test (o `jarvis eng-global-validate plan` só lê e é permitido)
 > - ❌ Fazer commits ou criar branches
 > - ❌ Iniciar implementação
 >
@@ -182,7 +182,7 @@ Fonte única do campo `Prova:` do `plan.md`; os outros arquivos apontam para cá
 | `{comando}` | Documentação, configuração, build: um comando confere (com mais de um repositório, `{repo}: {comando}`; sem o prefixo, só se o comando é igual a um `Run` ou `Build` de um único repositório) | O comando termina com código 0; se ele roda testes, ao menos um rodou |
 | `manual: {o que a pessoa confere}` | Não há teste nem comando que sirva | A pessoa confere |
 
-- **Quem executa é o `jarvis proofs`**, no `eng.work`. Linha fora desses formatos, `Run` que não existe no cabeçalho ou comando sem repositório definido fazem o comando parar antes de rodar, com o número da linha.
+- **Quem executa é o `jarvis eng-global-proofs`**, no `eng.work`. Linha fora desses formatos, `Run` que não existe no cabeçalho ou comando sem repositório definido fazem o comando parar antes de rodar, com o número da linha.
 - **`{teste}` é só o nome do teste**, como a ferramenta o imprime, sem símbolo (`✓`, `ok 12 -`), sem duração e sem cor: essas partes mudam a cada execução. O nome é único no projeto. No plano ele é previsto; o `eng.work` o troca pelo nome copiado da saída. Ele precisa aparecer inteiro numa linha de resultado: dentro do nome de outro teste, numa linha de log como `INFO - nome` ou sozinho na linha, como o título de um grupo, não conta. Se a linha de resultado da ferramenta não é reconhecida, ou ela imprime o teste sem marca de resultado, a prova é só o comando.
 - **Todo critério tem prova.** Cada `CA-NN` não riscado da seção 1.4 aparece em ao menos uma prova do plano, e cada critério citado numa tarefa tem ao menos uma prova nela. Critério que passa por várias tarefas: cada uma prova a parte dela, com o mesmo prefixo.
 - **Sem prefixo:** tarefa de preparação e `X.T` sem teste entre tarefas (`Critérios: nenhum`), e plano de `architecture.md` sem `CA-NN`.
@@ -292,7 +292,7 @@ Antes de considerar o plano completo:
 - [ ] Status iniciais definidos (todos ⏳)
 - [ ] Conteúdo em português (pt-BR)
 - [ ] Passe crítico executado (este checklist conferido item a item) e "Ajustes antes da aprovação" atualizado no cabeçalho a cada "Ajustar o plano"
-- [ ] `jarvis validate plan` com saída 0, ou o que sobrou mostrado à pessoa ("Conferência de forma" de `eng.start-rules.md`); sem o comando, o aviso mostrado
+- [ ] `jarvis eng-global-validate plan` com saída 0, ou o que sobrou mostrado à pessoa ("Conferência de forma" de `eng.start-rules.md`); sem o comando, o aviso mostrado
 - [ ] Validado com o humano, e a linha `Aprovado em:` gravada no cabeçalho
 - [ ] `plan.md` criado em `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/`
 

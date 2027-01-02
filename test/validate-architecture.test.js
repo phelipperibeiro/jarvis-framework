@@ -1,4 +1,4 @@
-// Testes do `jarvis validate architecture` (#303): regras, template em uso e comando.
+// Testes do `jarvis eng-global-validate architecture` (#303): regras, template em uso e comando.
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -627,11 +627,15 @@ test("validate: o binário usa as seções do template do overlay", () => {
   const binario = (args, dir) => {
     const env = { ...process.env };
     for (const nome of ["IDE", "JARVIS_ENV_FILE", "NODE_TEST_CONTEXT"]) delete env[nome];
-    return spawnSync(process.execPath, [join(repoRoot, "bin/jarvis.js"), "validate", ...args], {
-      cwd: dir,
-      env,
-      encoding: "utf8",
-    });
+    return spawnSync(
+      process.execPath,
+      [join(repoRoot, "bin/jarvis.js"), "eng-global-validate", ...args],
+      {
+        cwd: dir,
+        env,
+        encoding: "utf8",
+      }
+    );
   };
   const dir = workspace({
     [OVERLAY]: `---\nforked_from: 9.2.0\n---\n${MODELO_ARQUITETURA}\n## 11. Aprovação do jurídico\n`,

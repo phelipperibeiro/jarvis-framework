@@ -1,15 +1,15 @@
 # Lições entre tarefas
 
-Fonte única de como ler, propor e penalizar lições com o `jarvis lessons`. O `eng.start` e o `eng.plan` usam "Carregar"; o `eng.work` e o `eng.pre-pr`, "Propor" e "Perguntar e gravar"; só o `eng.work`, "Penalizar".
+Fonte única de como ler, propor e penalizar lições com o `jarvis eng-global-lessons`. O `eng.start` e o `eng.plan` usam "Carregar"; o `eng.work` e o `eng.pre-pr`, "Propor" e "Perguntar e gravar"; só o `eng.work`, "Penalizar".
 
 Uma lição registrada por uma tarefa é `candidata`; por duas tarefas diferentes, `confirmada`; a que atrapalhou duas tarefas fica `suspensa`. As lições ficam em `$SESSIONS_DIR/lessons.json`. **Nunca abra nem edite esse arquivo**: leia e grave só pelo comando.
 
 ## Sem o comando
 
-Antes da primeira chamada, confira se `lessons` aparece na saída de `jarvis --help`. Não aparece, ou não há `jarvis`: mostre o aviso abaixo, uma vez, e siga o comando sem as lições, sem nenhuma pergunta sobre elas.
+Antes da primeira chamada, confira se `eng-global-lessons` aparece na saída de `jarvis --help`. Não aparece, ou não há `jarvis`: mostre o aviso abaixo, uma vez, e siga o comando sem as lições, sem nenhuma pergunta sobre elas.
 
 ```
-ℹ️ O jarvis instalado não tem o comando lessons (atualize o CLI): sigo sem as lições.
+ℹ️ O jarvis instalado não tem o comando eng-global-lessons (atualize o CLI): sigo sem as lições.
 ```
 
 Não descubra isso pela saída: o `jarvis` sem o comando sai com 1, o mesmo número de "há lição parecida".
@@ -27,7 +27,7 @@ Com mais de uma IDE no workspace, acrescente `--ide {ide}`.
 ## Carregar
 
 ```bash
-jarvis lessons list --confirmadas --area {área}
+jarvis eng-global-lessons list --confirmadas --area {área}
 ```
 
 - **Área:** a da tarefa, pela tabela de `$IDE/rules/engineering/eng.specializations-rules.md`: `backend`, `frontend`, `qa`, `data`, `automation` ou `platform`. Mais de uma, separe por vírgula. Sem área clara, use `geral`. As lições gerais vêm sempre.
@@ -58,12 +58,12 @@ O comando só confere se o arquivo do lugar existe. Conferir que o achado é rea
 - A área é a da lição, e não a da tarefa: o que vale em qualquer área é `geral`.
 - Achado que não ensina nada além do próprio caso não vira lição.
 
-**Antes de propor, procure a mesma ideia com outras palavras.** Leia `jarvis lessons list`, sem filtro: o comando compara palavras, e não sentido.
+**Antes de propor, procure a mesma ideia com outras palavras.** Leia `jarvis eng-global-lessons list`, sem filtro: o comando compara palavras, e não sentido.
 
 - **Achou a mesma ideia:** proponha-a como a mesma, com o número dela (`mesma que L-003`). É assim que uma candidata é confirmada.
 - **Ela está `suspensa`:** não proponha.
 - **O achado já é origem de uma lição, nesta tarefa:** não proponha de novo.
-- **O comando avisou de candidatas vencidas:** repasse o aviso em uma linha, sem pergunta. Quem decide rodar o `jarvis lessons prune` é a pessoa.
+- **O comando avisou de candidatas vencidas:** repasse o aviso em uma linha, sem pergunta. Quem decide rodar o `jarvis eng-global-lessons prune` é a pessoa.
 
 ## Perguntar e gravar
 
@@ -76,7 +76,7 @@ O comando só confere se o arquivo do lugar existe. Conferir que o achado é rea
    **Só depois de "Gravar todas" ou "Escolher quais"** chame o `add`, uma vez para cada lição aprovada:
 
    ```bash
-   jarvis lessons add "{lição}" --sinal {sinal} --area {área} --tarefa {TASK_MANAGER_KEY} --lugar "{lugar}"
+   jarvis eng-global-lessons add "{lição}" --sinal {sinal} --area {área} --tarefa {TASK_MANAGER_KEY} --lugar "{lugar}"
    ```
 
    A que foi proposta como a mesma vai com `--mesma L-NNN`.
@@ -93,7 +93,7 @@ Só quando a tarefa usou lições: a seção 2.6 do `architecture.md` ou o `plan
 2. Para cada uma que atrapalhou, registre o motivo dado pela pessoa, em uma linha de até 200 caracteres. Ele também vai na linha de comando, sem aspas, crase nem cifrão: se a pessoa os usar, tire-os sem mudar o sentido.
 
    ```bash
-   jarvis lessons penalize L-NNN --tarefa {TASK_MANAGER_KEY} --motivo "{motivo}"
+   jarvis eng-global-lessons penalize L-NNN --tarefa {TASK_MANAGER_KEY} --motivo "{motivo}"
    ```
 
 Quem diz que a lição atrapalhou é a pessoa, nunca você. Sem resposta, não registre nada.

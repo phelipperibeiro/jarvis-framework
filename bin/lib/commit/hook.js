@@ -1,5 +1,5 @@
 /**
- * @fileoverview Grava o hook `commit-msg` que chama o `jarvis commit-check` (#297). Nunca sobrescreve:
+ * @fileoverview Grava o hook `commit-msg` que chama o `jarvis eng-global-commit-check` (#297). Nunca sobrescreve:
  * hook que já existe é da pessoa, e ela recebe a linha para juntar os dois.
  * @module commit/hook
  */
@@ -8,19 +8,19 @@ import { lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { git, gitError } from "../core/git-exclude.js";
 
-const HAS_COMMAND = "jarvis --help 2>/dev/null | grep -q commit-check";
+const HAS_COMMAND = "jarvis --help 2>/dev/null | grep -q eng-global-commit-check";
 
-const command = (ide) => `jarvis commit-check "$1"${ide ? ` --ide ${ide}` : ""}`;
+const command = (ide) => `jarvis eng-global-commit-check "$1"${ide ? ` --ide ${ide}` : ""}`;
 
 /** Linha para quem já tem hook; vale também com `sh -e` (Husky) e com um jarvis sem o comando. */
 export const hookLine = (ide) =>
   `if ${HAS_COMMAND}; then ${command(ide)} || [ $? -ne 1 ] || exit 1; fi`;
 
 const hookScript = (ide) => `#!/bin/sh
-# Gravado por "jarvis commit-check --install-hook". Para remover, apague este arquivo.
+# Gravado por "jarvis eng-global-commit-check --install-hook". Para remover, apague este arquivo.
 # Só a saída 1 (mensagem fora do padrão) recusa o commit. Para pular uma vez: git commit --no-verify
 if ! ${HAS_COMMAND}; then
-  echo "⚠️  commit-msg: o jarvis não está no PATH ou não tem o commit-check; a mensagem não foi conferida." >&2
+  echo "⚠️  commit-msg: o jarvis não está no PATH ou não tem o eng-global-commit-check; a mensagem não foi conferida." >&2
   exit 0
 fi
 ${command(ide)}

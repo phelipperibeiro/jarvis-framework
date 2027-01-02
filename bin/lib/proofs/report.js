@@ -1,6 +1,6 @@
 /**
  * @fileoverview Monta o texto do `proofs.md` (#304): em que commit rodou, o resultado de cada prova e o
- * fim da saída de cada comando. Só monta o texto; quem grava é o `jarvis proofs`.
+ * fim da saída de cada comando. Só monta o texto; quem grava é o `jarvis eng-global-proofs`.
  * @module proofs/report
  */
 
@@ -102,7 +102,11 @@ export function buildReport({ key, scope, date, advisor, run, git }) {
     `> **Resultado:** ${run.code === 0 ? "✅" : "❌"} ${summary(run)}`,
   ];
   if (advisor) out.push("> **Aprovação do plano:** sem aprovação explícita (Advisor)");
-  out.push(">", "> Gerado pelo `jarvis proofs`. Cada execução substitui a anterior.", "");
+  out.push(
+    ">",
+    "> Gerado pelo `jarvis eng-global-proofs`. Cada execução substitui a anterior.",
+    ""
+  );
 
   for (const repo of new Set(run.executions.map((e) => e.repo))) {
     const executions = run.executions.filter((e) => e.repo === repo);

@@ -18,7 +18,7 @@ O `start` é **estritamente proibido** de:
 | ------------------------------------ | ----------------------------------------------------------- |
 | Criar arquivos de código (.ts, .js)  | Criar `architecture.md`                                     |
 | Modificar código existente           | Ler código para análise                                     |
-| Instalar dependências                | Comandos de leitura (`git`, `ls`, `grep`, `jarvis validate`) para investigar e conferir |
+| Instalar dependências                | Comandos de leitura (`git`, `ls`, `grep`, `jarvis eng-global-validate`) para investigar e conferir |
 | Fazer commits                        | Criar a branch de feature (Fase 1.1 do workflow)            |
 | Executar testes                      | Criar o diretório da sessão e `context.md`                  |
 | Iniciar servidores                   | Registrar `.timestamp_start` na sessão                      |
@@ -156,7 +156,7 @@ Fonte única do que o `architecture.md` traz em cada `tamanho` e de onde ficam a
 - **Seções do `pequeno`:** são as que o template não marca. Os nove assuntos ficam dispensados, e a 1.3 termina com a frase `Sem superfície de segurança nova.`; se ela não for verdade, o tamanho é `médio`.
 - **Passos:** o título é `### Passo {N}: {nome} [Não Iniciada ⏳]`, com os mesmos status do `plan.md`. Abaixo dele vêm até três frases, `**Critérios:**` e, por último, `**Prova:**`.
 - **Ideias adiadas:** ficam no `plan.md`; no `pequeno`, na seção "Ideias adiadas" do `architecture.md`, depois dos passos, que só existe quando há uma ideia.
-- **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
+- **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis eng-global-proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
 - **Seção 3 em qualquer tamanho:** ela entra sempre que houver decisão em vigor ligada à tarefa ("Registro de decisões").
 - **Seção 2.6 em qualquer tamanho:** ela entra sempre que uma lição de outra tarefa mudar algo no documento (`eng.lessons-rules.md`).
 - **O que não muda em nenhum tamanho:** uma prova por critério, a aprovação gravada e a pergunta antes de publicar.
@@ -289,11 +289,11 @@ Abaixo dela, liste só os requisitos que não viraram critério, um por linha, c
 
 ### Conferência de forma
 
-Fonte única da chamada do `jarvis validate`, usada pelo `eng.start` (Fase 4.4) e pelo `eng.plan` (Fase 4). O comando só lê o documento e aponta o que se confere sem interpretar: seção que falta, critério fora do formato, conta que não fecha, tarefa sem prova. Ele não julga o conteúdo: o passe crítico continua valendo inteiro.
+Fonte única da chamada do `jarvis eng-global-validate`, usada pelo `eng.start` (Fase 4.4) e pelo `eng.plan` (Fase 4). O comando só lê o documento e aponta o que se confere sem interpretar: seção que falta, critério fora do formato, conta que não fecha, tarefa sem prova. Ele não julga o conteúdo: o passe crítico continua valendo inteiro.
 
 **Quando:** depois do passe crítico, que ainda muda o documento, e antes de apresentá-lo. Vale também a cada "Ajustar".
 
-**Como:** confira se `validate` aparece na saída de `jarvis --help` e rode `jarvis validate architecture {TASK_MANAGER_KEY}` ou, no `eng.plan`, `jarvis validate plan {TASK_MANAGER_KEY}`.
+**Como:** confira se `eng-global-validate` aparece na saída de `jarvis --help` e rode `jarvis eng-global-validate architecture {TASK_MANAGER_KEY}` ou, no `eng.plan`, `jarvis eng-global-validate plan {TASK_MANAGER_KEY}`.
 
 | Saída | O que significa | O que fazer |
 | ----- | --------------- | ----------- |
@@ -313,7 +313,7 @@ Fonte única da chamada do `jarvis validate`, usada pelo `eng.start` (Fase 4.4) 
 **Sem o comando:** mostre o aviso uma vez e siga com a conferência do agente, pelo passe crítico e pelo "Checklist de Conclusão".
 
 ```
-ℹ️ O jarvis instalado não conferiu a forma do documento ({comando validate ausente, atualize o CLI | motivo da saída 2}): confiro lendo o texto, como antes.
+ℹ️ O jarvis instalado não conferiu a forma do documento ({comando eng-global-validate ausente, atualize o CLI | motivo da saída 2}): confiro lendo o texto, como antes.
 ```
 
 ---
@@ -437,7 +437,7 @@ Antes de considerar o `start` completo:
 - [ ] Riscos têm mitigações
 - [ ] Componentes impactados listados com caminhos reais
 - [ ] Passe crítico feito: seção 2.5 preenchida, presumidas que mudam o plano lidas ou viradas questão
-- [ ] `jarvis validate architecture` com saída 0, ou o que sobrou mostrado à pessoa ("Conferência de forma"); sem o comando, o aviso mostrado
+- [ ] `jarvis eng-global-validate architecture` com saída 0, ou o que sobrou mostrado à pessoa ("Conferência de forma"); sem o comando, o aviso mostrado
 - [ ] "Ajustes antes da aprovação" atualizado no cabeçalho
 - [ ] Usuário revisou o documento
 - [ ] Usuário aprovou explicitamente, e a linha `Aprovado em:` foi gravada (com Advisor e autonomia `alta`: a linha diz que não houve aprovação explícita)

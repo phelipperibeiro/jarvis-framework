@@ -42,12 +42,12 @@ O `work` atua **exclusivamente** em:
 $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 ├── architecture.md  → LEITURA (referência); ESCRITA só para questão nova (seção 8), critério que mudou (seção 1.4) e a linha "Aprovado em:" (na tarefa `pequeno`, também os passos, "Ideias adiadas" e o registro da execução)
 ├── plan.md          → LEITURA + ESCRITA (progresso, registro da execução e "Ideias adiadas")
-├── proofs.md        → LEITURA; quem escreve é o `jarvis proofs`
+├── proofs.md        → LEITURA; quem escreve é o `jarvis eng-global-proofs`
 ├── verification.md  → ESCRITA, no fim: a resposta do verificador e o "Fechado em" dos achados
 └── debug-report.md  → LEITURA, só na correção trivial sem plano; ESCRITA só da linha "Aprovado em:"
 ```
 
-E no **código do projeto** conforme definido no `plan.md`. As lições entre tarefas são gravadas só pelo `jarvis lessons`, com a resposta da pessoa (`eng.lessons-rules.md`).
+E no **código do projeto** conforme definido no `plan.md`. As lições entre tarefas são gravadas só pelo `jarvis eng-global-lessons`, com a resposta da pessoa (`eng.lessons-rules.md`).
 
 **Tarefa `pequeno` sem `plan.md`:** o plano são os passos do `architecture.md`, e a escrita nele inclui o status e o nome real do teste de cada passo ("Tarefa `pequeno`" do workflow). Onde estas regras dizem `plan.md`, vale a seção "Passos". O limite de execução da `eng-rules.md` conta os passos, com mínimo de um.
 
@@ -385,7 +385,7 @@ Antes de considerar uma fase completa:
 
 - [ ]  Todas as tarefas da fase foram implementadas
 - [ ]  Testes locais passando
-- [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`); com o comando `jarvis proofs`, saída 0 na última execução, sem código alterado depois
+- [ ]  Prova de cada tarefa verde, ou `manual:` conferida pela pessoa ou marcada `(a conferir)` (não vale para `plan.md` sem `Prova:`); com o comando `jarvis eng-global-proofs`, saída 0 na última execução, sem código alterado depois
 - [ ]  As três perguntas de "Integridade dos testes" respondidas, e todo teste alterado com o motivo registrado (não vale com `Run: nenhum`)
 - [ ]  Lint/formatação OK
 - [ ]  Nada fora do plano no diff; melhoria anotada em "Ideias adiadas" e defeito antigo levado à pessoa ("Fora do plano")

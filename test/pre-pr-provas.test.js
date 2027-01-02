@@ -108,7 +108,7 @@ test("provas: proofs.md do plano inteiro no commit atual dispensa rodar, e nenhu
 
 test("provas: outro commit, escopo parcial ou mudança sem commit refaz uma vez, antes dos gates", () => {
   exige(PRE_PR, provas(), [
-    /\*\*Não está em dia, ou não existe:\*\* rode `jarvis proofs \{TASK_MANAGER_KEY\}` uma vez nesta rodada/,
+    /\*\*Não está em dia, ou não existe:\*\* rode `jarvis eng-global-proofs \{TASK_MANAGER_KEY\}` uma vez nesta rodada/,
     /O que acabou de rodar vale, mesmo com mudança sem commit.*avise em uma linha quais arquivos/,
     /\*\*Fora das provas:\*\* se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez; se ele só tem prova `manual:`, rode também o `Build`/,
   ]);
@@ -139,9 +139,9 @@ test("provas: sem proofs.md nem Prova os itens 3 e 5 rodam como hoje", () => {
 
 test("provas: sem o comando ou com saída 2 avisa e roda o item 5 como hoje", () => {
   exige(PRE_PR, provas(), [
-    /`proofs` não aparece em `jarvis --help`\) \*\*ou com saída 2:\*\* mostre o aviso abaixo e rode o item 5 por inteiro/,
+    /`eng-global-proofs` não aparece em `jarvis --help`\) \*\*ou com saída 2:\*\* mostre o aviso abaixo e rode o item 5 por inteiro/,
     /Plano sem aprovação não é aprovado aqui/,
-    /ℹ️ Provas não conferidas pelo jarvis proofs/,
+    /ℹ️ Provas não conferidas pelo jarvis eng-global-proofs/,
   ]);
 });
 

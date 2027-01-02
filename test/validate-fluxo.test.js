@@ -1,4 +1,4 @@
-// O `jarvis validate` no fluxo (#303): quando o eng.start e o eng.plan o rodam, o limite de rodadas,
+// O `jarvis eng-global-validate` no fluxo (#303): quando o eng.start e o eng.plan o rodam, o limite de rodadas,
 // o aviso sem o comando e o guia. Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -27,16 +27,16 @@ const noStart = () => trecho(START, "### 4.4 Passe Crítico", "## Fase 5");
 const noPlan = () => trecho(PLAN, "### Fase 4: Validação", "## Saída Esperada");
 const regra = () => trecho(REGRA, "### Conferência de forma", "## Interação com Usuário");
 const guia = () =>
-  trecho(GUIA, "### Forma dos documentos: `jarvis validate`", "**Overlay de empresa:**");
+  trecho(GUIA, "### Forma dos documentos: `jarvis eng-global-validate`", "**Overlay de empresa:**");
 
 test("validate no fluxo: eng.start e eng.plan rodam depois do passe crítico e antes de apresentar", () => {
   const start = noStart();
-  const chamada = start.indexOf("`jarvis validate architecture {TASK_MANAGER_KEY}`");
+  const chamada = start.indexOf("`jarvis eng-global-validate architecture {TASK_MANAGER_KEY}`");
   assert.ok(chamada > start.indexOf("**Cobertura do card:**"), START);
   assert.ok(chamada < start.indexOf("Só então siga para a Fase 5"), START);
 
   const plan = noPlan();
-  const noPlano = plan.indexOf("`jarvis validate plan {TASK_MANAGER_KEY}`");
+  const noPlano = plan.indexOf("`jarvis eng-global-validate plan {TASK_MANAGER_KEY}`");
   assert.ok(noPlano > plan.indexOf("**Passe crítico**"), PLAN);
   assert.ok(noPlano < plan.indexOf("**Apresentar** o plano"), PLAN);
   assert.match(plan, /refaça o passe crítico no que mudou e a conferência de forma/);
@@ -52,10 +52,10 @@ test("validate no fluxo: eng.start e eng.plan rodam depois do passe crítico e a
   }
   exige(REGRA, regra(), [/depois do passe crítico.*antes de apresentá-lo/]);
   // Os dois comandos são só de planejamento: a regra que proíbe comandos precisa liberar este.
-  assert.match(ler(REGRA), /Comandos de leitura \([^)]*`jarvis validate`/);
+  assert.match(ler(REGRA), /Comandos de leitura \([^)]*`jarvis eng-global-validate`/);
   assert.match(
     ler("rules-on-demand/engineering/eng.plan-rules.md"),
-    /`jarvis validate plan` só lê e é permitido/
+    /`jarvis eng-global-validate plan` só lê e é permitido/
   );
 });
 
@@ -65,7 +65,7 @@ test("validate no fluxo: sem o comando, avisa e segue com a conferência do agen
     [PLAN, noPlan()],
   ]) {
     exige(onde, texto, [
-      /Se `validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência/,
+      /Se `eng-global-validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência/,
     ]);
   }
   exige(REGRA, regra(), [
@@ -98,8 +98,8 @@ test("validate no fluxo: corrigir nunca é inventar o valor que falta", () => {
 
 test("validate no fluxo: o guia explica o comando e as três saídas", () => {
   exige(GUIA, guia(), [
-    /jarvis validate architecture TASK-123/,
-    /jarvis validate plan TASK-123/,
+    /jarvis eng-global-validate architecture TASK-123/,
+    /jarvis eng-global-validate plan TASK-123/,
     /^\| 0 \| .+ \| .+ \|$/m,
     /^\| 1 \| .+ \| .+ \|$/m,
     /^\| 2 \| .+ \| .+ \|$/m,
@@ -113,6 +113,10 @@ test("validate no fluxo: o guia explica o comando e as três saídas", () => {
     "docs/engenharia/eng.plan.md",
     "docs/estrutura/bin.md",
   ]) {
-    assert.match(ler(arquivo), /comandos\.md#forma-dos-documentos-jarvis-validate/, arquivo);
+    assert.match(
+      ler(arquivo),
+      /comandos\.md#forma-dos-documentos-jarvis-eng-global-validate/,
+      arquivo
+    );
   }
 });

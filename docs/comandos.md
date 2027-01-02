@@ -64,16 +64,16 @@ Fonte: `workflows/engineering/`. Guias didáticos: [engenharia/README.md](./enge
 
 `/jarvis-init`, `/warm-up` e `/taxonomy` não estão nesta lista. Para o quadro completo do que o CLI instala, rode `jarvis list`.
 
-### Provas do plano: `jarvis proofs`
+### Provas do plano: `jarvis eng-global-proofs`
 
 Comando do terminal, usado pelo [`/eng.work`](./engenharia/eng.work.md). Ele lê o `plan.md` de uma tarefa, roda os comandos das provas e do `Build`, um de cada vez, e grava o resultado no `proofs.md` da sessão.
 
 ```bash
-jarvis proofs TASK-123                  # o plano inteiro
-jarvis proofs TASK-123 --fase 2         # só as tarefas da fase 2
-jarvis proofs TASK-123 --tarefa 2.1     # só a tarefa 2.1
-jarvis proofs TASK-123 --dry-run        # lista os comandos, sem rodar nem gravar
-jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 segundos
+jarvis eng-global-proofs TASK-123                  # o plano inteiro
+jarvis eng-global-proofs TASK-123 --fase 2         # só as tarefas da fase 2
+jarvis eng-global-proofs TASK-123 --tarefa 2.1     # só a tarefa 2.1
+jarvis eng-global-proofs TASK-123 --dry-run        # lista os comandos, sem rodar nem gravar
+jarvis eng-global-proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 segundos
 ```
 
 | Saída | Significado | O que fazer |
@@ -87,13 +87,13 @@ jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 se
 - O `proofs.md` guarda só a última execução: o escopo, o commit, se havia mudança sem commit, o resultado de cada prova e as 40 últimas linhas de cada comando. Linha que parece ter senha ou token (valor com 16 caracteres ou mais) é removida; valor mais curto não é reconhecido.
 - O `Build` roda nos repositórios que têm prova automática. Se a fase só tem prova `manual:`, o comando não roda nada.
 
-### Forma dos documentos: `jarvis validate`
+### Forma dos documentos: `jarvis eng-global-validate`
 
 Comando do terminal, usado pelo [`/eng.start`](./engenharia/eng.start.md) e pelo [`/eng.plan`](./engenharia/eng.plan.md) antes de mostrar o documento a você. Ele só lê: não grava nada e não roda as provas.
 
 ```bash
-jarvis validate architecture TASK-123    # confere o architecture.md da sessão
-jarvis validate plan TASK-123            # confere o plan.md contra o architecture.md
+jarvis eng-global-validate architecture TASK-123    # confere o architecture.md da sessão
+jarvis eng-global-validate plan TASK-123            # confere o plan.md contra o architecture.md
 ```
 
 ```
@@ -111,19 +111,19 @@ jarvis validate plan TASK-123            # confere o plan.md contra o architectu
 
 - **O que ele confere no `architecture.md`:** seções do template, texto que sobrou dele, critérios `CA-NN`, a tabela dos nove assuntos e a conta da cobertura do card.
 - **O que ele confere no `plan.md`:** critérios e prova de cada tarefa, `Run` citado que não está no cabeçalho, critério sem tarefa, fase sem a tarefa de testes (`X.T`) e dependência entre fases.
-- **O tamanho da tarefa** (`tamanho` do `context.md`) decide o que é obrigatório: o template marca com `<!-- tamanho: … -->` a partir de que tamanho cada seção é exigida. Na tarefa pequena, os passos são conferidos como as tarefas do plano, de 1 a 5, e `jarvis validate plan` lê o `architecture.md` se não há `plan.md`. Sem `tamanho`, tudo é exigido. Template do overlay sem as marcas gera um aviso com as seções que faltam.
+- **O tamanho da tarefa** (`tamanho` do `context.md`) decide o que é obrigatório: o template marca com `<!-- tamanho: … -->` a partir de que tamanho cada seção é exigida. Na tarefa pequena, os passos são conferidos como as tarefas do plano, de 1 a 5, e `jarvis eng-global-validate plan` lê o `architecture.md` se não há `plan.md`. Sem `tamanho`, tudo é exigido. Template do overlay sem as marcas gera um aviso com as seções que faltam.
 - **O que ele não confere:** se o conteúdo faz sentido. Um critério vago no formato certo passa, e a sua revisão continua necessária.
 - As seções obrigatórias vêm do template em uso: o do overlay da empresa ou, sem ele, o instalado na pasta da IDE. Depois de atualizar o CLI, rode `jarvis init --upgrade` para os dois ficarem na mesma versão.
 - Num documento antigo, sem nenhum `CA-NN`, a falta dos campos novos sai como aviso.
 
-### Mensagem de commit: `jarvis commit-check`
+### Mensagem de commit: `jarvis eng-global-commit-check`
 
 Comando do terminal, usado pelo [`/eng.work`](./engenharia/eng.work.md) antes de cada commit e, se você quiser, pelo hook `commit-msg` do git. Ele confere a mensagem pela convenção do projeto e diz o que corrigir. Não faz o commit nem muda a mensagem.
 
 ```bash
-jarvis commit-check --message "feat(auth): criar login"                   # confere um texto
-jarvis commit-check --message "feat(auth): criar login" --key TASK-123    # e exige "Refs: TASK-123"
-jarvis commit-check .git/COMMIT_EDITMSG                                   # confere um arquivo
+jarvis eng-global-commit-check --message "feat(auth): criar login"                   # confere um texto
+jarvis eng-global-commit-check --message "feat(auth): criar login" --key TASK-123    # e exige "Refs: TASK-123"
+jarvis eng-global-commit-check .git/COMMIT_EDITMSG                                   # confere um arquivo
 ```
 
 ```
@@ -147,7 +147,7 @@ jarvis commit-check .git/COMMIT_EDITMSG                                   # conf
 **Hook do git.** Com ele, o git recusa a mensagem fora do padrão em qualquer commit, também nos feitos à mão. O `/jarvis-init` oferece a instalação; pelo terminal, dentro do repositório:
 
 ```bash
-jarvis commit-check --install-hook --ide claude
+jarvis eng-global-commit-check --install-hook --ide claude
 ```
 
 - **Só na sua máquina:** o arquivo é o `.git/hooks/commit-msg`, que não vai para o repositório. Num worktree, vale para todos os worktrees.
@@ -156,23 +156,23 @@ jarvis commit-check --install-hook --ide claude
 - **Pular uma vez:** `git commit --no-verify`.
 - **Remover:** apague o arquivo `.git/hooks/commit-msg`.
 
-### Lições entre tarefas: `jarvis lessons`
+### Lições entre tarefas: `jarvis eng-global-lessons`
 
 Comando do terminal que guarda o que uma tarefa ensinou, para as próximas não repetirem o erro. Quem o usa no dia a dia são os comandos do Jarvis: o [`/eng.work`](./engenharia/eng.work.md#lições-para-as-próximas-tarefas) e o [`/eng.pre-pr`](./engenharia/eng.pre-pr.md) propõem lições e só gravam com o seu aval; o [`/eng.start`](./engenharia/eng.start.md#lições-de-outras-tarefas) e o [`/eng.plan`](./engenharia/eng.plan.md) leem as confirmadas.
 
 ```bash
 # registra uma lição, com o achado de onde ela veio
-jarvis lessons add "Ao testar uma regra, conferir também a frase que proíbe o contrário" \
+jarvis eng-global-lessons add "Ao testar uma regra, conferir também a frase que proíbe o contrário" \
   --sinal teste_fraco --area geral --tarefa TASK-123 --lugar "verification.md#A1"
 
-jarvis lessons list                                  # todas, com o status e as origens
-jarvis lessons list --confirmadas --area backend     # só as confirmadas de backend e as gerais
+jarvis eng-global-lessons list                                  # todas, com o status e as origens
+jarvis eng-global-lessons list --confirmadas --area backend     # só as confirmadas de backend e as gerais
 
 # registra que a lição atrapalhou uma tarefa
-jarvis lessons penalize L-001 --tarefa TASK-140 --motivo "não se aplicava a esta tela"
+jarvis eng-global-lessons penalize L-001 --tarefa TASK-140 --motivo "não se aplicava a esta tela"
 
-jarvis lessons prune --dry-run                       # mostra as candidatas com mais de 45 dias
-jarvis lessons prune                                 # e as remove
+jarvis eng-global-lessons prune --dry-run                       # mostra as candidatas com mais de 45 dias
+jarvis eng-global-lessons prune                                 # e as remove
 ```
 
 O status sai da contagem de tarefas diferentes:
