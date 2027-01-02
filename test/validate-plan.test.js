@@ -2,6 +2,7 @@
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { runValidate } from "../bin/commands/validate.js";
@@ -17,6 +18,7 @@ import {
   avisos,
   erros,
   linhaDe,
+  repoRoot,
   semNumeros,
   trocar,
   workspace,
@@ -397,6 +399,20 @@ test("validate plan: seção de critérios em título de nível 2 é reconhecida
     assert.deepEqual(validar(trocar(ARQUITETURA, TITULO_CRITERIOS, titulo)), [], titulo);
   }
 
+  // Título de outro nível que termina igual, antes da 1.4, não toma o lugar dela.
+  const subtitulo = trocar(
+    ARQUITETURA,
+    TITULO_CRITERIOS,
+    `#### Origem dos critérios de aceite\n\nDo card.\n\n${TITULO_CRITERIOS}`
+  );
+  assert.deepEqual(validar(subtitulo), []);
+  const titulo = ARQUITETURA.replace(/^# .*$/m, "# Architecture: critérios de aceite");
+  assert.deepEqual(validar(titulo), []);
+  assert.equal(
+    readCriteriaSection(titulo).items.length,
+    readCriteriaSection(ARQUITETURA).items.length
+  );
+
   // Com dois títulos que casam, vale o primeiro; um título parecido não é a seção.
   const dois = [
     "## Critérios de aceite",
@@ -434,4 +450,16 @@ test("validate: erro inesperado sai com 2", () => {
   assert.equal(code, 2);
   assert.match(error, /^erro inesperado: .*EISDIR/);
   assert.equal(unexpected, true);
+
+  const cli = spawnSync(
+    process.execPath,
+    [join(repoRoot, "bin/jarvis.js"), "validate", "plan", "ex-1"],
+    {
+      cwd: w,
+      encoding: "utf8",
+    }
+  );
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.match(cli.stderr, /❌ erro inesperado: .*EISDIR/);
+  assert.doesNotMatch(cli.stdout + cli.stderr, /Nada foi conferido|\n\s+at /);
 });

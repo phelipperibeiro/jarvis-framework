@@ -33,27 +33,32 @@ const SKIP_AFTER_RE = new RegExp(`(?:[#([]|\\.{3})\\s*(?:${SKIP_WORDS})\\b`, "i"
 const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/;
 
 /**
- * O que pode vir logo antes do nome: o começo da linha, `::` colado (pytest, Rust) ou, seguido de
- * espaço, um separador das ferramentas: `ok 1 -`, `ok 1`, `>`, `›`, a marca de passou, `PASS:`,
- * `PASSED`, `Passed`, `test`. Espaço sozinho e `:` solto não valem: `não {nome}` e `info: {nome}`
- * são outro teste e uma linha de log (#333).
+ * O que pode vir logo antes do nome, além do começo da linha: `::` colado (pytest, Rust) ou, seguido
+ * de espaço, `ok 1 -` e `ok 1` (TAP), `>` e `›` (arquivo ou grupo antes do teste), a marca de passou,
+ * `PASS:`, `PASSED`, `Passed` e `test`. Espaço sozinho, `:` solto e `-` fora do TAP não valem:
+ * `não {nome}`, `info: {nome}` e `INFO - {nome}` são outro teste e linhas de log (#333).
  */
 const BEFORE_RE =
-  /(?:^\s*|::|(?:^|\s)(?:[-–>›✓✔√]|(?:not )?ok(?: \d+)?|PASS:|PASSED|Passed|test)\s+)$/;
+  /(?:::|(?:^|\s)(?:(?:not )?ok(?: \d+)?(?:\s+[-–])?|[>›✓✔√]|PASS:|PASSED|Passed|test)\s+)$/;
 
 /**
- * O que pode vir logo depois do nome: o fim da linha, a duração (`3ms`, `(0.5ms)`, `(3 ms)`),
- * `PASSED`, `... ok`, um colchete (`[ 50%]`, `[1 ms]`), a diretiva do TAP (`#`) ou, colado, o
- * parâmetro do teste (`[caso]`). Mais texto é outro teste, de nome mais longo; `>`, `›`, `::` e `/`
- * dizem que o nome é o título de um grupo.
+ * Sinal de resultado logo depois do nome: a duração (`3ms`, `(0.5ms)`, `(1.2m)`), `PASSED`, `... ok`,
+ * um colchete (`[ 50%]`, `[1 ms]`), a diretiva do TAP (`#`) ou o `(modulo.Classe)` do `unittest -v`,
+ * que com docstring fica sozinho na linha. Antes dele pode vir, colado, o parâmetro do teste
+ * (`[caso]`). Mais texto é outro teste, de nome mais longo; `>`, `›`, `::` e `/` dizem que o nome é o
+ * título de um grupo.
  */
-const AFTER_RE =
-  /^(?:\[[^\]]*\])?(?:\s*$|\s+(?:\(?\d+(?:[.,]\d+)?\s*(?:ms|s)\b\)?|PASSED\b|passed\b|ok\b|\.{3}|\[|#))/;
+const RESULT_AFTER_RE =
+  /^(?:\[[^\]]*\])?\s+(?:\(?\d+(?:[.,]\d+)?\s*(?:ms|s|min|m|h)\b\)?|PASSED\b|passed\b|ok\b|\.{3}|\[|#|\([\w.]*\.[\w.]*\)(?:\s+\.{3}|\s*$))/;
+
+/** O nome até o fim da linha, com ou sem o parâmetro colado. */
+const END_AFTER_RE = /^(?:\[[^\]]*\])?\s*$/;
 
 /**
- * A linha mostra que o teste rodou? O nome precisa estar inteiro nela (`BEFORE_RE` e `AFTER_RE`), fora
- * da linha de início e da de teste pulado; basta uma ocorrência assim. O TAP escreve `#` e `\` com
- * uma barra na frente, por isso a linha também é lida sem ela.
+ * A linha mostra que o teste rodou? O nome precisa estar inteiro nela, fora da linha de início e da de
+ * teste pulado; basta uma ocorrência assim. No começo da linha, ele só conta com um sinal de resultado
+ * depois: sozinho, é o título de um grupo. O TAP escreve `#` e `\` com uma barra na frente, por isso
+ * a linha também é lida sem ela.
  * @param {string} line - Sem cor
  * @param {string} name
  * @returns {boolean}
@@ -66,7 +71,10 @@ export function showsTestRan(line, name) {
     for (let at = candidate.indexOf(wanted); at !== -1; at = candidate.indexOf(wanted, at + 1)) {
       const before = candidate.slice(0, at);
       const after = candidate.slice(at + wanted.length);
-      if (!BEFORE_RE.test(before) || !AFTER_RE.test(after)) continue;
+      const whole = BEFORE_RE.test(before)
+        ? RESULT_AFTER_RE.test(after) || END_AFTER_RE.test(after)
+        : !before.trim() && RESULT_AFTER_RE.test(after);
+      if (!whole) continue;
       const skipped =
         SKIP_BEFORE_RE.test(before.replace(PROGRESS_RE, "")) ||
         SKIP_AFTER_RE.test(after) ||

@@ -401,6 +401,18 @@ test("lessons: erro inesperado sai com 2", () => {
   assert.equal(r.code, 2);
   assert.match(r.error, /^erro inesperado: /);
   assert.equal(r.unexpected, true);
+
+  // O comando mostra uma linha só: sem stack trace e sem dizer que nada foi gravado.
+  const modulo = join(dirname(JARVIS), "commands", "lessons.js");
+  const script = `import(${JSON.stringify(modulo)}).then((m) => m.lessons("inexistente", {}))`;
+  const cli = spawnSync(process.execPath, ["-e", script], {
+    cwd: w.dir,
+    env: ENV,
+    encoding: "utf8",
+  });
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.match(cli.stderr, /❌ erro inesperado: /);
+  assert.doesNotMatch(cli.stdout + cli.stderr, /Nada foi gravado|\n\s+at /);
 });
 
 test("lessons add: grava em SESSIONS_DIR, mostra L-001 e candidata, sai 0", () => {

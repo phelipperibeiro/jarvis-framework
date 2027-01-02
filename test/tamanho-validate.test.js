@@ -268,7 +268,7 @@ test("tamanho: sem plan.md e fora do pequeno, validate plan sai com 2", () => {
 
 test("tamanho: o documento curto aprovado no validate roda no proofs", async () => {
   const pronto = CURTO.replace("— (aguardando aprovação)", '2027-01-01 por ana.souza: "Aprovar"')
-    .replace("Run unit: `npm test`", "Run unit: `echo recusa o cupom vencido`")
+    .replace("Run unit: `npm test`", "Run unit: `echo ok 1 - recusa o cupom vencido`")
     .replace("`npm run lint`", "`true`")
     .replace("mantém o total quando o cupom é recusado`", "recusa o cupom vencido`");
   const dir = pequena({ [`${SESSAO}/architecture.md`]: pronto });

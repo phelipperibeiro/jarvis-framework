@@ -81,7 +81,10 @@ function hasValidFormat(text) {
  */
 export function readCriteriaSection(text) {
   const { lines } = readLines(text.normalize("NFC"));
-  const found = section(lines, isCriteriaSection);
+  // Um título de outro nível que termina igual (o do documento, um subtítulo) não toma o lugar da 1.4.
+  const found =
+    section(lines, (h) => h.level === 3 && isCriteriaSection(h)) ??
+    section(lines, isCriteriaSection);
   const items = [];
   const bodies = [];
   let open = false;
@@ -408,33 +411,22 @@ function checkCoverage(lines, { template, old, isTemplateLine }, add) {
   }
   let listed = 0;
   let base = null;
-  // Depois de "Instruções de entrega:" sem texto na linha, os itens são dela, e não da cobertura.
-  let delivery = null;
   for (const { text } of lines.slice(index + 1)) {
     // A cobertura pode estar numa citação, como o rótulo dela.
     const line = text.replace(/^\s*>\s?/, "");
-    if (!line.trim()) {
-      if (delivery === "items") delivery = null;
-      continue;
-    }
+    if (!line.trim()) continue;
     const isItem = ITEM_RE.test(line.trimStart());
-    if (delivery) {
-      if (isItem || /^\s/.test(line)) {
-        delivery = "items";
-        continue;
-      }
-      delivery = null;
-    }
     if (isItem) base ??= indentOf(line);
     // Subitem e continuação não contam nem encerram a lista.
     if (isItem ? indentOf(line) >= base + 2 : /^\s/.test(line)) continue;
     if (!isItem) {
-      const label = plain(line);
+      const label = plain(line).trim();
       const isDelivery = /^\W*Instruções de entrega/i.test(label);
-      if (isDelivery && /:$/.test(label.trim())) delivery = "label";
-      // Uma linha que apresenta a lista ou as instruções de entrega podem vir antes dela.
-      if (listed === 0 && (isDelivery || /:$/.test(label))) continue;
-      if (delivery) continue;
+      // "Instruções de entrega:" sem texto na linha abre a lista da entrega: daqui em diante, os
+      // itens são dela, e a lista da cobertura tem de ter vindo antes, como no template.
+      if (isDelivery && label.endsWith(":")) break;
+      // A linha que apresenta a lista e as instruções escritas numa linha só podem vir antes dela.
+      if (listed === 0 && (isDelivery || label.endsWith(":"))) continue;
       break;
     }
     listed++;
@@ -444,7 +436,7 @@ function checkCoverage(lines, { template, old, isTemplateLine }, add) {
       "cobertura-lista",
       number,
       `a lista da cobertura tem ${listed} itens, mas a conta diz ${outOfScope + asked} (${outOfScope} fora do escopo + ${asked} em questões)`,
-      "liste, um por linha, só os requisitos que não viraram critério"
+      "liste, um por linha, só os requisitos que não viraram critério, antes de Instruções de entrega"
     );
   }
 }

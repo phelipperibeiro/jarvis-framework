@@ -492,6 +492,12 @@ test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo 
     "✓ não cancela a assinatura (0.5ms)",
     "info: cancela a assinatura",
     "No tests found matching cancela a assinatura",
+    "INFO - cancela a assinatura",
+    // Sozinho na linha é o título de um grupo (Mocha, Jest).
+    "  cancela a assinatura",
+    "cancela a assinatura",
+    "cancela a assinatura (legado)",
+    "test_x (a.T) ... skipped 'motivo'".replace("test_x", nome),
     "tests/a.py::cancela a assinatura::caso PASSED",
   ];
   const conta = [
@@ -502,6 +508,11 @@ test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo 
     "  ✓  1 [chromium] › a.spec.ts:3:1 › cancela a assinatura (1.2s)",
     "Assinatura > cancela a assinatura PASSED",
     "  Passed cancela a assinatura [1 ms]",
+    "  ✓  1 [chromium] › a.spec.ts:3:1 › cancela a assinatura (1.2m)",
+    "cancela a assinatura (3 ms)",
+    // unittest -v; com docstring, o "... ok" sai na linha seguinte.
+    "cancela a assinatura (test_a.TestA) ... ok",
+    "cancela a assinatura (test_a.TestA)",
     // Basta uma ocorrência inteira na linha.
     "ok 2 - não cancela a assinatura > cancela a assinatura",
   ];
@@ -514,6 +525,7 @@ test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo 
   assert.ok(!showsTestRan("tests/a.py::TestConta::test_x PASSED", "TestConta"));
   assert.ok(showsTestRan("tests/a.py::test_x[caso] PASSED [ 50%]", "test_x"));
   assert.ok(!showsTestRan("tests/a.py::test_xy PASSED", "test_x"));
+  assert.ok(showsTestRan("test_soma (test_a.TestA) ... ok", "test_soma"));
 
   const r = await executar({
     runs: { unit: "echo 'ok 1 - não cancela a assinatura inativa'" },

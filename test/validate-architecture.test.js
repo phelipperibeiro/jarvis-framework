@@ -338,10 +338,18 @@ test("validate architecture: itens das instruções de entrega não contam como 
   const zero = "Cobertura do card: 5 requisitos, 5 em critérios, 0 fora do escopo, 0 em questões";
   assert.deepEqual(comBloco(`${zero}\n\n${ENTREGA}`), []);
   assert.deepEqual(comBloco(`${zero}\n\nInstruções de entrega:\n- branch\n  a partir da main`), []);
-  // As instruções antes ou depois da lista não mudam a contagem dela.
+  // Linha em branco entre as instruções não as transforma em requisitos.
+  const soltas =
+    "Instruções de entrega:\n\n- branch a partir da main\n\n- um PR único\n\n- sem bump";
+  assert.deepEqual(comBloco(`${zero}\n\n${soltas}`), []);
+  assert.deepEqual(erros(comBloco(`${COBERTURA}\n\n${soltas}`)), ["cobertura-lista"]);
+  // A lista da cobertura vem antes das instruções em lista, como no template.
   const lista = "- PDF → fora do escopo (1.3): próxima versão\n- Prazo → [Q1](#q1)";
-  assert.deepEqual(comBloco(`${COBERTURA}\n\n${ENTREGA}\n\n${lista}`), []);
   assert.deepEqual(comBloco(`${COBERTURA}\n\n${lista}\n\n${ENTREGA}`), []);
+  const depois = comBloco(`${COBERTURA}\n\n${ENTREGA}\n\n${lista}`);
+  assert.deepEqual(erros(depois), ["cobertura-lista"]);
+  assert.match(depois[0].fix, /antes de Instruções de entrega/);
+  // Escritas numa linha só, as instruções podem vir antes da lista; a linha que a apresenta, também.
   assert.deepEqual(comBloco(`${COBERTURA}\n\nInstruções de entrega: PR único.\n\n${lista}`), []);
   assert.deepEqual(comBloco(`${COBERTURA}\n\nNão viraram critério:\n\n${lista}`), []);
 });

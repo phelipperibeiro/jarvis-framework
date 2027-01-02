@@ -79,7 +79,7 @@ jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 se
 | Saída | Significado | O que fazer |
 |---|---|---|
 | 0 | As provas automáticas e o `Build` passaram | Seguir; as provas `manual:` continuam para você conferir |
-| 1 | Uma prova ou um comando do `Build` falhou, ou o teste não apareceu na saída ("nenhum teste rodou"). O nome precisa aparecer inteiro numa linha de resultado: dentro do nome de outro teste, ou como título de um grupo, não conta | Ver o fim da saída no `proofs.md` e corrigir |
+| 1 | Uma prova ou um comando do `Build` falhou, ou o teste não apareceu na saída ("nenhum teste rodou"). O nome precisa aparecer inteiro numa linha de resultado: dentro do nome de outro teste, ou sozinho na linha, como o título de um grupo, não conta. Se a sua ferramenta imprime o teste sem marca de resultado, use a prova só com o comando | Ver o fim da saída no `proofs.md` e corrigir |
 | 2 | Nada rodou: plano sem aprovação gravada, linha fora do formato, fase ou tarefa com número repetido, fase que não existe, todas as provas riscadas ou opção errada. Também sai com 2 o erro inesperado, como o `proofs.md` que não pôde ser gravado: nesse caso as provas podem ter rodado | Corrigir o que a mensagem aponta |
 
 - **Tarefa pequena:** sem `plan.md` e com `tamanho: pequeno` no `context.md`, ele lê os passos do `architecture.md`. O passo 2 é a tarefa `1.2`. Nos outros tamanhos, a falta do `plan.md` sai com 2.
