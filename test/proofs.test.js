@@ -804,6 +804,24 @@ test("proofs: plano com número repetido sai com 2", async () => {
   assert.match((await fase.rodar()).error, /linha \d+: duas fases com o número 1/);
 });
 
+test("proofs: erro inesperado sai com 2, sem dizer que nada rodou", async () => {
+  // As provas passam, mas o relatório não pode ser gravado: proofs.md é uma pasta.
+  const w = montar({ blocos: APP, tarefas: { 1.1: ["- CA-01: `run unit | cria a conta`"] } });
+  mkdirSync(w.relatorio);
+  const { code, error } = await w.rodar();
+  assert.equal(code, 2);
+  assert.match(error, /^erro inesperado: .*EISDIR/);
+
+  const cli = spawnSync(
+    process.execPath,
+    [join(repoRoot, "bin/jarvis.js"), "proofs", "42", "--env", join(w.root, ".claude/ENV.md")],
+    { cwd: w.root, env: ENV, encoding: "utf8" }
+  );
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.match(cli.stderr, /❌ erro inesperado: .*EISDIR/);
+  assert.doesNotMatch(cli.stdout + cli.stderr, /Nada foi executado|\n\s+at /);
+});
+
 test("proofs: chave, plano ou opção inválida sai com 2", async () => {
   const w = montar({ blocos: APP, tarefas: { 1.1: ["- `touch rodou`"], 2.1: null } });
   const casos = [

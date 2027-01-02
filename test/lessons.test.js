@@ -394,6 +394,15 @@ function recusa(w, args, ...motivos) {
   return out;
 }
 
+test("lessons: erro inesperado sai com 2", () => {
+  // 1 quer dizer "há lição parecida": um defeito do comando não pode sair assim.
+  const w = workspace();
+  const r = runLessons("list", {}, w.dir, { now: null });
+  assert.equal(r.code, 2);
+  assert.match(r.error, /^erro inesperado: /);
+  assert.equal(r.unexpected, true);
+});
+
 test("lessons add: grava em SESSIONS_DIR, mostra L-001 e candidata, sai 0", () => {
   const w = workspace();
   const { code, out } = w.jarvis("add", TEXTO, ...opcoes({ area: "backend,qa", tarefa: "#301" }));

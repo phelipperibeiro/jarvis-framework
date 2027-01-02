@@ -26,6 +26,10 @@ export const CONVENTIONAL_TYPES = Object.freeze([
 const FORMAT = "tipo(escopo): descrição";
 const SCISSORS = "------------------------ >8 ------------------------";
 
+/** Valor de `core.commentChar` com que o git escolhe o caractere a cada commit, e os que ele pode escolher. */
+const AUTO = "auto";
+const AUTO_CHARS = "#;@!$%^&|:";
+
 /** Mensagens que o git escreve, ou que somem no autosquash. */
 const AUTOMATIC = /^(?:Merge |(?:Revert|Reapply) "|(?:fixup|squash|amend)! )/;
 
@@ -55,14 +59,23 @@ const TOOL_LINK =
  * Tira do arquivo o que o git também tira: o que vem da linha de corte (`git commit -v`) em diante e
  * as linhas de comentário. As linhas tiradas ficam vazias, para o número da linha continuar certo.
  * @param {string} text
- * @param {string | null} [commentChar] - Nulo: o git não abriu o editor e vai manter essas linhas
+ * @param {string | null} [commentChar] - Prefixo das linhas de comentário, com um ou mais caracteres.
+ *   Nulo: o git não abriu o editor e vai manter essas linhas. `auto`: vale o caractere da linha de
+ *   corte; sem ela, nada é tirado, para não apagar um assunto como `#42 feat: …`
  * @returns {string}
  */
 export function cleanMessageFile(text, commentChar = "#") {
   const lines = text.split(/\r?\n/);
-  const cut = lines.findIndex((line) => line === `${commentChar ?? "#"} ${SCISSORS}`);
+  let prefix = commentChar;
+  if (commentChar === AUTO) {
+    // O git escolheu o caractere neste commit: só a linha de corte diz qual foi.
+    const scissors = lines.find((l) => l.slice(1) === ` ${SCISSORS}` && AUTO_CHARS.includes(l[0]));
+    if (!scissors) return text;
+    prefix = scissors[0];
+  }
+  const cut = lines.findIndex((line) => line === `${prefix ?? "#"} ${SCISSORS}`);
   return (cut < 0 ? lines : lines.slice(0, cut))
-    .map((line) => (commentChar && line.startsWith(commentChar) ? "" : line))
+    .map((line) => (prefix && line.startsWith(prefix) ? "" : line))
     .join("\n");
 }
 

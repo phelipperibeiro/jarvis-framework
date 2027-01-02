@@ -79,8 +79,8 @@ jarvis proofs TASK-123 --timeout 600    # encerra o comando que passar de 600 se
 | Saída | Significado | O que fazer |
 |---|---|---|
 | 0 | As provas automáticas e o `Build` passaram | Seguir; as provas `manual:` continuam para você conferir |
-| 1 | Uma prova ou um comando do `Build` falhou, ou o teste não apareceu na saída ("nenhum teste rodou") | Ver o fim da saída no `proofs.md` e corrigir |
-| 2 | Nada rodou: plano sem aprovação gravada, linha fora do formato, fase que não existe ou opção errada | Corrigir o que a mensagem aponta |
+| 1 | Uma prova ou um comando do `Build` falhou, ou o teste não apareceu na saída ("nenhum teste rodou"). O nome precisa aparecer inteiro numa linha de resultado: dentro do nome de outro teste, ou como título de um grupo, não conta | Ver o fim da saída no `proofs.md` e corrigir |
+| 2 | Nada rodou: plano sem aprovação gravada, linha fora do formato, fase ou tarefa com número repetido, fase que não existe, todas as provas riscadas ou opção errada. Também sai com 2 o erro inesperado, como o `proofs.md` que não pôde ser gravado: nesse caso as provas podem ter rodado | Corrigir o que a mensagem aponta |
 
 - **Tarefa pequena:** sem `plan.md` e com `tamanho: pequeno` no `context.md`, ele lê os passos do `architecture.md`. O passo 2 é a tarefa `1.2`. Nos outros tamanhos, a falta do `plan.md` sai com 2.
 - **O plano é a autorização.** Os comandos rodam no seu terminal como estão no `plan.md`. Em plano que você não escreveu, veja antes o que ele roda com `--dry-run`.
@@ -107,7 +107,7 @@ jarvis validate plan TASK-123            # confere o plan.md contra o architectu
 |---|---|---|
 | 0 | A forma está certa; pode haver avisos | Seguir. O aviso não reprova: veja se é texto do template que sobrou |
 | 1 | Há problemas | Corrigir cada linha apontada. Se o texto está certo, deixe como está |
-| 2 | Nada foi conferido: arquivo que não existe, chave inválida ou opção errada | Corrigir o que a mensagem aponta |
+| 2 | Nada foi conferido: arquivo que não existe, chave inválida, opção errada ou erro inesperado | Corrigir o que a mensagem aponta |
 
 - **O que ele confere no `architecture.md`:** seções do template, texto que sobrou dele, critérios `CA-NN`, a tabela dos nove assuntos e a conta da cobertura do card.
 - **O que ele confere no `plan.md`:** critérios e prova de cada tarefa, `Run` citado que não está no cabeçalho, critério sem tarefa, fase sem a tarefa de testes (`X.T`) e dependência entre fases.
@@ -198,7 +198,7 @@ Toda lição vem de um achado, e o `--sinal` diz qual:
 |---|---|---|
 | 0 | Feito, ou não havia nada a gravar: a mensagem diz qual | Seguir |
 | 1 | Há lição parecida, e nada foi gravado | Repetir com `--mesma L-NNN`, se é a mesma, ou com `--nova`, se é outra |
-| 2 | Recusado, e nada foi gravado: falta uma opção, o lugar não existe, possível segredo ou arquivo ilegível | Corrigir o que a mensagem aponta |
+| 2 | Recusado, e nada foi gravado: falta uma opção, o lugar não existe, possível segredo ou arquivo ilegível. Também sai com 2 o erro inesperado | Corrigir o que a mensagem aponta |
 
 - **`--area`:** `backend`, `frontend`, `qa`, `data`, `automation`, `platform` ou `geral`, que vale para toda tarefa. Mais de uma, separe por vírgula.
 - **`--lugar`:** um arquivo da sessão da tarefa (`verification.md#A1`) ou do workspace (`repo/caminho.js:12`). O comando confere se o arquivo existe, e não o item nem a linha.

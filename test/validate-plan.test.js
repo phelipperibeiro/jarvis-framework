@@ -2,6 +2,8 @@
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { runValidate } from "../bin/commands/validate.js";
 import { parsePlan } from "../bin/lib/proofs/plan-reader.js";
 import { readCriteriaSection } from "../bin/lib/validate/architecture.js";
@@ -422,4 +424,14 @@ test("validate plan: sem a seção de critérios, um problema só", () => {
   const r = runValidate({ _: ["plan", "ex-1"] }, w, { log: (l) => linhas.push(l) });
   assert.equal(r.code, 1);
   assert.match(linhas.join("\n"), /1 problema\b/);
+});
+
+test("validate: erro inesperado sai com 2", () => {
+  // O plan.md é uma pasta: o erro de leitura não é do documento.
+  const w = workspace({ [`${SESSAO}/plan.md`]: null });
+  mkdirSync(join(w, SESSAO, "plan.md"));
+  const { code, error, unexpected } = runValidate({ _: ["plan", "ex-1"] }, w);
+  assert.equal(code, 2);
+  assert.match(error, /^erro inesperado: .*EISDIR/);
+  assert.equal(unexpected, true);
 });

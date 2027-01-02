@@ -34,7 +34,15 @@ const session = (...entries) => doc("2027-01-02", ...entries);
 const page = (...entries) => doc("2026-12-01", ...entries);
 
 test("decisões: o template traz os sete campos e é aceito pela leitura", () => {
-  assert.deepEqual(DECISION_FIELDS, ["Decisão", "Motivo", "O que se perde", "Escopo", "Data", "Card", "Status"]);
+  assert.deepEqual(DECISION_FIELDS, [
+    "Decisão",
+    "Motivo",
+    "O que se perde",
+    "Escopo",
+    "Data",
+    "Card",
+    "Status",
+  ]);
   const template = readFileSync(TEMPLATE, "utf-8");
   const { entries, problems } = parseDecisions(template);
   assert.deepEqual(problems, []);
@@ -53,7 +61,10 @@ test("decisões: o frontmatter exige id, name e updated_at", () => {
     writeFileSync(file, session(entry("DEC-NOVA", "A")));
     assert.equal(validateFrontmatter(file, "decision-log").id, "DECISOES-loja");
     writeFileSync(file, "---\nlabels: decisao\n---\n");
-    assert.throws(() => validateFrontmatter(file, "decision-log"), /- id\n.*- name\n.*- updated_at/);
+    assert.throws(
+      () => validateFrontmatter(file, "decision-log"),
+      /- id\n.*- name\n.*- updated_at/
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -71,7 +82,10 @@ test("decisões: a nova recebe o maior número mais 1, e a primeira é DEC-001",
   const current = page(entry("DEC-007", "A"), entry("DEC-002", "B"));
   const next = mergeDecisions(current, session(entry("DEC-NOVA", "C")));
   assert.equal(next.decisions[0].id, "DEC-008");
-  assert.equal(next.text, doc("2027-01-02", entry("DEC-007", "A"), entry("DEC-002", "B"), entry("DEC-008", "C")));
+  assert.equal(
+    next.text,
+    doc("2027-01-02", entry("DEC-007", "A"), entry("DEC-002", "B"), entry("DEC-008", "C"))
+  );
 
   const thousand = mergeDecisions(page(entry("DEC-999", "A")), session(entry("DEC-NOVA", "B")));
   assert.equal(thousand.decisions[0].id, "DEC-1000");
@@ -127,12 +141,21 @@ test("decisões: entrada nova sem um campo é recusada com o título e o campo",
 });
 
 test("decisões: substituir número inexistente ou já substituído é recusado", () => {
-  const current = page(entry("DEC-001", "A"), entry("DEC-002", "B", { Status: "substituída por DEC-001" }));
+  const current = page(
+    entry("DEC-001", "A"),
+    entry("DEC-002", "B", { Status: "substituída por DEC-001" })
+  );
   const replacing = (title, ids) => entry("DEC-NOVA", title, { Substitui: ids });
-  const merge = (...entries) => () => mergeDecisions(current, session(...entries));
+  const merge =
+    (...entries) =>
+    () =>
+      mergeDecisions(current, session(...entries));
   assert.throws(merge(replacing("C", "DEC-009")), /"C" substitui DEC-009, que não existe/);
   assert.throws(merge(replacing("C", "DEC-002")), /"C" substitui DEC-002, que já foi substituída/);
-  assert.throws(merge(replacing("C", "DEC-001"), replacing("D", "DEC-001")), /"D" substitui DEC-001, que já foi substituída/);
+  assert.throws(
+    merge(replacing("C", "DEC-001"), replacing("D", "DEC-001")),
+    /"D" substitui DEC-001, que já foi substituída/
+  );
   assert.throws(merge(replacing("C", "a antiga")), /"C" tem "Substitui: a antiga"/);
 });
 
@@ -144,10 +167,18 @@ test("decisões: página com número repetido ou entrada fora do formato é recu
     [page(entry("DEC-1", "A")), "## DEC-1", "não segue"],
     [page("## Observações\n"), "## Observações", "não segue"],
     [page(`#${entry("DEC-001", "A")}`), "### DEC-001", "não segue"],
-    [page(entry("DEC-005", "A").replace("## ", "##"), entry("DEC-001", "C")), "##DEC-005", "não segue"],
+    [
+      page(entry("DEC-005", "A").replace("## ", "##"), entry("DEC-001", "C")),
+      "##DEC-005",
+      "não segue",
+    ],
     [page(entry("DEC-001", "A"), `#${entry("DEC-002", "B")}`), "### DEC-002", "não segue"],
     [page(entry("DEC-001", "A").replace("## ", " ## ")), " ## DEC-001", "não segue"],
-    [page(entry("DEC-001", "A").replace(/^## .*$/m, "**DEC-001 — A**")), "**Decisão:**", 'campo "Decisão" fora de uma decisão'],
+    [
+      page(entry("DEC-001", "A").replace(/^## .*$/m, "**DEC-001 — A**")),
+      "**Decisão:**",
+      'campo "Decisão" fora de uma decisão',
+    ],
     [page(entry("DEC-001", "A", { Motivo: null })), "## DEC-001", 'sem o campo "Motivo"'],
     [page(entry("DEC-001", "A", { Status: "talvez" })), "Status", 'status "talvez"'],
     [page(`${entry("DEC-001", "A")}- **Motivo:** outro\n`), "outro", 'repete o campo "Motivo"'],
@@ -156,20 +187,52 @@ test("decisões: página com número repetido ou entrada fora do formato é recu
   for (const [text, at, message] of cases) {
     assert.throws(
       () => mergeDecisions(text, incoming),
-      (error) => error.message.includes(`linha ${lineOf(text, at)}: `) && error.message.includes(message),
+      (error) =>
+        error.message.includes(`linha ${lineOf(text, at)}: `) && error.message.includes(message),
       message
     );
   }
 });
 
+test("decision-log: DEC-NOVA na página publicada recusa o lote, com a linha", () => {
+  const incoming = session(entry("DEC-NOVA", "Z"));
+  const lineOf = (text) => text.split("\n").findIndex((l) => l.startsWith("## DEC-NOVA")) + 1;
+  for (const text of [
+    page(entry("DEC-002", "A"), entry("DEC-NOVA", "Copiada")),
+    page(entry("DEC-NOVA", "Copiada")),
+  ]) {
+    assert.throws(
+      () => mergeDecisions(text, incoming),
+      (error) =>
+        error.message.includes(
+          `linha ${lineOf(text)}: "Copiada" está sem número na página publicada`
+        ) &&
+        error.message.includes("troque DEC-NOVA pelo DEC-NNN dela") &&
+        !error.message.includes("NaN")
+    );
+  }
+  // Na sessão, DEC-NOVA continua sendo o certo, e a numeração segue do maior número.
+  const merged = mergeDecisions(page(entry("DEC-002", "A")), incoming);
+  assert.deepEqual(merged.decisions, [{ id: "DEC-003", title: "Z", added: true }]);
+});
+
 test("decisões: arquivo da sessão vazio, com número à mão, repetido ou já substituído é recusado", () => {
-  const merge = (...entries) => () => mergeDecisions(null, session(...entries));
+  const merge =
+    (...entries) =>
+    () =>
+      mergeDecisions(null, session(...entries));
   assert.throws(merge(), /nenhuma decisão no arquivo/);
   assert.throws(merge(entry("DEC-004", "A")), /DEC-004 "A" já traz número/);
   // Sem a recusa, a decisão do título errado se perderia e a outra seria publicada com sucesso.
-  assert.throws(merge(`#${entry("DEC-NOVA", "X")}`, entry("DEC-NOVA", "Y")), /"### DEC-NOVA — X" não segue/);
+  assert.throws(
+    merge(`#${entry("DEC-NOVA", "X")}`, entry("DEC-NOVA", "Y")),
+    /"### DEC-NOVA — X" não segue/
+  );
   assert.throws(merge(entry("DEC-NOVA", "A"), entry("DEC-NOVA", "A")), /"A" aparece duas vezes/);
-  assert.throws(merge(entry("DEC-NOVA", "A", { Status: "substituída por DEC-001" })), /precisa do status "ativa"/);
+  assert.throws(
+    merge(entry("DEC-NOVA", "A", { Status: "substituída por DEC-001" })),
+    /precisa do status "ativa"/
+  );
 });
 
 test("decisões: subtítulo e item em negrito dentro da entrada são texto livre", () => {

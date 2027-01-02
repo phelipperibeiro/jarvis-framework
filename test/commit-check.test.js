@@ -370,6 +370,53 @@ test("jarvis commit-check: lê a mensagem do arquivo", (t) => {
   assert.equal(jarvis(repo, "MSG").status, 0);
 });
 
+test("commit-check: commentChar auto não apaga o assunto que começa por #", (t) => {
+  const TESOURA = "------------------------ >8 ------------------------";
+  const mensagem = "#42 feat: segunda\n\nRefs: #42\n";
+  // Com a tesoura, o caractere é o dela; sem ela, nada é tirado.
+  assert.equal(
+    cleanMessageFile(`${mensagem}; Please enter\n; ${TESOURA}\ndiff --git a/x b/x`, "auto"),
+    `${mensagem}`
+  );
+  assert.equal(cleanMessageFile(`${mensagem}; Please enter`, "auto"), `${mensagem}; Please enter`);
+  assert.equal(
+    cleanMessageFile(`${mensagem}x ${TESOURA}\ndiff`, "auto"),
+    `${mensagem}x ${TESOURA}\ndiff`
+  );
+
+  // O amend de verdade, com o hook instalado: o git escolhe outro caractere e mantém o assunto.
+  const { raiz, repo, git } = repositorio(t, { branch: "feature/42-assinatura" });
+  assert.equal(jarvis(repo, "--install-hook").status, 0);
+  const PATH = caminho(raiz, ATUAL);
+  git("config", "core.commentChar", "auto");
+  assert.equal(commitar(repo, PATH, "#42 feat: segunda\n\nRefs: #42").status, 0);
+  for (const extra of [[], ["-v"]]) {
+    const amend = spawnSync("git", ["commit", "-q", "--allow-empty", "--amend", ...extra], {
+      cwd: repo,
+      encoding: "utf8",
+      // Um editor que não muda nada: com ele, o git grava os comentários no arquivo da mensagem.
+      env: ambiente({ PATH, GIT_EDITOR: `"${process.execPath}" -e ""` }),
+    });
+    assert.equal(amend.status, 0, amend.stderr);
+  }
+  assert.equal(git("log", "-1", "--format=%s").trim(), "#42 feat: segunda");
+});
+
+test("commit-check: commentString e valor de mais de um caractere valem como prefixo", (t) => {
+  assert.equal(cleanMessageFile("fix: a\n// nota\n# título", "//"), "fix: a\n\n# título");
+  const { repo, git } = repositorio(t);
+  const arquivo = join(repo, "MSG");
+  writeFileSync(arquivo, "// comentário\nfeat: criar\n\nRefs: 297\n");
+  git("config", "core.commentChar", "//");
+  assert.equal(jarvis(repo, "MSG").status, 0);
+  // Com as duas chaves, vale o core.commentString.
+  git("config", "core.commentChar", ";");
+  git("config", "core.commentString", "//");
+  assert.equal(jarvis(repo, "MSG").status, 0);
+  writeFileSync(arquivo, "; comentário\nfeat: criar\n\nRefs: 297\n");
+  assert.equal(jarvis(repo, "MSG").status, 1);
+});
+
 test("jarvis commit-check: convenção não entendida sai com 0 e avisa", (t) => {
   const { repo } = repositorio(t, { arquivos: { "AGENTS.md": "## Commits\nSeja breve.\n" } });
   const { status, stderr } = jarvis(repo, "--message", "qualquer texto");
