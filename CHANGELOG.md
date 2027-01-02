@@ -6,7 +6,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 
 > Versões anteriores a `2.1.1` não foram documentadas retroativamente neste changelog — o histórico detalhado dessas versões continua disponível via `git log`.
 
-## [Unreleased]
+## [9.3.0] - 2027-01-02
 
 ### Added
 - **`jarvis eng-global-lessons`: lições entre tarefas, para não repetir o mesmo erro (#309)**: `add` registra uma lição ligada a um achado (`--sinal`, `--area`, `--tarefa`, `--lugar`), `list` mostra, `penalize` marca a que atrapalhou e `prune` remove as candidatas com mais de 45 dias. Uma tarefa deixa a lição `candidata`, duas a confirmam e duas penalidades a suspendem. Lição parecida sai com 1, sem gravar, até a pessoa dizer se é a mesma; origem que não existe ou possível segredo sai com 2. Os dados ficam em `$SESSIONS_DIR/lessons.json`, só na máquina da pessoa. Ideia adaptada do `tlc-spec-driven`, de Felipe Rodrigues / Tech Leads Club (CC-BY-4.0)
