@@ -77,13 +77,21 @@ Pergunte com `AskUserQuestion`: **"O que fazer com o PR?"**
 
 ## Fase 1: Validação Pré-PR
 
-**Conferência com o git.** Antes de rodar qualquer comando abaixo, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md` e siga-a: os testes têm de rodar na branch certa. Aqui ela só mostra: o `plan.md` não muda. A mudança sem commit é perguntada na 2.3.
+**Conferência com o git.** Antes de rodar qualquer comando abaixo, leia `$IDE/rules-on-demand/engineering/eng.reconcile-rules.md` e siga-a: os testes têm de rodar na branch certa. Aqui ela só mostra: o `plan.md` não muda. Se houver mudança sem commit, faça agora a pergunta da 2.3, antes de conferir ou rodar as provas: elas têm de conferir o commit que vai no PR.
 
 ### 1.1 Executar Testes, Build, Tipos e Lint
 
 **Tarefa `pequeno` sem `plan.md`** (`tamanho` do `context.md`): onde este comando diz plano ou `plan.md`, vale a seção "Passos" do `architecture.md` ("Documento por tamanho" de `$IDE/rules-on-demand/engineering/eng.start-rules.md`). O documento curto é o esperado: a falta do `plan.md` e das outras seções não é problema.
 
-Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, os de todos os que a branch altera.
+**Provas primeiro.** Quando o plano tem `Prova:`, veja o `proofs.md` da sessão, para todos os repositórios que a branch altera:
+
+- **Está em dia e verde:** o `Escopo:` é `plano inteiro`, o `Resultado:` é ✅ e, em cada repositório, o `Commit:` é o `HEAD` e a linha "Mudança sem commit" diz `nenhuma`. Use o resultado gravado e não rode nada do que as provas cobrem. Mostre uma linha: `✅ Provas lidas do proofs.md ({contagem do Resultado}, commit {sha}).`
+- **Não está em dia, ou não existe:** rode `jarvis proofs {TASK_MANAGER_KEY}` uma vez e mostre a linha de resultado que ele imprime. O que acabou de rodar vale, mesmo com arquivo deixado fora do PR (2.3).
+- **Fora das provas:** se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez; se ele não tem prova nenhuma ou só tem prova `manual:`, rode também o `Build`.
+- **Prova ou comando do `Build` vermelho, no que foi lido ou no que rodou:** pare aqui, antes do push, e mostre o que falhou. Vermelho não é pendência: a 1.3 não oferece seguir com ele. Depois da correção (1.2), volte ao começo da Fase 1.
+- **Sem `Prova:` no plano, sem o comando** (`proofs` não aparece em `jarvis --help`) **ou com saída 2:** siga o caminho abaixo. Nos dois últimos casos, avise antes: `ℹ️ Provas não conferidas pelo jarvis proofs ({comando ausente | motivo da saída 2}): rodo os comandos do plano.` Plano sem aprovação não é aprovado aqui.
+
+**Caminho sem as provas.** Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, os de todos os que a branch altera.
 
 - **Qualquer falha para aqui.** Não troque o comando por outro nem esconda a saída.
 - **`Run: nenhum (conferência manual)`:** mostre o que a tabela "Camadas e testes" manda conferir à mão e registre "sem testes automatizados"; não diga que os testes passaram. `Build: nenhum`: nada a rodar.
@@ -102,6 +110,35 @@ Para mudanças significativas, use a base [eng-qa](../../skills/eng-qa/SKILL.md)
 **Se qualquer validação falhar:**
 → Corrigir os problemas antes de prosseguir
 → Informar o usuário sobre os erros
+
+### 1.3 Pendências
+
+Com as provas verdes, junte o que a sessão ainda tem aberto, sem corrigir nada aqui. Documento que não existe não é pendência.
+
+| Pendência | Onde ler | Já respondida quando | Comando que resolve |
+|---|---|---|---|
+| Fase ou tarefa (na tarefa `pequeno`, passo) que não está `[Completada ✅]` | `plan.md` (ou "Passos" do `architecture.md`) | Nunca: é sempre perguntada | `/eng.work {TASK_MANAGER_KEY}` |
+| Achado `aberto` | Coluna "Fechado em" do `verification.md` | `Respondido durante a execução:` cita o número do achado | `/eng.work {TASK_MANAGER_KEY}` |
+| Lacuna 🔴 sem decisão | Coluna "Decisão" do `gate-checklist.md` (a rodada mais recente) | Nunca: é sempre perguntada | `/eng.pre-pr {TASK_MANAGER_KEY}` |
+| Lacuna 🔴 com `🔧 Corrigir`, mostrada como "marcada para corrigir, sem confirmação" | O mesmo `gate-checklist.md` | O relatório tem a aprovação gravada ("Aprovação gravada" de `eng.transitions-rules.md`) | `/eng.pre-pr {TASK_MANAGER_KEY}` |
+
+Lacuna 🔴 com `👍 Aceitar: motivo` já está decidida e não entra na lista. Na dúvida se a resposta gravada é daquela pendência, ela não vale: pergunte. Cada fase aberta conta como uma pendência, com as tarefas abertas dela na mesma linha.
+
+- **Nenhuma pendência:** mostre `✅ Nenhuma pendência na sessão.` e siga, sem pergunta.
+- **Com pendência:** liste todas numa mensagem só, uma por linha, com o comando que resolve cada uma e, nas já respondidas, `(já aceita)`.
+  - **Todas já respondidas:** siga, sem perguntar de novo.
+  - **Alguma sem resposta:** faça **uma** pergunta com `AskUserQuestion`, com qualquer escolha da Fase 0, citando só as que não têm resposta: **"Restam {n} pendências sem resposta. Como seguir?"**
+    - **Parar aqui para resolver:** o comando termina, e nada é enviado.
+    - **Seguir e registrar no PR (como hoje):** o comando continua.
+
+  Sem resposta, não há push nem PR.
+- **O que segue vai para o PR:** toda pendência da lista, perguntada agora ou já aceita, entra em "Pendências aceitas" do `pull-request.md` (4.1).
+
+**Avisos**, uma linha cada, sem pergunta e sem ir para o PR:
+
+- sessão sem `gate-checklist.md`: `ℹ️ O /eng.pre-pr não rodou nesta tarefa.`
+- prova `manual:` marcada `(a conferir)` no plano: `ℹ️ Provas manuais a conferir: {tarefas}.`
+- `architecture.md` ou `plan.md` (na tarefa `pequeno`, só o `architecture.md`) sem a aprovação gravada, ou com a forma do Advisor ("Aprovação gravada" de `eng.transitions-rules.md`): `ℹ️ {documento} sem aprovação explícita.`
 
 ---
 
@@ -141,10 +178,12 @@ git log {BRANCH_BASE}..HEAD --oneline
 
 Deve listar os commits das fases implementadas no `eng.work`.
 
+**Esta pergunta é feita no começo da Fase 1**, antes das provas. Aqui, só pergunte de novo se surgiu mudança depois dela (por exemplo, a correção de um teste vermelho). Nesse caso, se a resposta gerar commit, volte à 1.1: as provas precisam ser do novo `HEAD`.
+
 **Se houver mudanças não commitadas** (ex: ajuste manual fora do `eng.work`, ou correção da Fase 1), liste os arquivos e pergunte com `AskUserQuestion`, com qualquer escolha da Fase 0, inclusive "Publicar sem revisar o texto": **"Há mudança sem commit: {arquivos}. O que fazer?"**
 
 - **Commitar e incluir no PR:** um commit com esses arquivos, como abaixo.
-- **Deixar fora do PR:** os arquivos ficam no diretório de trabalho. Se algum for código, avise que os testes da Fase 1 rodaram com ele.
+- **Deixar fora do PR:** os arquivos ficam no diretório de trabalho. Se algum for código, avise que os testes da Fase 1 rodaram com ele e registre os arquivos em "Pendências aceitas" (4.1).
 - **Parar aqui:** o comando termina, e nada é enviado.
 
 Nunca commite nem descarte sem essa resposta.
@@ -205,6 +244,14 @@ Use **MR** se GitLab, **PR** se GitHub.
 ### 4.1 Gerar `pull-request.md` na sessão
 
 Escreva o título e a descrição do PR em **`$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/pull-request.md`** (primeira linha `# {título}`, depois o corpo). Se a sessão tiver o `gate-checklist.md` do `eng.pre-pr`, use o PR Brief e as decisões da rodada mais recente (o `gate-checklist.md`; as rodadas anteriores, `gate-checklist-rodada-{N}.md`, são histórico). **Sem o `gate-checklist.md`**, leia a seção 8 do `architecture.md` e, se houver questão `⏸️ Adiada`, liste cada uma na descrição: `Questões adiadas: {Qn}: {questão} — suposição adotada: {suposição}`. Os labels sugeridos do PR Brief **não** entram no corpo do PR nem na criação do MR (o `jarvis vcs create-merge` não põe label): eles aparecem na mensagem final (7.3), para a pessoa adicionar no host.
+
+**Pendências aceitas.** Se a 1.3 seguiu com pendência, ou se a 2.3 deixou código fora do PR, acrescente a seção `## Pendências aceitas` no fim do corpo, com qualquer template:
+
+- uma linha por pendência: o que ficou aberto, em linguagem de quem revisa, e `já aceita` ou `aceita ao abrir o PR`;
+- com código deixado fora: `As provas rodaram com arquivos fora do PR: {lista}`;
+- sem repetir o que já veio do PR Brief (a pendência que está nos dois fica só nesta seção), sem link da sessão e sem trecho de saída de comando: o PR é lido por quem não tem a sessão.
+
+Sem nenhuma das duas, a seção não existe.
 
 Template, nesta ordem (o primeiro que existir):
 

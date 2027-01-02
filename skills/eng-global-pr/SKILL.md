@@ -77,7 +77,9 @@ Use `/eng.work {TASK_MANAGER_KEY}` para implementar.
 
 ### 1. Validação de Qualidade
 
-Executar validações obrigatórias:
+**Chamado pelo `/eng.pr`:** vale o resultado da Fase 1 dele (provas e pendências). Não rode nada de novo e siga para o passo 2.
+
+**Usado sozinho**, execute as validações obrigatórias:
 
 Rode os comandos do cabeçalho do `plan.md` da sessão (`Run` e `Build`), um de cada vez, na pasta indicada, sem esconder a saída. Em tarefa `pequeno` (`tamanho` do `context.md`) sem `plan.md`, eles estão no início da seção "Passos" do `architecture.md`. Sem `plan.md`, ou sem esses comandos nele: procure no `context.md` da sessão, depois nos arquivos do projeto (`$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto") e pergunte o que não achar. Nunca invente o comando. Com `Run: nenhum (conferência manual)`, mostre o que a tabela "Camadas e testes" manda conferir à mão e não diga que os testes passaram; com `Build: nenhum`, nada a rodar.
 
