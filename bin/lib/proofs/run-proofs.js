@@ -57,6 +57,23 @@ const RESULT_AFTER_RE =
 /** O nome até o fim da linha, com ou sem o parâmetro colado. */
 const END_AFTER_RE = /^(?:\[[^\]]*\])?\s*$/;
 
+/** `>` ou `›` logo antes do nome: um arquivo ou um grupo, mas também `[info] > {nome}` num log. */
+const GROUP_BEFORE_RE = /(?:^|\s)[>›]\s+$/;
+
+/** Marca de resultado no começo da linha. */
+const LINE_MARK_RE = /^\s*(?:[✓✔√]|(?:not )?ok(?: \d+)?(?=\s)|PASS(?:ED)?\b|Passed\b)/;
+
+/** Arquivo de teste (`a.test.js`, `a.spec.ts:3:1`, `a_test.go`) ou caminho com extensão. */
+const TEST_FILE_RE =
+  /^(?:\S*[._-](?:test|spec)\.\w+|\S*_test\.\w+|\S*\/\S*\.\w+)(?::\d+(?::\d+)?)?$/;
+
+/**
+ * Depois de `>` ou `›`, o nome até o fim da linha só conta se a linha tem outro sinal de que é um
+ * resultado: a marca no começo ou um arquivo de teste antes do nome. Sem isso, é uma linha de log.
+ */
+const hasResultSign = (before) =>
+  LINE_MARK_RE.test(before) || before.split(/\s+/).some((part) => TEST_FILE_RE.test(part));
+
 /**
  * A linha mostra que o teste rodou? O nome precisa estar inteiro nela, fora da linha de início e da de
  * teste pulado; basta uma ocorrência assim. No começo da linha, ou depois da palavra `test`, ele só
@@ -75,7 +92,8 @@ export function showsTestRan(line, name) {
       const before = candidate.slice(0, at);
       const after = candidate.slice(at + wanted.length);
       const whole = BEFORE_RE.test(before)
-        ? RESULT_AFTER_RE.test(after) || END_AFTER_RE.test(after)
+        ? RESULT_AFTER_RE.test(after) ||
+          (END_AFTER_RE.test(after) && (!GROUP_BEFORE_RE.test(before) || hasResultSign(before)))
         : (!before.trim() || TEST_BEFORE_RE.test(before)) && RESULT_AFTER_RE.test(after);
       if (!whole) continue;
       const skipped =
