@@ -77,7 +77,7 @@ test("eng.pr: proofs.md ausente ou desatualizado refaz as provas uma vez", () =>
   exige(PR, linha(PR, provas, "- **Não está em dia, ou não existe:**"), [/rode `jarvis proofs \{TASK_MANAGER_KEY\}` uma vez e mostre a linha de resultado/]);
   exige(PR, linha(PR, provas, "- **Fora das provas:**"), [
     /nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez/,
-    /só tem prova `manual:`, rode também o `Build`/,
+    /não tem prova nenhuma ou só tem prova `manual:`, rode também o `Build`/,
   ]);
 });
 
@@ -144,7 +144,8 @@ test("eng.pr: fase aberta, achado aberto e 🔴 sem decisão saem numa lista, co
     const l = linha(PR, pendencias, comeco);
     assert.ok(l.includes(arquivo) && l.endsWith(`| ${comando} |`), `${PR}: "${comeco}" sem ${arquivo} ou ${comando}. ${DE_PROPOSITO}`);
   }
-  exige(PR, pendencias, [/na tarefa `pequeno`, passo/, /Cada fase aberta conta como uma pendência/, /liste todas numa mensagem só, uma por linha, com o comando que resolve cada uma/]);
+  exige(PR, linha(PR, pendencias, "| Fase ou tarefa"), [/na tarefa `pequeno`, passo\) que não está `\[Completada ✅\]`/]);
+  exige(PR, pendencias, [/Cada fase aberta conta como uma pendência/, /liste todas numa mensagem só, uma por linha, com o comando que resolve cada uma/]);
   // As colunas citadas existem nos documentos que os comandos gravam.
   assert.match(read("templates/engineering/verification-template.md"), /\| Fechado em \|/);
 });
@@ -155,7 +156,7 @@ test("eng.pr: a pergunta das pendências é uma só, com os mesmos rótulos da t
   const opcoes = ["Parar aqui para resolver", "Seguir e registrar no PR (como hoje)"];
   assert.equal(pendencias.split(pergunta).length - 1, 1, `${PR}: uma pergunta só. ${DE_PROPOSITO}`);
   assert.deepEqual([...pendencias.matchAll(/^ {4}- \*\*(.+?):\*\*/gm)].map((m) => m[1]), opcoes, DE_PROPOSITO);
-  exige(PR, pendencias, [/`AskUserQuestion`, com qualquer escolha da Fase 0/]);
+  exige(PR, pendencias, [/\*\*Alguma sem resposta:\*\* faça \*\*uma\*\* pergunta com `AskUserQuestion`, com qualquer escolha da Fase 0/]);
   const transicao = linha(TRANSICOES, read(TRANSICOES), "| `eng.pr` | Fase 1.3");
   assert.ok(transicao.includes(`"${pergunta}"`) && transicao.endsWith(`| ${opcoes.join(" · ")} |`), `${TRANSICOES}: ${DE_PROPOSITO}`);
 });
@@ -193,8 +194,8 @@ test("eng.pr: etapa pulada, prova manual e documento sem aprovação geram só a
   exige(PR, avisos, [
     /^\*\*Avisos\*\*, uma linha cada, sem pergunta e sem ir para o PR/,
     /sem `gate-checklist\.md`: `ℹ️ O \/eng\.pre-pr não rodou/,
-    /prova `manual:` marcada `\(a conferir\)`/,
-    /sem a aprovação gravada, ou com a forma do Advisor/,
+    /prova `manual:` marcada `\(a conferir\)` no plano: `ℹ️ Provas manuais a conferir: \{tarefas\}\.`/,
+    /^- `architecture\.md` ou `plan\.md` .*sem a aprovação gravada, ou com a forma do Advisor.*: `ℹ️ \{documento\} sem aprovação explícita\.`$/m,
   ]);
   assert.equal(avisos.split("\n").filter((l) => l.startsWith("- ")).length, 3, `${PR}: três avisos. ${DE_PROPOSITO}`);
 });
@@ -217,10 +218,11 @@ test("eng-global-pr: chamado pelo eng.pr não roda os testes de novo", () => {
 
 test("guia do eng.pr: explica as provas aproveitadas, as pendências e a pergunta", () => {
   exige(GUIA, read(GUIA), [
-    /Com o `proofs\.md` verde, do plano inteiro e do commit atual, usa o resultado e não roda os testes/,
+    /Com o `proofs\.md` verde, do plano inteiro e do commit atual, usa o resultado e não roda os testes; se ele falta ou está desatualizado, roda o `jarvis proofs` uma vez/,
     /\*\*Só quando há pendência sem resposta:\*\*.*\*\*Parar aqui para resolver\*\* ou \*\*Seguir e registrar no PR \(como hoje\)\*\*/,
   ]);
   exige(GUIA, secao(GUIA, "Pendências antes do PR"), [
+    /^\| Fase, tarefa ou passo não completado \| `\/eng\.work` \|$/m,
     /`verification\.md`/,
     /`gate-checklist\.md`/,
     /não é perguntado de novo/,
