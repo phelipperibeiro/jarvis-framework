@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runValidate } from "../bin/commands/validate.js";
 import { parsePlan } from "../bin/lib/proofs/plan-reader.js";
+import { readCriteriaSection } from "../bin/lib/validate/architecture.js";
 import { PLAN_RULES, validatePlan } from "../bin/lib/validate/plan.js";
 import {
   ARQUITETURA,
@@ -379,4 +380,46 @@ test("validate plan: tarefa ou fase com número repetido é erro, com a linha", 
     [`${SESSAO}/plan.md`]: `${PLANO.trimEnd()}\n\n## FASE 1: Fase repetida [Não Iniciada ⏳]\n`,
   });
   assert.equal(runValidate({ _: ["plan", "ex-1"] }, w).code, 1);
+});
+
+const TITULO_CRITERIOS = "### 1.4 Critérios de aceite";
+
+test("validate plan: seção de critérios em título de nível 2 é reconhecida", () => {
+  const validar = (architecture) => validatePlan(PLANO, { architecture, template: MODELO_PLANO });
+  assert.deepEqual(validar(ARQUITETURA), []);
+  for (const titulo of [
+    "## Critérios de aceite",
+    "# Critérios de Aceite",
+    "#### 1.4 Critérios de aceite",
+  ]) {
+    assert.deepEqual(validar(trocar(ARQUITETURA, TITULO_CRITERIOS, titulo)), [], titulo);
+  }
+
+  // Com dois títulos que casam, vale o primeiro; um título parecido não é a seção.
+  const dois = [
+    "## Critérios de aceite",
+    "- **CA-01** — O sistema DEVE a",
+    "## Outros critérios de aceite",
+    "- **CA-02** — O sistema DEVE b",
+  ];
+  assert.deepEqual(
+    readCriteriaSection(dois.join("\n")).items.map((c) => c.id),
+    ["CA-01"]
+  );
+  const parecido = "#### 6.5.5 Critérios de Aceite para Testes\n- [ ] **CA-01** — O sistema DEVE a";
+  assert.equal(readCriteriaSection(parecido).found, false);
+});
+
+test("validate plan: sem a seção de critérios, um problema só", () => {
+  const semSecao = trocar(ARQUITETURA, TITULO_CRITERIOS, "### 1.4 Metas");
+  const problemas = validatePlan(PLANO, { architecture: semSecao, template: MODELO_PLANO });
+  assert.deepEqual(erros(problemas), ["criterio-inexistente"]);
+  assert.match(problemas[0].message, /o architecture\.md não tem a seção "Critérios de aceite"/);
+  assert.equal(problemas[0].line, linhaDe(PLANO, "**Critérios:** CA-"));
+
+  const w = workspace({ [`${SESSAO}/architecture.md`]: semSecao });
+  const linhas = [];
+  const r = runValidate({ _: ["plan", "ex-1"] }, w, { log: (l) => linhas.push(l) });
+  assert.equal(r.code, 1);
+  assert.match(linhas.join("\n"), /1 problema\b/);
 });

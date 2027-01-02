@@ -325,6 +325,42 @@ test("validate architecture: cobertura que falta, não fecha ou não bate com a 
   assert.deepEqual(conferir(umaQuestao), []);
 });
 
+const BLOCO_COBERTURA = /Cobertura do card:[\s\S]*?\[Q1\]\(#q1\)/.exec(ARQUITETURA)[0];
+
+test("validate architecture: itens das instruções de entrega não contam como lista da cobertura", () => {
+  const ENTREGA = "Instruções de entrega:\n\n- branch a partir da main\n- um PR único";
+  const comBloco = (bloco) => conferir(estragar(BLOCO_COBERTURA, bloco));
+  // A lista dos dois requisitos falta: os itens da entrega não a substituem.
+  const falta = comBloco(`${COBERTURA}\n\n${ENTREGA}`);
+  assert.deepEqual(erros(falta), ["cobertura-lista"]);
+  assert.match(falta[0].message, /tem 0 itens, mas a conta diz 2/);
+  // Sem nada fora dos critérios, os itens da entrega não viram lista.
+  const zero = "Cobertura do card: 5 requisitos, 5 em critérios, 0 fora do escopo, 0 em questões";
+  assert.deepEqual(comBloco(`${zero}\n\n${ENTREGA}`), []);
+  assert.deepEqual(comBloco(`${zero}\n\nInstruções de entrega:\n- branch\n  a partir da main`), []);
+  // As instruções antes ou depois da lista não mudam a contagem dela.
+  const lista = "- PDF → fora do escopo (1.3): próxima versão\n- Prazo → [Q1](#q1)";
+  assert.deepEqual(comBloco(`${COBERTURA}\n\n${ENTREGA}\n\n${lista}`), []);
+  assert.deepEqual(comBloco(`${COBERTURA}\n\n${lista}\n\n${ENTREGA}`), []);
+  assert.deepEqual(comBloco(`${COBERTURA}\n\nInstruções de entrega: PR único.\n\n${lista}`), []);
+  assert.deepEqual(comBloco(`${COBERTURA}\n\nNão viraram critério:\n\n${lista}`), []);
+});
+
+test("validate architecture: cobertura dentro de citação é contada", () => {
+  const citar = (texto) =>
+    texto
+      .split("\n")
+      .map((l) => (l ? `> ${l}` : ">"))
+      .join("\n");
+  const comBloco = (bloco) => conferir(estragar(BLOCO_COBERTURA, citar(bloco)));
+  assert.deepEqual(comBloco(BLOCO_COBERTURA), []);
+  const umItem = comBloco(BLOCO_COBERTURA.replace(/\n- Prazo.*$/, ""));
+  assert.deepEqual(erros(umItem), ["cobertura-lista"]);
+  assert.match(umItem[0].message, /tem 1 itens, mas a conta diz 2/);
+  const entrega = `${BLOCO_COBERTURA}\n\nInstruções de entrega:\n- um PR único`;
+  assert.deepEqual(comBloco(entrega), []);
+});
+
 // --- Documento correto escrito de outro jeito ------------------------------------------------
 
 test("validate architecture: jeitos diferentes de escrever o mesmo não reprovam", () => {

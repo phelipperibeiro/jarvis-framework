@@ -44,8 +44,8 @@ export const ARCHITECTURE_RULES = Object.freeze({
   "cobertura-lista": "error",
 });
 
-const isCriteriaSection = ({ level, title }) =>
-  level === 3 && normalize(title).endsWith("criterios de aceite");
+// Em qualquer nível: o `eng.rpa.robot` e o `eng.debug` não fixam o nível do título (#333).
+const isCriteriaSection = ({ title }) => normalize(title).endsWith("criterios de aceite");
 const isTopicsSection = ({ level, title }) => level === 3 && /nove assuntos/i.test(title);
 const isQuestionsSection = ({ level, title }) =>
   level === 2 && /quest(ão|ões) em aberto/i.test(title);
@@ -408,15 +408,33 @@ function checkCoverage(lines, { template, old, isTemplateLine }, add) {
   }
   let listed = 0;
   let base = null;
-  for (const { text: line } of lines.slice(index + 1)) {
-    if (!line.trim()) continue;
+  // Depois de "Instruções de entrega:" sem texto na linha, os itens são dela, e não da cobertura.
+  let delivery = null;
+  for (const { text } of lines.slice(index + 1)) {
+    // A cobertura pode estar numa citação, como o rótulo dela.
+    const line = text.replace(/^\s*>\s?/, "");
+    if (!line.trim()) {
+      if (delivery === "items") delivery = null;
+      continue;
+    }
     const isItem = ITEM_RE.test(line.trimStart());
+    if (delivery) {
+      if (isItem || /^\s/.test(line)) {
+        delivery = "items";
+        continue;
+      }
+      delivery = null;
+    }
     if (isItem) base ??= indentOf(line);
     // Subitem e continuação não contam nem encerram a lista.
     if (isItem ? indentOf(line) >= base + 2 : /^\s/.test(line)) continue;
     if (!isItem) {
+      const label = plain(line);
+      const isDelivery = /^\W*Instruções de entrega/i.test(label);
+      if (isDelivery && /:$/.test(label.trim())) delivery = "label";
       // Uma linha que apresenta a lista ou as instruções de entrega podem vir antes dela.
-      if (listed === 0 && /:$|^\W*Instruções de entrega/i.test(plain(line))) continue;
+      if (listed === 0 && (isDelivery || /:$/.test(label))) continue;
+      if (delivery) continue;
       break;
     }
     listed++;

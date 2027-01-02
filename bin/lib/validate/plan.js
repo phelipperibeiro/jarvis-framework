@@ -45,7 +45,7 @@ const TASK_WORDS = {
   place: "cite-o na tarefa que o atende ou crie a tarefa",
 };
 
-function checkTaskCriteria(task, { old, live, known, words }, add) {
+function checkTaskCriteria(task, { old, live, known, words, noSection }, add) {
   const { id, line, criteria } = task;
   if (!criteria) {
     add(
@@ -69,6 +69,7 @@ function checkTaskCriteria(task, { old, live, known, words }, add) {
         : "cite os CA-NN ou escreva nenhum (preparação: o que prepara)"
     );
   }
+  if (noSection) return;
   for (const ca of criteria.ids.filter((x) => !live.has(x))) {
     addUnknown(ca, criteria.line, words.the(id), known, add);
   }
@@ -97,8 +98,10 @@ export function validatePlan(raw, { architecture, template }) {
   const plan = parsePlan(text);
   const { lines } = readLines(text);
   const isTemplateLine = templateLineTest(template);
-  const { items, anyId } = readCriteriaSection(architecture);
+  const { items, anyId, found } = readCriteriaSection(architecture);
   const old = !anyId;
+  // Cita CA-NN, mas não tem a seção: um problema só, e não um por citação (#333).
+  const noSection = anyId && !found;
 
   checkPlaceholders(lines, isTemplateLine, add);
   const leftover = new Set(lines.filter((l) => isTemplateLine(l.text)).map((l) => l.number));
@@ -117,7 +120,16 @@ export function validatePlan(raw, { architecture, template }) {
     return problems;
   }
 
-  checkTasks(plan, { items, old, leftover, otherFile: "architecture.md" }, add);
+  if (noSection) {
+    const first = plan.tasks.find((t) => t.criteria?.ids.length);
+    add(
+      "criterio-inexistente",
+      first?.criteria.line ?? plan.tasks[0].line,
+      'o architecture.md não tem a seção "Critérios de aceite"',
+      "escreva os critérios CA-NN numa seção com esse título"
+    );
+  }
+  checkTasks(plan, { items, old, leftover, noSection, otherFile: "architecture.md" }, add);
 
   const order = plan.phaseTitles.map((p) => p.id);
   for (const { id, line } of plan.phaseTitles) {
@@ -155,13 +167,14 @@ export function validatePlan(raw, { architecture, template }) {
  * tarefa pequena (#311), que têm o mesmo formato depois de lidos.
  * @param {ReturnType<typeof parsePlan>} plan
  * @param {{ items: ReturnType<typeof readCriteriaSection>["items"], old?: boolean,
- *   leftover?: Set<number>, otherFile?: string, words?: typeof TASK_WORDS }} options -
- *   `otherFile`: onde estão os critérios, quando não é no próprio documento
+ *   leftover?: Set<number>, noSection?: boolean, otherFile?: string, words?: typeof TASK_WORDS }} options -
+ *   `otherFile`: onde estão os critérios, quando não é no próprio documento; `noSection`: o documento
+ *   não tem a seção de critérios, e quem chama já apontou isso uma vez
  * @param {ReturnType<typeof problemList>["add"]} add
  */
 export function checkTasks(
   plan,
-  { items, old = false, leftover = new Set(), otherFile, words = TASK_WORDS },
+  { items, old = false, leftover = new Set(), noSection = false, otherFile, words = TASK_WORDS },
   add
 ) {
   const known = new Set(items.map((c) => c.id));
@@ -170,7 +183,7 @@ export function checkTasks(
   const cited = new Set();
   for (const [i, task] of plan.tasks.entries()) {
     if (task.criteria && leftover.has(task.criteria.line)) continue;
-    checkTaskCriteria(task, { old, live, known, words }, add);
+    checkTaskCriteria(task, { old, live, known, words, noSection }, add);
     const ids = task.criteria?.ids ?? [];
     ids.forEach((id) => cited.add(id));
     if (!task.hasProof) {
@@ -198,7 +211,7 @@ export function checkTasks(
       );
     }
   }
-  for (const proof of plan.proofs) {
+  for (const proof of noSection ? [] : plan.proofs) {
     const own = plan.tasks.find((t) => t.id === proof.task)?.criteria?.ids ?? [];
     for (const ca of proof.criteria.filter((x) => !live.has(x) && !own.includes(x))) {
       addUnknown(ca, proof.line, `a prova ${words.of(proof.task)}`, known, add);
