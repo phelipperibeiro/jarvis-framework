@@ -487,6 +487,18 @@ Critérios: {CA-NN fechados neste commit, separados por vírgula; nenhum fechado
 Refs: {TASK_MANAGER_KEY}"
 ```
 
+**Antes de cada commit, confira a mensagem** no repositório do commit, com o texto inteiro que vai no `git commit`:
+
+```bash
+jarvis commit-check --message "{mensagem inteira}" --key {TASK_MANAGER_KEY}
+```
+
+- **Saída 0:** commite. Se ela trouxer um aviso, mostre-o.
+- **Saída 1:** a mensagem está fora do padrão. Corrija o que ela listar e confira de novo; só commite com a saída 0.
+- **Saída 2:** a chamada está errada e nada foi conferido. Corrija-a (com mais de uma IDE no workspace, acrescente `--ide {ide}`) e rode de novo.
+- **`commit-check` não aparece em `jarvis --help`:** avise uma vez que as mensagens não serão conferidas e commite como sempre.
+- No freelance sem número de controle, chame sem o `--key`.
+
 **Depois de cada commit**, atualize `Último commit:` no cabeçalho do `plan.md` ("Registro da execução" da `eng.work-rules.md`).
 
 **Regras de commit:**
