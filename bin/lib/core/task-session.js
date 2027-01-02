@@ -1,6 +1,7 @@
 /**
  * @fileoverview Chave e pasta da sessão de uma tarefa, para os comandos que leem os documentos dela
- * (`jarvis proofs`, `jarvis validate`). A chave vira nome de pasta: a validação é o que impede `../`.
+ * (`jarvis proofs`, `jarvis validate`) e para o que guarda algo ao lado dela (`jarvis lessons`).
+ * A chave vira nome de pasta: a validação é o que impede `../`.
  * @module core/task-session
  */
 
@@ -26,6 +27,24 @@ export function parseTaskKey(raw) {
 }
 
 /**
+ * Raiz do workspace e `$SESSIONS_DIR` resolvido (a pasta pode ainda não existir).
+ * @param {Record<string, unknown>} flags - `ide`, `env`
+ * @param {string} cwd
+ * @returns {{ root: string, sessions: string, envPath: string }}
+ * @throws {TaskSessionError}
+ */
+export function findSessionsDir(flags, cwd) {
+  try {
+    const { path: envPath, root: found } = resolveEnvPath(cwd, flags);
+    const root = found || cwd;
+    const sessions = resolve(root, expandEnvPath(loadEnv(cwd, envPath), "SESSIONS_DIR"));
+    return { root, sessions, envPath };
+  } catch (err) {
+    throw new TaskSessionError(err.message);
+  }
+}
+
+/**
  * Pasta da sessão que tem o documento pedido; o nome dela é a chave em minúsculas.
  * @param {Record<string, unknown>} flags - `ide`, `env`
  * @param {string} cwd
@@ -35,18 +54,8 @@ export function parseTaskKey(raw) {
  * @throws {TaskSessionError}
  */
 export function findTaskSession(flags, cwd, key, file) {
-  let root;
-  let sessions;
-  let envPath;
-  try {
-    const { path, root: found } = resolveEnvPath(cwd, flags);
-    envPath = path;
-    root = found || cwd;
-    sessions = resolve(root, expandEnvPath(loadEnv(cwd, path), "SESSIONS_DIR"), "eng");
-  } catch (err) {
-    throw new TaskSessionError(err.message);
-  }
-  const folders = [key.toLowerCase(), key].map((name) => join(sessions, name));
+  const { root, sessions, envPath } = findSessionsDir(flags, cwd);
+  const folders = [key.toLowerCase(), key].map((name) => join(sessions, "eng", name));
   const session = folders.find((dir) => existsSync(join(dir, file)));
   if (!session) throw new TaskSessionError(`${file} não encontrado: ${join(folders[0], file)}`);
   return { root, session, envPath };

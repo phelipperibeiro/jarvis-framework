@@ -2,9 +2,21 @@
 // Rode com: npm run test:filtro
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { runLessons } from "../bin/commands/lessons.js";
 import {
   LessonError,
   addLesson,
@@ -309,4 +321,347 @@ test("lessons: a confirmação sobrevive à gravação sem gravar o status", () 
   const json = readFileSync(path, "utf8");
   assert.equal(JSON.parse(json).version, 1);
   assert.doesNotMatch(json, /status|confirmada|candidata/);
+});
+
+// --- Comando --------------------------------------------------------------------------------
+
+const JARVIS = join(dirname(fileURLToPath(import.meta.url)), "..", "bin", "jarvis.js");
+const TEXTO = "Ao mudar uma lista repetida nos documentos, buscar todas as cópias";
+
+// O ENV.md de quem roda a suíte não pode valer aqui.
+const ENV = { ...process.env };
+delete ENV.JARVIS_ENV_FILE;
+delete ENV.IDE;
+
+/** Workspace com `$SESSIONS_DIR` fora do padrão e a sessão de três tarefas. */
+function workspace() {
+  const dir = pastaTemporaria();
+  const grava = (path, texto) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), texto);
+  };
+  grava(".claude/ENV.md", "IDE=claude\nSESSIONS_DIR=guardado/sessoes\n");
+  for (const tarefa of ["301", "302", "task-9"]) {
+    grava(`guardado/sessoes/eng/${tarefa}/verification.md`, "# Verificação\n");
+  }
+  grava("api/src/app.js", "// app\n");
+  const arquivo = join(dir, "guardado", "sessoes", "lessons.json");
+  const jarvis = (...args) => {
+    const r = spawnSync(process.execPath, [JARVIS, "lessons", ...args], {
+      cwd: dir,
+      env: ENV,
+      encoding: "utf8",
+    });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  return {
+    dir,
+    arquivo,
+    jarvis,
+    add: (texto, tarefa, ...resto) => jarvis("add", texto, ...opcoes({ tarefa }), ...resto),
+    le: () => (existsSync(arquivo) ? readFileSync(arquivo, "utf8") : null),
+    guarda: (...lessons) => writeFileSync(arquivo, JSON.stringify({ version: 1, lessons })),
+  };
+}
+
+/** As quatro opções do `add`; `null` tira a opção. */
+function opcoes(outras = {}) {
+  const todas = {
+    sinal: "teste_fraco",
+    area: "geral",
+    tarefa: "301",
+    lugar: "verification.md#A2",
+    ...outras,
+  };
+  return Object.entries(todas).flatMap(([nome, v]) => (v === null ? [] : [`--${nome}`, v]));
+}
+
+/** Recusa: sai com 2, diz o motivo e que nada foi gravado, e o arquivo fica como estava. */
+function recusa(w, args, ...motivos) {
+  const antes = w.le();
+  const { code, out } = w.jarvis(...args);
+  assert.equal(code, 2, out);
+  for (const motivo of motivos) assert.match(out, motivo);
+  assert.match(out, /Nada foi gravado\./);
+  assert.equal(w.le(), antes);
+  return out;
+}
+
+test("lessons add: grava em SESSIONS_DIR, mostra L-001 e candidata, sai 0", () => {
+  const w = workspace();
+  const { code, out } = w.jarvis("add", TEXTO, ...opcoes({ area: "backend,qa", tarefa: "#301" }));
+  assert.equal(code, 0, out);
+  assert.match(out, /L-001 · candidata · backend, qa/);
+
+  const { version, lessons } = JSON.parse(w.le());
+  assert.equal(version, 1);
+  const [{ sources, ...resto }] = lessons;
+  assert.equal(lessons.length, 1);
+  assert.deepEqual(resto, { id: "L-001", text: TEXTO, areas: ["backend", "qa"], penalties: [] });
+  assert.equal(sources.length, 1);
+  const { date, ...origemGravada } = sources[0];
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(origemGravada, {
+    task: "301",
+    place: "verification.md#A2",
+    signal: "teste_fraco",
+  });
+  assert.ok(!existsSync(join(w.dir, ".jarvis")), "não usa o SESSIONS_DIR padrão");
+});
+
+test("lessons add: sem tarefa ou sem lugar sai 2, diz qual falta e não mexe no arquivo", () => {
+  const w = workspace();
+  w.add("Medir antes de otimizar", "301");
+  assert.ok(w.le());
+  assert.doesNotMatch(
+    recusa(w, ["add", TEXTO, ...opcoes({ tarefa: null })], /falta --tarefa\n/),
+    /falta.*--lugar/
+  );
+  recusa(w, ["add", TEXTO, ...opcoes({ lugar: null })], /falta --lugar\n/);
+  recusa(w, ["add", TEXTO, ...opcoes({ lugar: " " })], /falta --lugar\n/);
+  recusa(w, ["add", TEXTO, ...opcoes({ sinal: null, area: null })], /falta --sinal, --area\n/);
+  recusa(w, ["add", ...opcoes()], /falta o texto da lição/);
+});
+
+test("lessons add: sinal desconhecido sai 2 e lista os seis", () => {
+  const motivos = SINAIS.map((s) => new RegExp(s));
+  recusa(workspace(), ["add", TEXTO, ...opcoes({ sinal: "opiniao" })], /"opiniao"/, ...motivos);
+});
+
+test("lessons add: lugar inexistente ou fora do workspace sai 2 e mostra onde procurou", () => {
+  const w = workspace();
+  const sessao = join(w.dir, "guardado", "sessoes", "eng", "301");
+  const out = recusa(w, ["add", TEXTO, ...opcoes({ lugar: "nada.md#A1" })], /não existe/);
+  assert.ok(out.includes(join(sessao, "nada.md")), out);
+  assert.ok(out.includes(join(w.dir, "nada.md")), out);
+
+  const fora = join(pastaTemporaria(), "fora.md");
+  writeFileSync(fora, "fora");
+  symlinkSync(fora, join(w.dir, "atalho.md"));
+  mkdirSync(join(w.dir, "pasta"));
+  for (const lugar of [fora, "../fora.md", "api/../../fora.md", "atalho.md:3", "pasta", "#A2"]) {
+    const saida = recusa(w, ["add", TEXTO, ...opcoes({ lugar })], /procurado em/);
+    assert.ok(saida.includes(sessao) && saida.includes(w.dir), saida);
+  }
+  recusa(w, ["add", TEXTO, ...opcoes({ tarefa: "../301" })], /chave inválida/);
+
+  // No workspace, com a linha; e na sessão, com a chave em outra caixa.
+  assert.equal(w.jarvis("add", TEXTO, ...opcoes({ lugar: "api/src/app.js:12" })).code, 0);
+  assert.equal(w.jarvis("add", TEXTO, ...opcoes({ tarefa: "TASK-9" })).code, 0);
+});
+
+test("lessons add: texto longo ou com duas linhas sai 2 e mostra o limite", () => {
+  const w = workspace();
+  recusa(w, ["add", "a".repeat(201), ...opcoes()], /até 200 caracteres/);
+  recusa(w, ["add", "uma\nduas", ...opcoes()], /mais de uma linha/, /até 200 caracteres/);
+});
+
+// Montado em partes, para a varredura de segredo do repositório não acusar este arquivo.
+const SEGREDO = ["ghp", "a1B2c3D4e5F6g7H8i9J0k1L2"].join("_");
+
+test("lessons add: segredo no texto ou no lugar sai 2 sem mostrar o valor", () => {
+  const w = workspace();
+  for (const args of [
+    ["add", `Não usar ${SEGREDO} no teste`, ...opcoes()],
+    ["add", TEXTO, ...opcoes({ lugar: `verification.md#${SEGREDO}` })],
+    // Com outro erro na mesma chamada, a mensagem também não pode repetir o valor.
+    ["add", TEXTO, ...opcoes({ lugar: `${SEGREDO}.md`, sinal: "opiniao" })],
+    ["add", TEXTO, ...opcoes({ sinal: SEGREDO })],
+    ["add", "Lição", "sem", "aspas", SEGREDO],
+  ]) {
+    const out = recusa(w, args, /possível segredo/, /token com prefixo conhecido/);
+    assert.ok(!out.includes(SEGREDO), out);
+  }
+});
+
+test("lessons add: parecida sai 1 sem gravar; com --mesma ou --nova, grava", () => {
+  const w = workspace();
+  const outra = "Buscar todas as cópias da lista antes de mudar os documentos";
+  w.add(TEXTO, "301");
+  const antes = w.le();
+  for (const extra of [[], ["--quiet"]]) {
+    const pergunta = w.add(outra, "302", ...extra);
+    assert.equal(pergunta.code, 1, pergunta.out);
+    assert.ok(pergunta.out.includes(`L-001 · candidata · ${TEXTO}`), pergunta.out);
+    assert.match(pergunta.out, /--mesma L-NNN.*--nova/);
+    assert.match(pergunta.out, /Nada foi gravado\./);
+    assert.equal(w.le(), antes);
+  }
+
+  recusa(w, ["add", outra, ...opcoes(), "--mesma", "L-001", "--nova"], /não as duas/);
+  recusa(w, ["add", outra, ...opcoes(), "--mesma", "L-099"], /não encontrada: "L-099"/);
+
+  const nova = w.add(outra, "302", "--nova");
+  assert.equal(nova.code, 0);
+  assert.match(nova.out, /L-002 · candidata/);
+  const mesma = w.add("Outras palavras", "302", "--mesma", "L-001");
+  assert.equal(mesma.code, 0);
+  assert.match(mesma.out, /L-001 · confirmada/);
+});
+
+test("lessons add: a mesma tarefa de novo sai 0 e conta uma", () => {
+  const w = workspace();
+  w.add(TEXTO, "301");
+  const denovo = w.add(TEXTO, "301");
+  assert.equal(denovo.code, 0);
+  assert.match(denovo.out, /L-001 · candidata/);
+  assert.equal(JSON.parse(w.le()).lessons.length, 1);
+});
+
+test("lessons penalize: segredo no motivo sai 2 sem mostrar o valor", () => {
+  const w = workspace();
+  w.add(TEXTO, "301");
+  const motivo = `usou ${SEGREDO}`;
+  const args = ["penalize", "L-001", "--tarefa", "302", "--motivo", motivo];
+  const out = recusa(w, args, /possível segredo no --motivo/);
+  assert.ok(!out.includes(SEGREDO), out);
+});
+
+test("lessons penalize: duas tarefas tiram a lição das confirmadas", () => {
+  const w = workspace();
+  w.add(TEXTO, "301");
+  w.add(TEXTO, "302");
+  const penaliza = (tarefa) =>
+    w.jarvis("penalize", "L-001", "--tarefa", tarefa, "--motivo", "não se aplicava");
+  assert.match(penaliza("310").out, /L-001 · confirmada/);
+
+  const repetida = penaliza("310");
+  assert.equal(repetida.code, 0);
+  assert.match(repetida.out, /já tem a penalidade da tarefa 310/);
+  assert.match(w.jarvis("list", "--confirmadas").out, /L-001/);
+
+  const segunda = penaliza("311");
+  assert.equal(segunda.code, 0);
+  assert.match(segunda.out, /L-001 · suspensa/);
+  assert.doesNotMatch(w.jarvis("list", "--confirmadas").out, /L-001/);
+  assert.match(w.jarvis("list").out, /L-001 · suspensa[\s\S]*penalidades: 310 \(não se aplicava/);
+});
+
+test("lessons penalize: número inexistente, sem motivo ou com motivo longo sai 2", () => {
+  const w = workspace();
+  w.add(TEXTO, "301");
+  const com = (numero, ...resto) => ["penalize", numero, "--tarefa", "302", ...resto];
+  recusa(w, com("L-099", "--motivo", "x"), /não encontrada: "L-099"/);
+  recusa(w, com("L-001"), /falta --motivo/);
+  recusa(w, com("L-001", "--motivo", "a".repeat(201)), /o motivo tem 201 caracteres.*até 200/);
+});
+
+test("lessons list: --confirmadas --area backend mostra só backend e geral", () => {
+  const w = workspace();
+  const duas = [origem("301"), origem("302")];
+  w.guarda(
+    licao("L-001", "de backend", { areas: ["backend"], sources: duas }),
+    licao("L-002", "geral", { sources: duas }),
+    licao("L-003", "de frontend", { areas: ["frontend"], sources: duas }),
+    licao("L-004", "candidata", { areas: ["backend"] })
+  );
+  const { code, out } = w.jarvis("list", "--confirmadas", "--area", "backend");
+  assert.equal(code, 0);
+  assert.deepEqual(out.match(/L-\d+/g), ["L-001", "L-002"]);
+  assert.match(out, /301 verification\.md#A1 \(teste_fraco, 2027-01-01\)/);
+  assert.match(w.jarvis("list", "--area", "mobile").out, /área desconhecida: "mobile"/);
+});
+
+test("lessons list: sem lições diz isso, sai 0 e não cria o arquivo", () => {
+  const w = workspace();
+  for (const args of [["list"], ["list", "--confirmadas", "--area", "qa"]]) {
+    const { code, out } = w.jarvis(...args);
+    assert.equal(code, 0);
+    assert.match(out, /Nenhuma lição gravada/);
+  }
+  assert.equal(w.le(), null);
+
+  w.add(TEXTO, "301");
+  assert.match(w.jarvis("list", "--confirmadas").out, /Nenhuma lição com esse filtro/);
+});
+
+test("lessons prune: --dry-run só mostra; sem ele, remove as vencidas", () => {
+  const w = workspace();
+  const antiga = origem("301", { date: "2020-01-31" });
+  w.guarda(
+    licao("L-001", "vencida", { sources: [antiga] }),
+    licao("L-002", "confirmada antiga", { sources: [antiga, { ...antiga, task: "302" }] })
+  );
+  const antes = w.le();
+  assert.match(w.jarvis("list").out, /1 candidata passou de 45 dias/);
+  assert.doesNotMatch(w.jarvis("list", "--confirmadas").out, /45 dias/);
+
+  const ensaio = w.jarvis("prune", "--dry-run");
+  assert.equal(ensaio.code, 0);
+  assert.match(ensaio.out, /L-001 · última origem em 2020-01-31 · vencida/);
+  assert.doesNotMatch(ensaio.out, /L-002/);
+  assert.equal(w.le(), antes);
+
+  const limpeza = w.jarvis("prune");
+  assert.equal(limpeza.code, 0);
+  assert.match(limpeza.out, /L-001 · última origem em 2020-01-31 · vencida/);
+  assert.deepEqual(
+    readLessons(w.arquivo).map((l) => l.id),
+    ["L-002"]
+  );
+
+  const depois = w.le();
+  assert.match(w.jarvis("prune").out, /Nenhuma candidata passou de 45 dias/);
+  assert.equal(w.le(), depois);
+});
+
+test("lessons prune: a data de hoje é a do relógio da pessoa", () => {
+  const w = workspace();
+  w.guarda(licao("L-001", "candidata", { sources: [origem("301", { date: "2027-01-01" })] }));
+  const ensaio = (now) => runLessons("prune", { dryRun: true }, w.dir, { now }).lines.join("\n");
+  assert.match(ensaio(new Date(2027, 1, 15, 23, 59)), /Nenhuma candidata/);
+  assert.match(ensaio(new Date(2027, 1, 16, 0, 1)), /L-001/);
+});
+
+test("lessons: com o arquivo ilegível os quatro subcomandos saem 2 e ele fica idêntico", () => {
+  const w = workspace();
+  for (const conteudo of ['{"version": 1,', '{"version": 2, "lessons": []}']) {
+    writeFileSync(w.arquivo, conteudo);
+    for (const args of [
+      ["add", TEXTO, ...opcoes()],
+      ["list"],
+      ["penalize", "L-001", "--tarefa", "302", "--motivo", "x"],
+      ["prune"],
+    ]) {
+      const out = recusa(w, args);
+      assert.ok(out.includes(w.arquivo), out);
+    }
+  }
+});
+
+test("lessons: opção, argumento ou subcomando desconhecido e opção sem valor saem 2", () => {
+  const w = workspace();
+  w.add(TEXTO, "301");
+  recusa(w, ["add", TEXTO, "sobra", ...opcoes()], /argumento desconhecido: sobra/);
+  recusa(w, ["add", "--sinall", ...opcoes()], /argumento desconhecido: --sinall/);
+  recusa(w, ["list", "--confirmada"], /argumento desconhecido: --confirmada/);
+  recusa(w, ["penalize", "L-001", "--porque", "x"], /argumento desconhecido: --porque x/);
+  recusa(w, ["prune", "--dryrun"], /argumento desconhecido: --dryrun/);
+  recusa(w, ["add", TEXTO, "--lugar"], /--lugar/);
+  recusa(w, ["apaga"], /apaga/);
+  recusa(w, []);
+  assert.equal(w.jarvis("add", "--help").code, 0);
+});
+
+test("lessons: ciclo completo de candidata a confirmada e a suspensa pelo CLI", () => {
+  const w = workspace();
+  assert.match(w.add(TEXTO, "301").out, /L-001 · candidata/);
+  assert.doesNotMatch(w.jarvis("list", "--confirmadas").out, /L-001/);
+  assert.match(w.add(TEXTO, "302").out, /L-001 · confirmada/);
+  const confirmadas = w.jarvis("list", "--confirmadas", "--area", "backend").out;
+  assert.match(confirmadas, /L-001 · confirmada/);
+  assert.ok(confirmadas.includes(TEXTO));
+
+  for (const tarefa of ["310", "311"]) {
+    w.jarvis("penalize", "L-001", "--tarefa", tarefa, "--motivo", "não se aplicava");
+  }
+  assert.doesNotMatch(w.jarvis("list", "--confirmadas").out, /L-001/);
+
+  const antes = w.le();
+  for (const extra of [[], ["--nova"], ["--mesma", "L-001"]]) {
+    const volta = w.add(TEXTO, "task-9", ...extra);
+    assert.equal(volta.code, 0, volta.out);
+    assert.match(volta.out, /L-001 está suspensa[\s\S]*Nada foi gravado\./);
+    assert.equal(w.le(), antes);
+  }
 });

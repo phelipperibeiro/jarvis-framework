@@ -36,11 +36,13 @@ import { dailyReport } from "../../commands/daily-report.js";
 import { proofs } from "../../commands/proofs.js";
 import { validate } from "../../commands/validate.js";
 import { commitCheck } from "../../commands/commit-check.js";
+import { lessons } from "../../commands/lessons.js";
 import { runCreateMerge } from "../vcs/create-merge.js";
 import { runCreateIssue } from "../vcs/create-issue.js";
 import { runComment } from "../tasks/comment.js";
 import { fetchFile } from "../docs/fetch-file.js";
 import { formatIDEsList } from "../config/ide-config.js";
+import { AREAS, SIGNALS } from "../lessons/lessons.js";
 import { showBanner } from "../utils/ui.js";
 import { explicitEnvPath, withEnvOptions, withLogOptions } from "./shared-options.js";
 
@@ -356,6 +358,54 @@ export function buildProgram() {
     .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
   withEnvOptions(withLogOptions(commitCheckCmd)).action((arquivo, options, command) =>
     commitCheck(toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsCmd = cmd(program, "lessons")
+    .description(
+      "Lições entre tarefas, em $SESSIONS_DIR/lessons.json (0 ok, 1 há lição parecida, 2 recusado)"
+    )
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "há lição parecida". Os subcomandos herdam.
+    .exitOverride((err) => {
+      if (err.exitCode === 0) process.exit(0);
+      console.error("Nada foi gravado.");
+      process.exit(2);
+    });
+
+  const lessonsAddCmd = cmd(lessonsCmd, "add")
+    .description("Registra a lição de um achado; em duas tarefas diferentes, ela fica confirmada")
+    .argument("[texto]", "A lição: uma linha, com até 200 caracteres")
+    .option("--sinal <sinal>", `De que achado ela veio: ${SIGNALS.join(", ")}`)
+    .option("--area <areas>", `Uma ou mais, por vírgula: ${AREAS.join(", ")}`)
+    .option("--tarefa <chave>", "Tarefa em que o achado apareceu")
+    .option("--lugar <arquivo>", "Arquivo da sessão ou do workspace, com #item ou :linha")
+    .option("--mesma <L-NNN>", "É a mesma lição que esta, com outras palavras")
+    .option("--nova", "É outra lição, mesmo havendo parecida");
+  withEnvOptions(withLogOptions(lessonsAddCmd)).action((texto, options, command) =>
+    lessons("add", toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsListCmd = cmd(lessonsCmd, "list")
+    .description("Mostra as lições, com status e origens")
+    .option("--confirmadas", "Só as confirmadas")
+    .option("--area <areas>", "Só as destas áreas (por vírgula) e as gerais");
+  withEnvOptions(withLogOptions(lessonsListCmd)).action((options, command) =>
+    lessons("list", toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsPenalizeCmd = cmd(lessonsCmd, "penalize")
+    .description("Registra que a lição atrapalhou; em duas tarefas diferentes, ela fica suspensa")
+    .argument("[numero]", "Número da lição (L-NNN)")
+    .option("--tarefa <chave>", "Tarefa que ela atrapalhou")
+    .option("--motivo <texto>", "Por que atrapalhou: uma linha, com até 200 caracteres");
+  withEnvOptions(withLogOptions(lessonsPenalizeCmd)).action((numero, options, command) =>
+    lessons("penalize", toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsPruneCmd = cmd(lessonsCmd, "prune")
+    .description("Remove as candidatas que passaram de 45 dias sem se repetir")
+    .option("--dry-run", "Mostra as que sairiam, sem remover");
+  withEnvOptions(withLogOptions(lessonsPruneCmd)).action((options, command) =>
+    lessons("prune", toLegacyFlags(options, { _: command.args }))
   );
 
   const vcs = cmd(program, "vcs").description("Git host pela CLI oficial (gh, glab)");
