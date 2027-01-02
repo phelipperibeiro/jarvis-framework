@@ -144,6 +144,16 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 ℹ️ architecture.md sem critérios numerados (CA-NN): sigo como antes, sem a linha "Critérios".
 ```
 
+**Lições de outras tarefas:** leia as confirmadas da área da tarefa por "Carregar" de `$IDE/rules-on-demand/engineering/eng.lessons-rules.md`, e só por este comando:
+
+```bash
+jarvis lessons list --confirmadas --area {área}
+```
+
+- **A lição mudou uma tarefa do plano:** cite-a na própria tarefa, em "Como fazer", pelo número (`L-003`) e com o que mudou. A seção 2.6 do `architecture.md` já foi aprovada: não a reescreva.
+- **Nenhuma mudou nada:** siga sem citar.
+- **`lessons` não aparece em `jarvis --help`:** mostre o aviso de uma linha da regra e siga.
+
 ### Fase 2: Pesquisa no Codebase
 
 1. **Buscar** arquivos relevantes com as ferramentas de busca, como na Fase 3.1 do `eng.start`:
