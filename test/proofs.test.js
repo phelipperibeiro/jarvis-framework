@@ -493,6 +493,8 @@ test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo 
     "info: cancela a assinatura",
     "No tests found matching cancela a assinatura",
     "INFO - cancela a assinatura",
+    "Running test cancela a assinatura",
+    "+ npm test cancela a assinatura",
     // Sozinho na linha é o título de um grupo (Mocha, Jest).
     "  cancela a assinatura",
     "cancela a assinatura",
@@ -526,6 +528,15 @@ test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo 
   assert.ok(showsTestRan("tests/a.py::test_x[caso] PASSED [ 50%]", "test_x"));
   assert.ok(!showsTestRan("tests/a.py::test_xy PASSED", "test_x"));
   assert.ok(showsTestRan("test_soma (test_a.TestA) ... ok", "test_soma"));
+  assert.ok(showsTestRan("test cancela a assinatura ... ok", nome));
+
+  // O nome da prova é o completo que a ferramenta imprime: com ele, Gradle e .NET contam.
+  const gradle = "MinhaClasseTest > somaValores() PASSED";
+  assert.ok(showsTestRan(gradle, "somaValores()"));
+  assert.ok(!showsTestRan(gradle, "somaValores"));
+  const dotnet = "  Passed Loja.Testes.CarrinhoTests.SomaValores [1 ms]";
+  assert.ok(showsTestRan(dotnet, "Loja.Testes.CarrinhoTests.SomaValores"));
+  assert.ok(!showsTestRan(dotnet, "SomaValores"));
 
   const r = await executar({
     runs: { unit: "echo 'ok 1 - não cancela a assinatura inativa'" },

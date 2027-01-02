@@ -100,8 +100,11 @@ export function validatePlan(raw, { architecture, template }) {
   const isTemplateLine = templateLineTest(template);
   const { items, anyId, found } = readCriteriaSection(architecture);
   const old = !anyId;
-  // Cita CA-NN, mas não tem a seção: um problema só, e não um por citação (#333).
-  const noSection = anyId && !found;
+  // O plano cita CA-NN e o documento não tem a seção (com ou sem CA-NN solto nele): um problema
+  // só, e não um por citação (#333). Plano que não cita nenhum segue como documento antigo.
+  const cites =
+    plan.tasks.some((t) => t.criteria?.ids.length) || plan.proofs.some((p) => p.criteria.length);
+  const noSection = !found && (anyId || cites);
 
   checkPlaceholders(lines, isTemplateLine, add);
   const leftover = new Set(lines.filter((l) => isTemplateLine(l.text)).map((l) => l.number));

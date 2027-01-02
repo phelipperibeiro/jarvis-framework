@@ -35,11 +35,14 @@ const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/
 /**
  * O que pode vir logo antes do nome, além do começo da linha: `::` colado (pytest, Rust) ou, seguido
  * de espaço, `ok 1 -` e `ok 1` (TAP), `>` e `›` (arquivo ou grupo antes do teste), a marca de passou,
- * `PASS:`, `PASSED`, `Passed` e `test`. Espaço sozinho, `:` solto e `-` fora do TAP não valem:
- * `não {nome}`, `info: {nome}` e `INFO - {nome}` são outro teste e linhas de log (#333).
+ * `PASS:`, `PASSED` e `Passed`. Espaço sozinho, `:` solto e `-` fora do TAP não valem: `não {nome}`,
+ * `info: {nome}` e `INFO - {nome}` são outro teste e linhas de log (#333).
  */
 const BEFORE_RE =
-  /(?:::|(?:^|\s)(?:(?:not )?ok(?: \d+)?(?:\s+[-–])?|[>›✓✔√]|PASS:|PASSED|Passed|test)\s+)$/;
+  /(?:::|(?:^|\s)(?:(?:not )?ok(?: \d+)?(?:\s+[-–])?|[>›✓✔√]|PASS:|PASSED|Passed)\s+)$/;
+
+/** `test {nome} ... ok` (Rust): a palavra sozinha também está em `Running test {nome}`. */
+const TEST_BEFORE_RE = /(?:^|\s)test\s+$/;
 
 /**
  * Sinal de resultado logo depois do nome: a duração (`3ms`, `(0.5ms)`, `(1.2m)`), `PASSED`, `... ok`,
@@ -56,8 +59,8 @@ const END_AFTER_RE = /^(?:\[[^\]]*\])?\s*$/;
 
 /**
  * A linha mostra que o teste rodou? O nome precisa estar inteiro nela, fora da linha de início e da de
- * teste pulado; basta uma ocorrência assim. No começo da linha, ele só conta com um sinal de resultado
- * depois: sozinho, é o título de um grupo. O TAP escreve `#` e `\` com uma barra na frente, por isso
+ * teste pulado; basta uma ocorrência assim. No começo da linha, ou depois da palavra `test`, ele só
+ * conta com um sinal de resultado depois: sozinho, é o título de um grupo ou uma linha de log. O TAP escreve `#` e `\` com uma barra na frente, por isso
  * a linha também é lida sem ela.
  * @param {string} line - Sem cor
  * @param {string} name
@@ -73,7 +76,7 @@ export function showsTestRan(line, name) {
       const after = candidate.slice(at + wanted.length);
       const whole = BEFORE_RE.test(before)
         ? RESULT_AFTER_RE.test(after) || END_AFTER_RE.test(after)
-        : !before.trim() && RESULT_AFTER_RE.test(after);
+        : (!before.trim() || TEST_BEFORE_RE.test(before)) && RESULT_AFTER_RE.test(after);
       if (!whole) continue;
       const skipped =
         SKIP_BEFORE_RE.test(before.replace(PROGRESS_RE, "")) ||

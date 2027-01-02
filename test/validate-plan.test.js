@@ -435,6 +435,14 @@ test("validate plan: sem a seção de critérios, um problema só", () => {
   assert.match(problemas[0].message, /o architecture\.md não tem a seção "Critérios de aceite"/);
   assert.equal(problemas[0].line, linhaDe(PLANO, "**Critérios:** CA-"));
 
+  // O mesmo vale para o documento que não numerou critério nenhum.
+  const semNenhum = validatePlan(PLANO, {
+    architecture: "# A\n\n## Visão\n\ntexto\n",
+    template: MODELO_PLANO,
+  });
+  assert.deepEqual(erros(semNenhum), ["criterio-inexistente"]);
+  assert.match(semNenhum[0].message, /não tem a seção "Critérios de aceite"/);
+
   const w = workspace({ [`${SESSAO}/architecture.md`]: semSecao });
   const linhas = [];
   const r = runValidate({ _: ["plan", "ex-1"] }, w, { log: (l) => linhas.push(l) });
