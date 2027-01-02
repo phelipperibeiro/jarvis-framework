@@ -35,6 +35,7 @@ import { fork } from "../../commands/fork.js";
 import { dailyReport } from "../../commands/daily-report.js";
 import { proofs } from "../../commands/proofs.js";
 import { validate } from "../../commands/validate.js";
+import { commitCheck } from "../../commands/commit-check.js";
 import { runCreateMerge } from "../vcs/create-merge.js";
 import { runCreateIssue } from "../vcs/create-issue.js";
 import { runComment } from "../tasks/comment.js";
@@ -341,6 +342,19 @@ export function buildProgram() {
     .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
   withEnvOptions(withLogOptions(validateCmd)).action((documento, key, options, command) =>
     validate(toLegacyFlags(options, { _: command.args }))
+  );
+
+  const commitCheckCmd = cmd(program, "commit-check")
+    .description(
+      "Confere a mensagem de commit pela convenção do projeto (0 ok, 1 tem problema, 2 nada conferido)"
+    )
+    .argument("[arquivo]", "Arquivo com a mensagem (o que o git passa ao hook commit-msg)")
+    .option("--message <texto>", "Mensagem a conferir, no lugar do arquivo")
+    .option("--key <chave>", "Chave da tarefa: exige a linha Refs: dela (padrão: a da branch)")
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "a mensagem tem problema".
+    .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+  withEnvOptions(withLogOptions(commitCheckCmd)).action((arquivo, options, command) =>
+    commitCheck(toLegacyFlags(options, { _: command.args }))
   );
 
   const vcs = cmd(program, "vcs").description("Git host pela CLI oficial (gh, glab)");

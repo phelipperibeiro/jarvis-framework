@@ -2,7 +2,9 @@
 // os textos do framework que o chamam. Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -222,4 +224,132 @@ test("commit-check: commits reais do eng.work passam com a convenção do projet
   assert.deepEqual(mensagens(checkMessage("update", { types, refs })), [
     'o assunto não começa com um tipo: "update"',
   ]);
+});
+
+// --- Comando --------------------------------------------------------------------------------
+
+const BIN = join(ROOT, "bin/jarvis.js");
+
+/** Ambiente sem o que desviaria o git ou o ENV.md para fora da pasta de teste. */
+function ambiente(extra = {}) {
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
+  for (const nome of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "IDE", "JARVIS_ENV_FILE"]) {
+    delete env[nome];
+  }
+  return { ...env, ...extra };
+}
+
+/** Workspace temporário com um repositório na branch da tarefa, apagado ao fim do teste. */
+function repositorio(t, { branch = "feature/297-commit-check", envs = {}, arquivos = {} } = {}) {
+  const raiz = mkdtempSync(join(tmpdir(), "commit-check-"));
+  t.after(() => rmSync(raiz, { recursive: true, force: true }));
+  const repo = join(raiz, "repo");
+  mkdirSync(repo);
+  for (const [pasta, texto] of Object.entries(envs)) {
+    mkdirSync(join(raiz, pasta));
+    writeFileSync(join(raiz, pasta, "ENV.md"), texto);
+  }
+  for (const [nome, texto] of Object.entries(arquivos)) writeFileSync(join(repo, nome), texto);
+  const git = (...args) =>
+    execFileSync("git", args, { cwd: repo, encoding: "utf8", env: ambiente(), stdio: "pipe" });
+  git("init", "-q", "-b", branch);
+  git("config", "user.name", "Teste");
+  git("config", "user.email", "teste@exemplo.com");
+  return { raiz, repo, git };
+}
+
+const jarvis = (cwd, ...args) =>
+  spawnSync(process.execPath, [BIN, "commit-check", ...args], {
+    cwd,
+    encoding: "utf8",
+    env: ambiente(),
+  });
+
+test("jarvis commit-check: mensagem no padrão sai com 0 e sem saída de erro", (t) => {
+  const { repo } = repositorio(t);
+  const ok = jarvis(repo, "--message", "297 feat(cli): criar\n\nRefs: 297");
+  assert.deepEqual([ok.status, ok.stderr], [0, ""]);
+  assert.match(ok.stdout, /no padrão/);
+  // Sem convenção no projeto vale a do Jarvis, que pede o Refs: da chave da branch.
+  assert.equal(jarvis(repo, "--message", "feat: criar").status, 1);
+});
+
+test("jarvis commit-check: a convenção do projeto dispensa o Refs, e o --key o exige", (t) => {
+  const { repo, raiz } = repositorio(t, {
+    arquivos: { "CONTRIBUTING.md": "# Commits\nConventional Commits\n- `feat`: novo\n" },
+  });
+  assert.equal(jarvis(repo, "--message", "feat: criar").status, 0);
+  assert.equal(jarvis(repo, "--message", "docs: criar").status, 1);
+  assert.equal(jarvis(repo, "--message", "feat: criar", "--key", "297").status, 1);
+  // Fora do repositório, a regra do workspace não é lida.
+  writeFileSync(join(raiz, "CONTRIBUTING.md"), "# Commits\nConventional Commits\n- `fix`: x\n");
+  assert.equal(jarvis(raiz, "--message", "feat: criar").status, 0);
+});
+
+test("jarvis commit-check: lê a mensagem do arquivo", (t) => {
+  const { repo, git } = repositorio(t);
+  const arquivo = join(repo, "MSG");
+  writeFileSync(arquivo, "feat: criar\n\nRefs: 297\n# comentário\n");
+  assert.equal(jarvis(repo, "MSG").status, 0);
+  assert.equal(jarvis(repo, arquivo).status, 0);
+  git("config", "core.commentChar", ";");
+  writeFileSync(arquivo, "; comentário\nfeat: criar\n\nRefs: 297\n");
+  assert.equal(jarvis(repo, "MSG").status, 0);
+});
+
+test("jarvis commit-check: convenção não entendida sai com 0 e avisa", (t) => {
+  const { repo } = repositorio(t, { arquivos: { "AGENTS.md": "## Commits\nSeja breve.\n" } });
+  const { status, stderr } = jarvis(repo, "--message", "qualquer texto");
+  assert.equal(status, 0);
+  assert.match(stderr, /não foi conferido.*AGENTS\.md/);
+  assert.equal(jarvis(repo, "--message", "qualquer texto", "--key", "297").status, 1);
+});
+
+test("jarvis commit-check: o ARTIFACT_STYLE vem do ENV.md", (t) => {
+  const texto = "feat: criar\n\nRefs: 297\nCo-Authored-By: Claude <noreply@anthropic.com>";
+  const humano = { ".claude": "ARTIFACT_STYLE=human-generated\n" };
+  const { repo } = repositorio(t, { envs: humano });
+  const { status, stderr } = jarvis(repo, "--message", texto);
+  assert.equal(status, 1);
+  assert.match(stderr, /linha 4: .*Co-Authored-By: Claude/);
+
+  const ia = repositorio(t, { envs: { ".claude": "ARTIFACT_STYLE=ai-generated\n" } });
+  assert.equal(jarvis(ia.repo, "--message", texto).status, 0);
+  assert.equal(jarvis(repositorio(t).repo, "--message", texto).status, 0);
+
+  // Com dois ENV.md, ignorar a marca em silêncio seria pior que não conferir.
+  const duas = repositorio(t, { envs: { ...humano, ".cursor": "ARTIFACT_STYLE=ai-generated\n" } });
+  const ambiguo = jarvis(duas.repo, "--message", texto);
+  assert.equal(ambiguo.status, 2);
+  assert.match(ambiguo.stderr, /--ide/);
+  assert.equal(jarvis(duas.repo, "--message", texto, "--ide", "claude").status, 1);
+  assert.equal(jarvis(duas.repo, "--message", texto, "--ide", "cursor").status, 0);
+});
+
+test("jarvis commit-check: chamada errada sai com 2 e diz que nada foi conferido", (t) => {
+  const { repo } = repositorio(t, { arquivos: { MSG: "feat: criar\n" } });
+  for (const args of [
+    [],
+    ["nao-existe"],
+    ["."],
+    ["MSG", "--message", "feat: criar"],
+    ["MSG", "outro"],
+    ["MSG", "--mensagem"],
+    ["MSG", "--key", "../x"],
+    ["MSG", "--ide", "claude"],
+  ]) {
+    const { status, stderr } = jarvis(repo, ...args);
+    assert.equal(status, 2, args.join(" "));
+    assert.match(stderr, /Nada foi conferido/, args.join(" "));
+  }
+  assert.equal(jarvis(repo, "--message").status, 2);
+});
+
+test("jarvis commit-check: mostra todos os problemas de uma vez e sai com 1", (t) => {
+  const { repo } = repositorio(t);
+  const { status, stdout, stderr } = jarvis(repo, "--message", "feature: criar");
+  assert.deepEqual([status, stdout], [1, ""]);
+  assert.match(stderr, /2 problemas/);
+  assert.match(stderr, /linha 1: tipo desconhecido: "feature" → tipos aceitos: feat, fix/);
+  assert.match(stderr, /linha 1: falta a linha Refs: → acrescente "Refs: 297"/);
 });

@@ -22,9 +22,9 @@ test("buildProgram: jarvis tokens só com as opções da medida, sem os eixos an
   assert.doesNotMatch(tokens.helpInformation(), /--(hub|position|area|squad)\b/);
 });
 
-// #269: os 16 comandos que resolvem o ENV.md aceitam o --env (o nome que o Node não confere antes
+// #269: os 18 comandos que resolvem o ENV.md aceitam o --env (o nome que o Node não confere antes
 // do script) e, depois dele, a alternativa --env-file.
-test("buildProgram: os 16 comandos com ENV.md têm --env antes do --env-file (#269)", () => {
+test("buildProgram: os 18 comandos com ENV.md têm --env antes do --env-file (#269)", () => {
   const program = buildProgram();
   const achar = (caminho) =>
     caminho.reduce((c, nome) => c.commands.find((k) => k.name() === nome), program);
@@ -44,6 +44,7 @@ test("buildProgram: os 16 comandos com ENV.md têm --env antes do --env-file (#2
     ["daily-report"],
     ["proofs"],
     ["validate"],
+    ["commit-check"],
     ["vcs", "create-merge"],
     ["tasks", "comment"],
   ];
