@@ -911,6 +911,7 @@ test("lessons: o eng.work pergunta se alguma lição usada atrapalhou", () => {
     /Sem nenhuma, não pergunte\./,
     /\*\*Nenhuma atrapalhou\*\* \/ \*\*Sim, dizer qual e por quê\*\*/,
     /Sem resposta, não registre nada\./,
+    /motivo dado pela pessoa, em uma linha de até 200 caracteres\. Ele também vai na linha de comando, sem aspas, crase nem cifrão: se a pessoa os usar, tire-os sem mudar o sentido\./,
   ]);
 });
 
@@ -967,4 +968,32 @@ test("lessons: a prova vermelha anotada no passo da tarefa pequena não vira pro
   assert.notEqual(anotado, documento);
   assert.deepEqual(parseSteps(documento).errors, []);
   assert.deepEqual(parseSteps(anotado).errors, []);
+});
+
+test("lessons: o guia traz os quatro subcomandos, os seis sinais e as três saídas", () => {
+  const GUIA = "docs/comandos.md";
+  const secao = trecho(GUIA, "### Lições entre tarefas: `jarvis lessons`\n", "\n### ");
+  const linhas = (padrao) => [...secao.matchAll(padrao)].map((m) => m[1]);
+
+  const noCli = buildProgram().commands.find((c) => c.name() === "lessons").commands;
+  const exemplos = trecho(GUIA, "### Lições entre tarefas: `jarvis lessons`\n", "\nO status sai");
+  const citados = chamadas(exemplos.replaceAll("\\\n", ""));
+  assert.deepEqual(
+    [...new Set(citados.map(({ sub }) => sub))].sort(),
+    ["add", "list", "penalize", "prune"],
+    GUIA
+  );
+  for (const { sub, opcoes } of citados) {
+    const aceitas = noCli.find((c) => c.name() === sub).options.map((o) => o.long);
+    for (const opcao of opcoes) assert.ok(aceitas.includes(opcao), `${GUIA}: ${sub} ${opcao}`);
+  }
+  // O sinal, com a explicação preenchida.
+  assert.deepEqual(linhas(/^\| `([a-z]+(?:_[a-z]+)+)` \| \S/gm).sort(), [...SINAIS].sort(), GUIA);
+  assert.deepEqual(linhas(/^\| (\d) \| \S[^|]* \| \S/gm), ["0", "1", "2"], GUIA);
+  for (const area of AREAS) assert.ok(secao.includes(`\`${area}\``), `${GUIA} sem a área ${area}`);
+  exige(GUIA, secao, [
+    /\| 1 \| Há lição parecida, e nada foi gravado \|[^|]*`--mesma L-NNN`[^|]*`--nova`/,
+    /\| 2 \| Recusado, e nada foi gravado/,
+    /Apagar a pasta `\.jarvis\/` ou trocar de computador perde todas\./,
+  ]);
 });

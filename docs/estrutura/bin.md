@@ -32,7 +32,8 @@ bin/
 │   ├── daily-report.js     # jarvis daily-report
 │   ├── proofs.js           # jarvis proofs (provas do plan.md ou dos passos do architecture.md, #304 e #311)
 │   ├── validate.js         # jarvis validate (forma do architecture.md e do plan.md, #303)
-│   └── commit-check.js     # jarvis commit-check (mensagem de commit e hook commit-msg, #297)
+│   ├── commit-check.js     # jarvis commit-check (mensagem de commit e hook commit-msg, #297)
+│   └── lessons.js          # jarvis lessons add|list|penalize|prune (lições entre tarefas, #309)
 └── lib/
     ├── core/               # sync-engine (com o RuleResolver do overlay), scanner, profile-filter, token-report, env-upgrade, docs-migrate, git-exclude (exclude local do modo projeto, com `.playwright-mcp/` desde a #275, e untrack, #227), workspace-mode, repos-map (repositórios com `.git` fora do `CDD-MIND-MAP.md`, só lê, #225), mcp-config (lista de MCPs gravados pelo init: Context7 e Playwright), stale-skills (skills que saíram do framework, para o `init --upgrade`; fora os de `*_SPECIALIZATIONS`, as skills geradas dos workflows no Codex (`generated`) e os com o prefixo do perfil ativo ou de um perfil com pasta em `overlays/` (ou link para ela, mesmo quebrado); no Kiro, a remoção leva o steering do skill; e os itens de `*_SPECIALIZATIONS` sem skill instalado, `findOrphanSpecializations`, #219), session-scan, env-paths (`expandEnvPath`, `checkEnvPaths`, `EnvPathError`: caminhos do ENV.md com `$VAR`), company-profile (COMPANY_PROFILE e o default stark-industries), codex-assets (no Codex: skills dos workflows, `agents/openai.yaml`, `.toml` dos agents e o link `.agents/skills`, #279), ide-migrate (migração `jarvis init --from`, #279), task-session (chave e pasta da sessão, #303), task-document (tamanho da tarefa e se o plano é o `plan.md` ou os passos, #311)
     ├── flow-map/           # índice, leitor das tabelas de chamadas, árvore e saída do jarvis map
@@ -42,6 +43,7 @@ bin/
     ├── proofs/             # plan-reader (lê o plan.md), run-command (shell, cor, segredo, tempo), run-proofs (agrupa e decide), report (proofs.md), #304
     ├── validate/           # template (template em uso, títulos e sobras), architecture, plan e steps (regras de cada documento e dos passos da tarefa pequena), #303 e #311
     ├── commit/             # message (regras da mensagem), convention (regra de commit do projeto) e hook (grava o commit-msg), #297
+    ├── lessons/            # lessons (status, semelhança, validação e limpeza, sem abrir arquivo) e store (lê e grava o lessons.json), #309
     ├── docs/               # scripts de sync/publish de docs; decision-log (lê, numera e junta as decisões do produto em decisoes.md, #298)
     ├── auth/               # session.js (resolveUser: identidade por ENV.md, git e SO)
     └── utils/              # paths, ui (banner), logger
@@ -66,6 +68,7 @@ bin/
 | `jarvis proofs <key>` | Roda as provas do `plan.md` da sessão (na tarefa pequena, dos passos do `architecture.md`) e grava o `proofs.md` (`--fase N`, `--tarefa N.n`, `--timeout S`, `--dry-run`); saídas 0 passou, 1 falhou, 2 nada rodou. Guia: [comandos.md](../comandos.md#provas-do-plano-jarvis-proofs) |
 | `jarvis validate architecture\|plan <key>` | Confere a forma do `architecture.md` ou do `plan.md` da sessão, só lendo; saídas 0 certa, 1 tem problema, 2 nada conferido. Guia: [comandos.md](../comandos.md#forma-dos-documentos-jarvis-validate) |
 | `jarvis commit-check [arquivo]` | Confere a mensagem de commit pela convenção do projeto (`--message`, `--key`) ou grava o hook `commit-msg` (`--install-hook`); saídas 0 no padrão, 1 tem problema, 2 nada conferido. Guia: [comandos.md](../comandos.md#mensagem-de-commit-jarvis-commit-check) |
+| `jarvis lessons add\|list\|penalize\|prune` | Guarda em `$SESSIONS_DIR/lessons.json` as lições aprovadas pela pessoa e mostra as confirmadas ao planejamento (`--confirmadas`, `--area`); saídas 0 feito, 1 há lição parecida, 2 recusado. Guia: [comandos.md](../comandos.md#lições-entre-tarefas-jarvis-lessons) |
 | `jarvis tasks comment <key> [msg] [--body-file]` | Comenta no card pela CLI do vendor (`gh`/`glab`/`acli`); lê o ENV.md (`--ide`/`--env`); saídas 0 ok, 1 uso, 3 indisponível (inclui `TASK_MANAGER_ACCESS` `manual` ou inválido e ENV.md ambíguo), 4 enviado com erro |
 | `jarvis vcs create-merge` / `create-issue` | Abre PR/MR (`gh pr create`/`glab mr create`, respeitando o `VERSION_CONTROL_ACCESS`; `--ide`/`--env` no `create-merge`) e issue (`JARVIS_PROJECT` com URL completa); mesmas saídas. `ACCESS` `manual` ou inválido e ENV.md ambíguo saem com 3 |
 | `jarvis --version` | Lê `package.json` |

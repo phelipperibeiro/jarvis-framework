@@ -112,6 +112,7 @@ Por `MAX_AI_EXECUTION_PERCENTAGE`: de 80% para cima, plano completo validado no 
 
 - **Só planejamento:** não escreve código, não altera arquivos do projeto, não roda build nem testes
 - Fases maiores que 1 hora e tarefas vagas ("implementar a feature") não valem, e o passe crítico as pega antes de você ver o plano
+- **Lições de outras tarefas:** ele lê as confirmadas da área com o [`jarvis lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons). A que muda uma tarefa do plano é citada nela, pelo número (`L-001`)
 - **Ajustes contados:** cada "Ajustar o plano" soma 1 em "Ajustes antes da aprovação" no cabeçalho do `plan.md`, e o número vai para o PR
 - O plano só está pronto quando você o **valida**
 - Tudo em português (pt-BR)

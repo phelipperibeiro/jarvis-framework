@@ -66,6 +66,18 @@ Cada decisão nova da seção 3 traz também "Registrar como DEC? sim/não". O "
 
 Na tarefa pequena, a seção 3 só aparece quando há decisão em vigor ligada a ela. Com o Central docs desligado, nada disso aparece.
 
+## Lições de outras tarefas
+
+Um erro que já apareceu em duas tarefas vira aviso nesta. O comando lê as lições **confirmadas** da área da tarefa, mais as gerais, com o [`jarvis lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons). A que mudou algo no documento aparece na seção 2.6:
+
+```markdown
+| Lição | Texto | O que mudou aqui |
+| ----- | ----- | ---------------- |
+| L-001 | Ao testar uma regra, conferir também a frase que proíbe o contrário | 6.5: teste para a frase trocada |
+```
+
+Sem nenhuma que tenha mudado algo, a seção não aparece. A lição é um alerta: não troca decisão sua, regra nem critério. Se o `jarvis` instalado não tem o comando, um aviso de uma linha aparece, e a tarefa segue sem as lições.
+
 ## Nove assuntos que costumam faltar
 
 A seção 6.0 do `architecture.md` faz nove perguntas que quase nenhum card responde: validação e limites, falha no meio, repetição do pedido, permissão e limite de uso, concorrência, ciclo de vida do dado, registros e métricas, queda de serviço externo e mudança de estado. Cada linha recebe uma de quatro respostas:

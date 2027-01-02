@@ -73,6 +73,19 @@ O resultado fica no `verification.md` da sessão: uma linha por critério, com a
 - **A verificação não roda quando** o plano não tem provas ou os critérios não são numerados (ele avisa em uma linha). Se todas as provas são manuais, o arquivo só lista os critérios sem teste.
 - **IDE sem subagente:** quem escreveu o código verifica, o arquivo diz isso, e o pedido aparece pronto para você colar numa sessão nova.
 
+### Lições para as próximas tarefas
+
+Depois da verificação, ele propõe lições a partir do que foi corrigido ou registrado nesta tarefa, para o erro não voltar na próxima. Cada uma tem uma linha, serve para outras tarefas e aponta o achado de onde veio:
+
+- achado da verificação já corrigido;
+- desvio da arquitetura com motivo (`DESVIO-ARQ`);
+- prova que falhou na execução do plano inteiro;
+- lacuna 🔴 ou 🟡 do `/eng.pre-pr` corrigida aqui, só quando o próximo passo é o `/eng.pr`. Nos outros casos, quem a propõe é o próprio `/eng.pre-pr`.
+
+**Nada é gravado sem a sua resposta, e sem achado ele não pergunta.** Com duas tarefas, a lição fica confirmada e passa a aparecer no `/eng.start` e no `/eng.plan`. Se esta tarefa usou alguma lição, ele também pergunta se ela atrapalhou: a que atrapalha duas tarefas deixa de ser usada.
+
+As lições ficam só na sua máquina ([`jarvis lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons)). Se o `jarvis` instalado não tem o comando, ele avisa em uma linha e segue.
+
 ## Retomar de onde parou
 
 O comando continua pelo que está escrito na sessão e no git, e não pelo que foi dito na conversa. Ele guarda três coisas no cabeçalho do `plan.md` (na tarefa pequena, no do `architecture.md`):
@@ -132,6 +145,13 @@ E, na verificação independente dos testes, só quando há achado:
 |---|---|
 | Corrigir os achados agora (sem "Todas de uma vez") | Sim, corrigir numa passada · Não, seguir com os achados abertos (como hoje) |
 | Como seguir com achados abertos (só quando o próximo é o `/eng.pr`) | Seguir para o `/eng.pr` (como hoje) · Rodar o `/eng.pre-pr` antes · Parar aqui |
+
+E, por último, sobre as [lições](#lições-para-as-próximas-tarefas):
+
+| Pergunta | Opções |
+|---|---|
+| Gravar estas lições para as próximas tarefas (só com achado que sirva) | Gravar todas · Escolher quais · Não gravar |
+| Alguma destas lições atrapalhou a tarefa (só se ela usou lições) | Nenhuma atrapalhou · Sim, dizer qual e por quê |
 
 Quando sai o commit, conforme a combinação (nada é commitado antes da sua validação; com "Todas de uma vez", a escolha do início já é a aprovação):
 

@@ -89,7 +89,7 @@ A gravação é local: nada é publicado, e a lição não vai para o card nem p
 Só quando a tarefa usou lições: a seção 2.6 do `architecture.md` ou o `plan.md` cita alguma pelo número (`L-NNN`). Sem nenhuma, não pergunte.
 
 1. Liste as usadas, com o número e o texto, e pergunte **"Alguma destas lições atrapalhou a tarefa?"**: **Nenhuma atrapalhou** / **Sim, dizer qual e por quê**. Se também há lições a gravar, faça as duas perguntas na mesma chamada.
-2. Para cada uma que atrapalhou, registre o motivo dado pela pessoa, em uma linha de até 200 caracteres:
+2. Para cada uma que atrapalhou, registre o motivo dado pela pessoa, em uma linha de até 200 caracteres. Ele também vai na linha de comando, sem aspas, crase nem cifrão: se a pessoa os usar, tire-os sem mudar o sentido.
 
    ```bash
    jarvis lessons penalize L-NNN --tarefa {TASK_MANAGER_KEY} --motivo "{motivo}"
