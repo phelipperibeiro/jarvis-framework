@@ -83,20 +83,11 @@ As fases seguem as do workflow `eng.pr`, com o mesmo número.
 
 ### Fase 1: Validação Pré-PR
 
-1. **Executar testes**
-   ```bash
-   npm test  # ou comando do projeto
-   ```
+1. **Mudança sem commit:** perguntada primeiro, antes das provas (texto na Fase 2.3 do workflow).
+2. **Provas:** com `Prova:` no plano, vale o `proofs.md` em dia e verde; desatualizado ou ausente, o `jarvis eng-global-proofs` roda uma vez. Vermelho para o comando.
+3. **Pendências** (Fase 1.3 do workflow): fase aberta, achado aberto e lacuna 🔴 sem decisão numa lista só. Uma pergunta, só se alguma não tem resposta gravada; o que segue vai para "Pendências aceitas" do `pull-request.md`.
 
-2. **Verificar lint**
-   ```bash
-   npm run lint  # ou comando do projeto
-   ```
-
-3. **Verificar build**
-   ```bash
-   npm run build  # ou comando do projeto
-   ```
+**Sem as provas:** rodar os comandos do cabeçalho do `plan.md`, como na Fase 1.1 do workflow `eng.pr`: cada `Run` (testes) e cada comando do `Build` (build, tipos e lint). Sem eles no plano, vale a ordem de lá (`context.md`, arquivos do projeto, pergunta); nunca inventar o comando.
 
 **Se qualquer validação falhar**, corrigir antes de prosseguir.
 
@@ -107,7 +98,7 @@ As fases seguem as do workflow `eng.pr`, com o mesmo número.
    git branch --show-current
    ```
 2. **Branch de destino**: a `Branch base:` do `architecture.md` (seção "Branch de Destino" acima).
-3. **Commits**: os das fases do `eng.work` (`git log {BRANCH_BASE}..HEAD --oneline`). Ajuste fora do `eng.work` vira um commit com os arquivos adicionados um a um (nunca `git add .`) e a mensagem do padrão acima.
+3. **Commits**: os das fases do `eng.work` (`git log {BRANCH_BASE}..HEAD --oneline`). Ajuste fora do `eng.work` é listado e perguntado (Fase 2.3 do workflow); com o Sim, vira um commit com os arquivos adicionados um a um (nunca `git add .`) e a mensagem do padrão acima.
 
 ### Fase 3: Push
 
@@ -191,10 +182,11 @@ O texto do MR segue o template escolhido na Fase 4.1 do `eng.pr` (o do projeto, 
 
 Antes de considerar o PR completo:
 
-- [ ] Testes passando com cobertura maior 80%
+- [ ] Testes passando (o `proofs.md` do `HEAD` ou os `Run` do `plan.md`), e cada linha da tabela "Camadas e testes" com ao menos um teste (com `Run: nenhum`, conferida à mão)
 - [ ] Lint OK
 - [ ] Build OK
 - [ ] Branch criada com o nome da skill `eng-global-branch`
+- [ ] Pendências da sessão mostradas, e as que seguem registradas em "Pendências aceitas" do `pull-request.md`
 - [ ] Arquivos adicionados individualmente (não `git add .`)
 - [ ] Commit com mensagem padronizada
 - [ ] Commit referencia o TASK_MANAGER_KEY

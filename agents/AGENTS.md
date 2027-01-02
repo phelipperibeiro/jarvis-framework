@@ -14,7 +14,7 @@ A pasta `agents/` contem **definicoes de agentes especializados** que atuam no f
 
 ```
 agents/
-├── engineering/           # Agentes ativos de engenharia (12 agents)
+├── engineering/           # Agentes ativos de engenharia (13 agents)
 │   ├── eng.advisor.agent.md
 │   ├── eng.agent.md
 │   ├── eng.bug-hunter.md
@@ -24,8 +24,9 @@ agents/
 │   ├── eng.frontend.agent.md
 │   ├── eng.rpa.agent.md
 │   ├── eng.ux-designer.agent.md
-│   └── qa/                # Agentes de QA (3 agents)
+│   └── qa/                # Agentes de QA (4 agents)
 │       ├── eng.qa.test-planner.md
+│       ├── eng.qa.test-verifier.md
 │       ├── eng.qa.testing-engineer.md
 │       └── eng.qa.test-architect.md
 └── product/               # Agentes ativos de produto (2 agents)
@@ -52,7 +53,7 @@ agents/
 
 Todo arquivo de agente deve conter:
 
-1. **Cabecalho** - Nome e descricao curta
+1. **Cabecalho** - Nome, descricao curta e `model:` (`opus`, `sonnet` ou `haiku`), pelo criterio de `rules-on-demand/engineering/eng.models-rules.md`; sem `model:`, o texto diz por que nao tem, com a frase da regra
 2. **Persona** - Quem e o agente (expertise, postura)
 3. **Objetivo** - O que o agente faz
 4. **Quando Usar** - Cenarios de ativacao
@@ -176,7 +177,7 @@ ENABLE_CDD=true
 
 ## Agentes Ativos
 
-- `engineering/` - Agentes de engenharia (12 agents: 9 main + 3 QA)
+- `engineering/` - Agentes de engenharia (13 agents: 9 main + 4 QA)
 - `product/` - Agentes de produto (2 agents)
 
 ---

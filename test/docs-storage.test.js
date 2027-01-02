@@ -5,6 +5,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -41,6 +42,18 @@ updated_at: 2026-10-15
 ---
 # Checkout
 `;
+
+/** Arquivo de decisões: cada item é `[número ou DEC-NOVA, título, campos a mais]`. */
+function decisionsDoc(...items) {
+  const entries = items.map(
+    ([id, title, extra = ""]) =>
+      `## ${id} — ${title}\n\n- **Decisão:** usar ${title}\n- **Motivo:** m\n- **O que se perde:** p\n- **Escopo:** checkout\n` +
+      `- **Data:** 2027-01-01\n- **Card:** #298\n${extra}- **Status:** ativa\n`
+  );
+  return `---\nid: DECISOES-loja\nname: Decisões de Loja\nupdated_at: 2027-01-01\n---\n\n# Decisões de Loja\n\n${entries.join("\n")}`;
+}
+
+const DECISIONS = "CORE/loja/decisoes.md";
 
 // --- getStorage ----------------------------------------------------------
 
@@ -341,6 +354,122 @@ test("filesystem: previewBatch simula sem gravar — novo, igual, nova versão, 
   }
 });
 
+/** Pasta sem git, com a página de decisões publicada e um lote de funcionalidade + decisões. */
+function decisionFixture(page, incoming) {
+  const root = tmp();
+  const s = getStorage({ CENTRAL_DOCS_STORAGE: "filesystem", CENTRAL_DOCS_LOCATION: "cd" }, { root });
+  mkdirSync(s.location);
+  if (page) write(join(s.location, DECISIONS), page);
+  const feature = join(root, "feature-checkout.md");
+  const local = join(root, "decisoes.md");
+  writeFileSync(feature, PRD);
+  writeFileSync(local, incoming);
+  const files = [
+    { localFile: feature, destPath: "CORE/loja/checkout/checkout.md", tipo: "feature" },
+    { localFile: local, destPath: DECISIONS, tipo: "decision-log" },
+  ];
+  return { root, s, files, read: () => readFileSync(join(s.location, DECISIONS), "utf-8") };
+}
+
+test("filesystem: publishBatch acrescenta a decisão na página que mudou depois da consolidação", async () => {
+  const { root, s, files, read } = decisionFixture(
+    decisionsDoc(["DEC-001", "fila"]),
+    decisionsDoc(["DEC-NOVA", "cache"])
+  );
+  try {
+    assert.equal(s.previewBatch({ files })[1].decisions[0].id, "DEC-002");
+    // Outra entrega publica entre a consolidação e a gravação.
+    write(join(s.location, DECISIONS), decisionsDoc(["DEC-001", "fila"], ["DEC-002", "busca"]));
+
+    const r = await s.publishBatch({ squad: "CORE", slug: "298", files });
+    const expected = decisionsDoc(["DEC-001", "fila"], ["DEC-002", "busca"], ["DEC-003", "cache"]);
+    assert.equal(read(), expected);
+    assert.deepEqual(r.published[1], {
+      destPath: DECISIONS,
+      skipped: false,
+      hash: createHash("sha256").update(expected).digest("hex"),
+      decisions: [{ id: "DEC-003", title: "cache", added: true }],
+      superseded: [],
+    });
+
+    const again = await s.publishBatch({ squad: "CORE", slug: "298", files });
+    assert.equal(again.published[1].skipped, true);
+    assert.equal(read(), expected);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("filesystem: duas entradas de decisões no mesmo lote somam na mesma página", async () => {
+  const { root, s, files, read } = decisionFixture(null, decisionsDoc(["DEC-NOVA", "fila"]));
+  try {
+    const second = join(root, "outras.md");
+    writeFileSync(second, decisionsDoc(["DEC-NOVA", "cache"]));
+    await s.publishBatch({ squad: "CORE", files: [...files, { ...files[1], localFile: second }] });
+    assert.equal(read(), decisionsDoc(["DEC-001", "fila"], ["DEC-002", "cache"]));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("filesystem: decisão recusada não grava nenhum arquivo do lote", async () => {
+  const page = decisionsDoc(["DEC-001", "fila"]);
+  const { root, s, files, read } = decisionFixture(
+    page,
+    decisionsDoc(["DEC-NOVA", "cache", "- **Substitui:** DEC-009\n"])
+  );
+  try {
+    await assert.rejects(
+      s.publishBatch({ squad: "CORE", files }),
+      /CORE\/loja\/decisoes\.md: [\s\S]*"cache" substitui DEC-009, que não existe/
+    );
+    assert.throws(() => s.previewBatch({ files }), /DEC-009/, "a simulação acusa o mesmo erro");
+    assert.equal(read(), page);
+    assert.equal(existsSync(join(s.location, "CORE/loja/checkout")), false);
+    assert.equal(existsSync(join(s.location, "CORE/index.md")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("filesystem: página publicada com número repetido para o lote sem gravar", async () => {
+  const page = decisionsDoc(["DEC-001", "fila"], ["DEC-001", "busca"]);
+  const { root, s, files, read } = decisionFixture(page, decisionsDoc(["DEC-NOVA", "cache"]));
+  try {
+    await assert.rejects(s.publishBatch({ squad: "CORE", files }), /linha 19: DEC-001 repetido/);
+    assert.equal(page.split("\n")[18], "## DEC-001 — busca");
+    assert.equal(read(), page);
+    assert.equal(existsSync(join(s.location, "CORE/loja/checkout")), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("filesystem: previewBatch mostra acrescenta e o número previsto, sem gravar", async () => {
+  const incoming = decisionsDoc(["DEC-NOVA", "cache", "- **Substitui:** DEC-001\n"]);
+  const page = decisionsDoc(["DEC-001", "fila"]);
+  const { root, s, files, read } = decisionFixture(page, incoming);
+  try {
+    assert.deepEqual(s.previewBatch({ files })[1], {
+      destPath: DECISIONS,
+      status: "acrescenta",
+      decisions: [{ id: "DEC-002", title: "cache", added: true }],
+      superseded: ["DEC-001"],
+    });
+    assert.equal(read(), page);
+
+    await s.publishBatch({ squad: "CORE", files });
+    assert.equal(s.previewBatch({ files })[1].status, "igual");
+
+    writeFileSync(files[1].localFile, decisionsDoc(["DEC-NOVA", "cache"]));
+    rmSync(join(s.location, DECISIONS));
+    assert.equal(s.previewBatch({ files })[1].status, "novo");
+    assert.equal(existsSync(join(s.location, DECISIONS)), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("filesystem: publishBatch sem git — falha num arquivo do meio deixa os anteriores copiados, sem rollback (#220 item 3)", async () => {
   const root = tmp();
   try {
@@ -513,6 +642,27 @@ test("renderIndex: lista a página do produto, as funcionalidades e as entregas 
       "T-12 aparece uma vez só, mesmo quebrada (Q9) em duas funcionalidades"
     );
     assert.doesNotMatch(idx, /delivery-2026-10-02-t-2\.md/, "só as 10 entregas mais recentes");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("renderIndex: lista a página de decisões só quando ela existe", () => {
+  const root = tmp();
+  try {
+    write(join(root, "CORE/loja/loja.md"), "---\nid: PROD-loja\nname: Loja\n---\n# Loja\n");
+    write(join(root, "CORE/loja/a/a.md"), PRD);
+    write(join(root, "CORE/outro/b/b.md"), PRD);
+    const before = renderIndex(root, "CORE");
+    assert.doesNotMatch(before, /ecis/);
+
+    write(join(root, DECISIONS), decisionsDoc(["DEC-001", "fila"]));
+    const product = "> [Loja](loja/loja.md)\n\n";
+    assert.ok(before.includes(product));
+    assert.equal(
+      renderIndex(root, "CORE"),
+      before.replace(product, `${product}> [Decisões](loja/decisoes.md)\n\n`)
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -876,6 +1026,86 @@ test("git: archive com commit que falha também não deixa a cópia só no índi
     assert.equal(git(["status", "--porcelain"], clone), "", "sem resíduo (antes: o arquivo ficava staged)");
     assert.equal(existsSync(join(clone, "CORE/loja/checkout/archive/prd-001.md")), false);
     assert.ok(existsSync(original), "o original nunca é tocado");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+/** Publica uma decisão nova, com o título dado, na branch `docs/core-{slug}`. */
+function publishDecision(s, base, slug, title) {
+  const localFile = join(base, `${slug}.md`);
+  writeFileSync(localFile, decisionsDoc(["DEC-NOVA", title]));
+  return s.publishBatch({ squad: "CORE", slug, files: [{ localFile, destPath: DECISIONS, tipo: "decision-log" }] });
+}
+
+test("git: publishBatch numera pela branch de destino atualizada", async () => {
+  const { base, origin, clone, other } = gitFixture();
+  try {
+    // Publicado por outra pessoa: só chega a este clone com o pull do publishBatch.
+    write(join(other, DECISIONS), decisionsDoc(["DEC-001", "fila"], ["DEC-002", "busca"]));
+    git(["add", DECISIONS], other);
+    git(["commit", "-m", "decisões"], other);
+    git(["push", "origin", "main"], other);
+    assert.equal(existsSync(join(clone, DECISIONS)), false);
+
+    const { s } = gitStorage(base, clone);
+    const r = await publishDecision(s, base, "298", "cache");
+    assert.deepEqual(r.published[0].decisions, [{ id: "DEC-003", title: "cache", added: true }]);
+    assert.equal(
+      `${git(["show", `${r.branch}:${DECISIONS}`], origin)}\n`,
+      decisionsDoc(["DEC-001", "fila"], ["DEC-002", "busca"], ["DEC-003", "cache"])
+    );
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("git: duas entregas abertas com o mesmo número dão conflito no merge", async () => {
+  // Com a página já publicada e com a página criada pelas duas entregas.
+  for (const existing of [true, false]) {
+    const { base, clone } = gitFixture();
+    try {
+      if (existing) {
+        write(join(clone, DECISIONS), decisionsDoc(["DEC-001", "fila"]));
+        git(["add", DECISIONS], clone);
+        git(["commit", "-m", "decisões"], clone);
+        git(["push", "origin", "main"], clone);
+      }
+      const { s } = gitStorage(base, clone);
+      const first = await publishDecision(s, base, "a", "cache");
+      const second = await publishDecision(s, base, "b", "busca");
+      assert.equal(first.published[0].decisions[0].id, second.published[0].decisions[0].id);
+
+      mergeBranch(clone, first.branch);
+      assert.throws(() => git(["merge", second.branch], clone));
+      assert.match(git(["diff", "--name-only", "--diff-filter=U"], clone), /decisoes\.md/);
+      git(["merge", "--abort"], clone);
+
+      // A saída documentada: apagar a branch e publicar o mesmo arquivo de novo.
+      git(["branch", "-D", second.branch], clone);
+      git(["push", "origin", "--delete", second.branch], clone);
+      const again = await publishDecision(s, base, "b", "busca");
+      assert.equal(again.published[0].decisions[0].id, existing ? "DEC-003" : "DEC-002");
+      mergeBranch(clone, again.branch);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  }
+});
+
+test("git: decisão recusada não deixa branch nem arquivo na pasta", async () => {
+  const { base, clone } = gitFixture();
+  try {
+    const { s, mrs } = gitStorage(base, clone);
+    const localFile = join(base, "decisoes.md");
+    writeFileSync(localFile, decisionsDoc(["DEC-NOVA", "cache", "- **Substitui:** DEC-009\n"]));
+    await assert.rejects(
+      s.publishBatch({ squad: "CORE", slug: "298", files: [{ localFile, destPath: DECISIONS, tipo: "decision-log" }] }),
+      /DEC-009/
+    );
+    assert.equal(git(["status", "--porcelain"], clone), "");
+    assert.equal(git(["branch", "--format=%(refname:short)"], clone), "main");
+    assert.deepEqual(mrs, []);
   } finally {
     rmSync(base, { recursive: true, force: true });
   }

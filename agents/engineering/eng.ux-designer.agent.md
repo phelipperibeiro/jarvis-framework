@@ -7,6 +7,7 @@ description: >
   Trigger: Use para avaliar uma interface existente, projetar fluxo de usuário,
   auditar um design system quanto à usabilidade, revisar microcopy ou planejar
   a arquitetura de informação de uma feature nova.
+model: sonnet
 author: jarvis-team
 version: "1.0"
 ---

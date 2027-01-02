@@ -16,6 +16,7 @@ const read = (file) => readFileSync(join(root, file), "utf8");
 
 const PRE_PR = "workflows/engineering/eng.pre-pr.md";
 const PRE_PR_RULES = "rules-on-demand/engineering/eng.pre-pr-rules.md";
+const PRE_PR_RODADAS = "rules-on-demand/engineering/eng.pre-pr-rodadas-rules.md";
 const TRANSITIONS = "rules-on-demand/engineering/eng.transitions-rules.md";
 const CONTEXT_DETECT = "skills/jarvis-context-detect/SKILL.md";
 const GUIA_PRE_PR = "docs/engenharia/eng.pre-pr.md";
@@ -55,22 +56,22 @@ test("os rótulos da variante B na tabela de transições são os mesmos do fech
     `${TRANSITIONS}: a variante B deveria ter 4 opções. ${DE_PROPOSITO}`
   );
   // Só o trecho da variante B: "Só gerar o relatório" também é opção da variante A.
-  const fechamento = secao(read(PRE_PR), "## Fechamento");
+  const fechamento = secao(read(PRE_PR_RULES), "## Fechamento");
   const inicio = fechamento.indexOf("**Variante B.**");
-  assert.notEqual(inicio, -1, `${PRE_PR}: o Fechamento sem "**Variante B.**". ${DE_PROPOSITO}`);
+  assert.notEqual(inicio, -1, `${PRE_PR_RULES}: o Fechamento sem "**Variante B.**". ${DE_PROPOSITO}`);
   const fim = fechamento.indexOf("   Grave as decisões", inicio);
   const varianteB = fechamento.slice(inicio, fim === -1 ? undefined : fim);
   const opcoes = varianteB.split("\n").filter((l) => /^ {3}- \*\*/.test(l));
   assert.equal(
     opcoes.length,
     rotulos.length,
-    `${PRE_PR}: a variante B tem ${opcoes.length} opções, a tabela de transições tem ${rotulos.length}. ${DE_PROPOSITO}`
+    `${PRE_PR_RULES}: a variante B tem ${opcoes.length} opções, a tabela de transições tem ${rotulos.length}. ${DE_PROPOSITO}`
   );
   // Mesma ordem nos dois arquivos: a ordem é decisão de produto (#191 e #259: Aceitar, depois Corrigir e seguir).
   rotulos.forEach((rotulo, i) => {
     assert.ok(
       opcoes[i].includes(`**${rotulo}`),
-      `${PRE_PR}: a ${i + 1}ª opção da variante B deveria ser "${rotulo}", como na tabela de transições. ${DE_PROPOSITO}`
+      `${PRE_PR_RULES}: a ${i + 1}ª opção da variante B deveria ser "${rotulo}", como na tabela de transições. ${DE_PROPOSITO}`
     );
   });
 });
@@ -90,41 +91,34 @@ test("os rótulos da pergunta do teto na tabela de transições são os mesmos d
     `${TRANSITIONS}: a pergunta do teto deveria ter 3 opções. ${DE_PROPOSITO}`
   );
   // Só o bloco da pergunta do teto: os rótulos das variantes A e B ficam de fora.
-  const fechamento = secao(read(PRE_PR), "## Fechamento");
+  const fechamento = secao(read(PRE_PR_RULES), "## Fechamento");
   const inicio = fechamento.indexOf("**Pergunta do teto.**");
-  assert.notEqual(inicio, -1, `${PRE_PR}: o Fechamento sem "**Pergunta do teto.**". ${DE_PROPOSITO}`);
+  assert.notEqual(inicio, -1, `${PRE_PR_RULES}: o Fechamento sem "**Pergunta do teto.**". ${DE_PROPOSITO}`);
   const fim = fechamento.indexOf("   Grave a escolha", inicio);
   const bloco = fechamento.slice(inicio, fim === -1 ? undefined : fim);
   const opcoes = bloco.split("\n").filter((l) => /^ {3}- \*\*/.test(l));
   assert.equal(
     opcoes.length,
     rotulos.length,
-    `${PRE_PR}: a pergunta do teto tem ${opcoes.length} opções, a tabela de transições tem ${rotulos.length}. ${DE_PROPOSITO}`
+    `${PRE_PR_RULES}: a pergunta do teto tem ${opcoes.length} opções, a tabela de transições tem ${rotulos.length}. ${DE_PROPOSITO}`
   );
   for (const rotulo of rotulos) {
     assert.ok(
       opcoes.some((l) => l.includes(`**${rotulo}`)),
-      `${PRE_PR}: a pergunta do teto não tem a opção "${rotulo}" da tabela de transições. ${DE_PROPOSITO}`
+      `${PRE_PR_RULES}: a pergunta do teto não tem a opção "${rotulo}" da tabela de transições. ${DE_PROPOSITO}`
     );
   }
-  // A pergunta e os rótulos também estão escritos na rule: ela não pode ficar defasada.
   const pergunta = "Teto de {T} rodadas da urgência `{u}` atingido. Como seguir?";
-  for (const arquivo of [PRE_PR, PRE_PR_RULES, TRANSITIONS]) {
+  for (const arquivo of [PRE_PR_RULES, TRANSITIONS]) {
     assert.ok(
       read(arquivo).includes(pergunta),
       `${arquivo} sem a pergunta do teto "${pergunta}". ${DE_PROPOSITO}`
     );
   }
-  for (const rotulo of rotulos) {
-    assert.ok(
-      read(PRE_PR_RULES).includes(`**${rotulo}`),
-      `${PRE_PR_RULES} sem o rótulo "${rotulo}" da pergunta do teto. ${DE_PROPOSITO}`
-    );
-  }
 });
 
-test("a variante B tem os rótulos de cada caso e a condição dela é a mesma nos três arquivos", () => {
-  const fechamento = secao(read(PRE_PR), "## Fechamento");
+test("a variante B tem os rótulos de cada caso e a condição dela é a mesma na rule e nas transições", () => {
+  const fechamento = secao(read(PRE_PR_RULES), "## Fechamento");
   for (const rotulo of [
     "Aceitar as 🟡 e as ⚪ e seguir para o PR",
     "Aceitar as ⚪ e decidir as 🟡 uma a uma",
@@ -134,10 +128,10 @@ test("a variante B tem os rótulos de cada caso e a condição dela é a mesma n
   ]) {
     assert.ok(
       fechamento.includes(rotulo),
-      `${PRE_PR}: a variante B sem o rótulo "${rotulo}". ${DE_PROPOSITO}`
+      `${PRE_PR_RULES}: a variante B sem o rótulo "${rotulo}". ${DE_PROPOSITO}`
     );
   }
-  for (const arquivo of [PRE_PR, PRE_PR_RULES, TRANSITIONS]) {
+  for (const arquivo of [PRE_PR_RULES, TRANSITIONS]) {
     assert.ok(
       read(arquivo).includes("com o critério de parada atingido"),
       `${arquivo}: a condição da variante B sem "com o critério de parada atingido". ${DE_PROPOSITO}`
@@ -145,24 +139,25 @@ test("a variante B tem os rótulos de cada caso e a condição dela é a mesma n
   }
 });
 
-test('o modelo do relatório e a rule usam o "(item N)" que a rodada incremental lê', () => {
+test('o modelo do relatório e a regra das rodadas usam o "(item N)" que a rodada incremental lê', () => {
   assert.match(
     read(PRE_PR),
     /^\| 1 \| \{o que falta ou está errado\} \(item \{N\}\) \|/m,
     `${PRE_PR}: a linha do modelo da tabela de lacunas sem "(item {N})". ${DE_PROPOSITO}`
   );
   assert.ok(
-    read(PRE_PR).includes("(não reavaliada nesta rodada) (item N)"),
-    `${PRE_PR}: a cópia das pendentes sem o formato "(não reavaliada nesta rodada) (item N)". ${DE_PROPOSITO}`
+    read(PRE_PR_RODADAS).includes("(não reavaliada nesta rodada) (item N)"),
+    `${PRE_PR_RODADAS}: a cópia das pendentes sem o formato "(não reavaliada nesta rodada) (item N)". ${DE_PROPOSITO}`
   );
   assert.ok(
-    read(PRE_PR_RULES).includes("(item N)"),
-    `${PRE_PR_RULES} sem "(item N)". ${DE_PROPOSITO}`
+    read(PRE_PR).includes("(item N)"),
+    `${PRE_PR} sem "(item N)". ${DE_PROPOSITO}`
   );
 });
 
 test("a opção \"Corrigir … e seguir para o PR\" (#259): linha do PR Brief, rule, guia e o atalho pelo /eng.work", () => {
   const prePr = read(PRE_PR);
+  const regra = read(PRE_PR_RULES);
   // A linha do modelo do PR Brief, gravada antes do /eng.work: "Mandadas corrigir" vale mesmo se ele parar.
   assert.match(
     prePr,
@@ -177,7 +172,7 @@ test("a opção \"Corrigir … e seguir para o PR\" (#259): linha do PR Brief, r
   for (const rotulo of ["Corrigir as ⚪ e seguir para o PR", "Corrigir as 🟡 e as ⚪ e seguir para o PR"]) {
     assert.ok(read(GUIA_PRE_PR).includes(rotulo), `${GUIA_PRE_PR} sem "${rotulo}". ${DE_PROPOSITO}`);
   }
-  // O atalho depende de rótulos do /eng.work: a opção "Rodar o /eng.pr" do "Depois do work" e a pergunta da retomada.
+  // O atalho depende de rótulos do /eng.work: a opção "Rodar o /eng.pr" do "Depois do work" e a retomada, que troca só essa escolha.
   const work = read(WORK);
   const depois = work.split("\n").find((l) => l.startsWith("| **Depois do work** |"));
   assert.ok(depois, `${WORK} sem a linha "Depois do work" da 1.3. ${DE_PROPOSITO}`);
@@ -185,22 +180,23 @@ test("a opção \"Corrigir … e seguir para o PR\" (#259): linha do PR Brief, r
     depois.includes("**Rodar o `/eng.pr`**"),
     `${WORK}: o "Depois do work" sem a opção "Rodar o \`/eng.pr\`", que o atalho do pre-pr cita. ${DE_PROPOSITO}`
   );
-  assert.ok(work.includes("Manter as escolhas"), `${WORK} sem a pergunta "Manter as escolhas". ${DE_PROPOSITO}`);
   assert.ok(
-    prePr.includes("no \"Depois do work\", \"Rodar o `/eng.pr`\"") && prePr.includes("\"Manter as escolhas?\""),
-    `${PRE_PR}: a opção nova sem o aviso de "Mudar" para "Rodar o \`/eng.pr\`". ${DE_PROPOSITO}`
+    work.includes("troca só aquela, no cabeçalho, e mantém as outras"),
+    `${WORK}: a retomada não troca o "Depois do work" pela instrução do pre-pr. ${DE_PROPOSITO}`
+  );
+  assert.ok(
+    regra.includes("troca a escolha gravada no \"Depois do work\" por \"Rodar o `/eng.pr`\" e mantém as outras, sem perguntar"),
+    `${PRE_PR_RULES}: a opção nova sem dizer que o /eng.work troca o "Depois do work" para "Rodar o \`/eng.pr\`". ${DE_PROPOSITO}`
   );
 });
 
-test("os textos de decisão da variante B são os mesmos no workflow e na rule", () => {
+test("os textos de decisão da variante B estão na rule", () => {
   for (const texto of [
     "👍 Aceitar: aceito no fechamento da rodada {N}",
     "👍 Aceitar: teto de rodadas atingido na rodada {N}",
     "sem nova rodada do pre-pr",
   ]) {
-    for (const arquivo of [PRE_PR, PRE_PR_RULES]) {
-      assert.ok(read(arquivo).includes(texto), `${arquivo} sem "${texto}". ${DE_PROPOSITO}`);
-    }
+    assert.ok(read(PRE_PR_RULES).includes(texto), `${PRE_PR_RULES} sem "${texto}". ${DE_PROPOSITO}`);
   }
 });
 
@@ -229,35 +225,31 @@ test("cada área da tabela da rodada incremental é uma área do modelo do relat
   const modelo = texto.match(/^### \{Área: (.+)\}$/m);
   assert.ok(modelo, `${PRE_PR}: o modelo sem "### {Área: …}". ${DE_PROPOSITO}`);
   const areas = new Set(modelo[1].split(" | ").map((a) => a.trim()));
-  const linhas = secao(texto, "### Rodada incremental")
+  const linhas = secao(read(PRE_PR_RODADAS), "### Rodada incremental")
     .split("\n")
     .filter((l) => /^\s*\| [^|]*\(\d+\) \|/.test(l));
-  assert.ok(linhas.length > 0, `${PRE_PR}: a tabela da rodada incremental sumiu. ${DE_PROPOSITO}`);
+  assert.ok(linhas.length > 0, `${PRE_PR_RODADAS}: a tabela da rodada incremental sumiu. ${DE_PROPOSITO}`);
   for (const linha of linhas) {
     const area = linha.split("|")[2].trim();
     assert.ok(
       areas.has(area),
-      `${PRE_PR}: a área "${area}" da rodada incremental não está no modelo do relatório. ${DE_PROPOSITO}`
+      `${PRE_PR_RODADAS}: a área "${area}" da rodada incremental não está no modelo do relatório. ${DE_PROPOSITO}`
     );
   }
 });
 
-test("o teto de rodadas por urgência é o mesmo no workflow e na rule, com as urgências do context.md", () => {
-  const TETO = /`alta` (\d+) · `normal` (\d+) · `baixa` (\d+)/;
-  const doWorkflow = read(PRE_PR).match(TETO);
-  const daRule = read(PRE_PR_RULES).match(TETO);
-  assert.ok(
-    doWorkflow,
-    `${PRE_PR} sem o teto "\`alta\` N · \`normal\` N · \`baixa\` N". ${DE_PROPOSITO}`
-  );
+test("o teto de rodadas por urgência é o mesmo na rule e no guia, com as urgências do context.md", () => {
+  const daRule = read(PRE_PR_RULES).match(/`alta` (\d+) · `normal` (\d+) · `baixa` (\d+)/);
+  const doGuia = read(GUIA_PRE_PR).match(/alta (\d+), normal (\d+), baixa (\d+)/);
   assert.ok(
     daRule,
     `${PRE_PR_RULES} sem o teto "\`alta\` N · \`normal\` N · \`baixa\` N". ${DE_PROPOSITO}`
   );
+  assert.ok(doGuia, `${GUIA_PRE_PR} sem o teto "alta N, normal N, baixa N". ${DE_PROPOSITO}`);
   assert.deepEqual(
+    doGuia.slice(1),
     daRule.slice(1),
-    doWorkflow.slice(1),
-    `teto diferente entre o workflow e a rule. ${DE_PROPOSITO}`
+    `teto diferente entre a rule e o guia. ${DE_PROPOSITO}`
   );
   // O teto é lido do campo `urgencia` do context.md, gerado pelo jarvis-context-detect.
   assert.match(
@@ -288,14 +280,14 @@ test("a numeração dos gates é a mesma na lista, na tabela de chamadas e na ta
     `${PRE_PR}: a tabela de chamadas não cita cada gate da lista uma vez ("Gates › item N"). ${DE_PROPOSITO}`
   );
 
-  const incremental = secao(texto, "### Rodada incremental")
+  const incremental = secao(read(PRE_PR_RODADAS), "### Rodada incremental")
     .split("\n")
     .filter((l) => /^\s*\| [^|]*\((\d+)\) \|/.test(l))
     .map((l) => Number(l.match(/\((\d+)\) \|/)[1]));
   assert.deepEqual(
     [...incremental].sort((a, b) => a - b),
     esperado,
-    `${PRE_PR}: a tabela da rodada incremental não cobre cada gate da lista uma vez ("Gate (N)"). ${DE_PROPOSITO}`
+    `${PRE_PR_RODADAS}: a tabela da rodada incremental não cobre cada gate da lista uma vez ("Gate (N)"). ${DE_PROPOSITO}`
   );
 });
 
@@ -399,7 +391,8 @@ test("a oferta de documentação do eng.work tem o \"Sim\" primeiro e só aparec
   }
 });
 
-// As escolhas do início do eng.work (#268): "Execução das fases" e "Commits" têm 3 opções cada, com as de
+// As escolhas do início do eng.work (#268): "Execução das fases" tem 4 opções (a quarta, em lotes, é da #310) e
+// "Commits" tem 3, com as de
 // "tarefa a tarefa" no meio e o padrão (como hoje) em primeiro, iguais na tabela, no workflow e no plan-template.
 const ESCOLHAS_INICIO =
   "As escolhas do início do eng.work são guardadas de propósito (#268): ao mudá-las, atualize a eng.transitions-rules.md, o workflows/engineering/eng.work.md (Fase 1.3 e o ciclo por tarefa), a eng.work-rules.md, o guia docs/engenharia/eng.work.md, o templates/engineering/plan-template.md e este teste junto.";
@@ -413,7 +406,7 @@ test("as escolhas do início do eng.work oferecem tarefa a tarefa e um por taref
       tabela: "| `eng.work` | Início | Execução |",
       workflow: "| **Execução das fases** |",
       noGuia: "| Execução |",
-      rotulos: ["Fase a fase, com aprovação (como hoje)", "Tarefa a tarefa, com aprovação", "Todas de uma vez"],
+      rotulos: ["Fase a fase, com aprovação (como hoje)", "Tarefa a tarefa, com aprovação", "Todas de uma vez", "Todas de uma vez, em lotes ({K} lotes)"],
     },
     {
       tabela: "| `eng.work` | Início | Commits |",
@@ -590,9 +583,9 @@ test("teste no navegador: a oferta do eng.work vem antes da de documentação, s
     /frontend/,
     `${TRANSITIONS}: a oferta de teste sem a condição de frontend. ${TESTE_NAVEGADOR}`
   );
-  // Regra 5: o teste-manual.md entra no consolidado de links logo depois do plan.md.
+  // Regra 5: o teste-manual.md entra no consolidado de links depois do plan.md e do proofs.md.
   assert.ok(
-    transicoes.includes("`plan.md`, `teste-manual.md`"),
+    /`plan\.md`, `proofs\.md`[^`]*(`[^`]+`[^`]*){0,2}, `teste-manual\.md`/.test(transicoes),
     `${TRANSITIONS}: a regra 5 sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
   );
 
@@ -666,7 +659,7 @@ test("teste no navegador: a oferta do eng.work vem antes da de documentação, s
     "rules-on-demand/warm-up-resume-rules.md",
   ]) {
     assert.ok(
-      read(arquivo).includes("`plan.md`, `teste-manual.md`"),
+      /`plan\.md`, `proofs\.md`[^`]*, `teste-manual\.md`/.test(read(arquivo)),
       `${arquivo} sem o teste-manual.md depois do plan.md. ${TESTE_NAVEGADOR}`
     );
   }
@@ -756,7 +749,7 @@ test("teste no navegador: o eng.pre-pr usa o teste-manual.md nos itens 5 a 7 e a
 // Correções da rodada 1 do pre-pr da #275: a lacuna "sem teste no navegador" pode fechar, o cenário ❌ tem severidade,
 // a 6.2 reimprime o bloco e as listas de arquivos da sessão citam o teste-manual.md.
 test("teste no navegador: a lacuna pode fechar na rodada 2, o cenário ❌ tem severidade e as listas da sessão citam o teste-manual.md", () => {
-  const prepr = read(PRE_PR).split("\n");
+  const prepr = [read(PRE_PR), read(PRE_PR_RODADAS)].join("\n").split("\n");
   const linha = (inicio) => prepr.find((l) => l.startsWith(inicio)) ?? "";
   // O item 6 também roda quando o roteiro da sessão mudou (ele fica fora do diff), na tabela da rodada e na de chamadas.
   for (const inicio of ["  | Interface (6) |", "| Gates › item 6 |"]) {
@@ -824,7 +817,7 @@ test("teste no navegador: o Playwright aparece nas listas de MCP do init (#275)"
 
 // Correções da rodada 2 do pre-pr da #275: o gatilho do teste-manual.md vale para os itens 5 e 6, com o diff vazio e com a medida.
 test("teste no navegador: o teste-manual.md mais novo faz os itens 5 e 6 rodarem, mesmo com o diff vazio, pela data de modificação", () => {
-  const prepr = read(PRE_PR).split("\n");
+  const prepr = [read(PRE_PR), read(PRE_PR_RODADAS)].join("\n").split("\n");
   const linha = (inicio) => prepr.find((l) => l.startsWith(inicio)) ?? "";
   for (const inicio of [
     "| Gates › item 5 |",
@@ -860,7 +853,7 @@ test("teste no navegador: o teste-manual.md mais novo faz os itens 5 e 6 rodarem
 const ESCOPO = "Ver o escopo da revisão na rodada incremental (#217).";
 
 test("rodada incremental: o workflow restringe a revisão ao diff e diz o que passar aos agentes", () => {
-  const rodada = secao(read(PRE_PR), "### Rodada incremental").split("\n");
+  const rodada = secao(read(PRE_PR_RODADAS), "### Rodada incremental").split("\n");
   const linha = (inicio) => rodada.find((l) => l.startsWith(inicio)) ?? "";
   const escopo = linha("- **Escopo da revisão (itens 1, 2, 3 e 9):**");
   for (const trecho of [
@@ -900,27 +893,31 @@ test("rodada incremental: o workflow restringe a revisão ao diff e diz o que pa
   assert.match(linha("- **Sem nenhum arquivo no diff incremental:**"), /e o item 1 quando um documento de referência mudou.*O gate que falhou ou não respondeu na rodada anterior também roda/, `${PRE_PR}: diff vazio sem o item 1. ${ESCOPO}`);
   assert.match(linha("- **Documento de referência alterado (item 1):**"), /mais novo \(data de modificação\).*item 1 roda.*e além do recorte confere só o documento alterado contra a branch \(passe o caminho dele\).*no agente único, vai junto.*borda aceita/, `${PRE_PR}: documento alterado. ${ESCOPO}`);
   assert.match(escopo, /vai sem `Commit:` e é revisado contra a branch base/, `${PRE_PR}: repositório novo. ${ESCOPO}`);
-  for (const trecho of [
+  const RODADAS = [
     /não respondeu sobre ela; então sumir não prova correção/,
     /copie a linha anterior, atualize o Onde/,
-    /Uma linha por item de gate que rodaria: rodou na branch inteira \| no recorte \| no agente único \| pulado \| falhou ou não respondeu/,
     /respondeu sobre ela: "Sem resposta do agente"/,
     /ela não passa pelo passe crítico/,
     /O gate que falhou ou não respondeu na rodada anterior roda mesmo sem arquivo no escopo dele/,
     /o motivo é "\(o gate falhou ou não respondeu\)"/,
-    /qualquer arquivo, ou se um documento de referência mudou/,
     /\| qualquer arquivo, ou um documento de referência alterado \|/,
-    /em diff pequeno, um só subagente faz os itens 1, 2, 3 e 9/,
     /só quando o agente a recebeu e respondeu `corrigida`\)/,
     /também \*\*o que\*\* ele revisa\. Os demais itens revisam como na rodada 1\./,
+  ];
+  const WORKFLOW = [
+    /Uma linha por item de gate que rodaria: rodou na branch inteira \| no recorte \| no agente único \| pulado \| falhou ou não respondeu/,
+    /qualquer arquivo, ou se um documento de referência mudou/,
+    /em diff pequeno, um só subagente faz os itens 1, 2, 3 e 9/,
     /o que a "Rodada incremental" manda passar/,
-  ]) {
-    assert.match(read(PRE_PR), trecho, `${PRE_PR}: sem ${trecho}. ${ESCOPO}`);
+  ];
+  for (const [arquivo, trechos] of [[PRE_PR_RODADAS, RODADAS], [PRE_PR, WORKFLOW]]) {
+    for (const trecho of trechos) assert.match(read(arquivo), trecho, `${arquivo}: sem ${trecho}. ${ESCOPO}`);
   }
 });
 
 test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisarem a branch inteira", () => {
-  assert.doesNotMatch(read(PRE_PR), /continua revisando a branch inteira/, `${PRE_PR}. ${ESCOPO}`);
+  for (const arquivo of [PRE_PR, PRE_PR_RODADAS])
+    assert.doesNotMatch(read(arquivo), /continua revisando a branch inteira/, `${arquivo}. ${ESCOPO}`);
   assert.match(
     read(PRE_PR_RULES),
     /itens 1, 2, 3 e 9 revisam só esse diff e as lacunas pendentes do item deles; as exceções, e o agente único para diff pequeno, estão na mesma seção/,
@@ -940,7 +937,7 @@ test("rodada incremental: rule e guia não voltam a mandar os 4 agentes revisare
 });
 
 test("rodada incremental: rule copia a pendente sem resposta e o pm-checker confere o documento alterado", () => {
-  assert.match(read(PRE_PR_RULES), /ou rodou e não respondeu sobre ela/, `${PRE_PR_RULES}. ${ESCOPO}`);
+  assert.match(read(PRE_PR_RODADAS), /ou rodou e não respondeu sobre ela/, `${PRE_PR_RODADAS}. ${ESCOPO}`);
   assert.match(
     read("agents/product/prod.pm-checker.md"),
     /documento de referência alterado, confira também esse documento contra a branch/,
@@ -977,10 +974,10 @@ test("rodada incremental: os 4 agentes revisam só o recorte e respondem sobre c
 });
 
 test("rodada incremental: agente único só em diff pequeno, sem tirar gate nem item do relatório", () => {
-  const linha = secao(read(PRE_PR), "### Rodada incremental")
+  const linha = secao(read(PRE_PR_RODADAS), "### Rodada incremental")
     .split("\n")
     .find((l) => l.startsWith("- **Agente único em diff pequeno:**"));
-  assert.ok(linha, `${PRE_PR}: sem a regra do agente único. ${ESCOPO}`);
+  assert.ok(linha, `${PRE_PR_RODADAS}: sem a regra do agente único. ${ESCOPO}`);
   for (const trecho of [
     /sem cair na branch inteira/,
     /até 10 arquivos e 300 linhas/,
@@ -999,7 +996,7 @@ test("rodada incremental: agente único só em diff pequeno, sem tirar gate nem 
     /cada um desses itens rodou/,
     /Sem como escolher o modelo ou abrir esse subagente, ou na dúvida sobre o limite, invoque um agente por item/,
   ]) {
-    assert.match(linha, trecho, `${PRE_PR}: agente único sem ${trecho}. ${ESCOPO}`);
+    assert.match(linha, trecho, `${PRE_PR_RODADAS}: agente único sem ${trecho}. ${ESCOPO}`);
   }
   assert.match(
     read(GUIA_PRE_PR),

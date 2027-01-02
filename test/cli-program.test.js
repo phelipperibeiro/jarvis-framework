@@ -1,6 +1,7 @@
 // Testes da montagem do CLI (bin/lib/cli/program.js). Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 import { buildProgram } from "../bin/lib/cli/program.js";
 import { explicitEnvPath } from "../bin/lib/cli/shared-options.js";
 
@@ -16,15 +17,15 @@ test("buildProgram: jarvis tokens só com as opções da medida, sem os eixos an
   const tokens = buildProgram().commands.find((c) => c.name() === "tokens");
   assert.deepEqual(
     tokens.options.map((o) => o.long),
-    ["--artifact-style", "--rtk", "--json", "--ide", "--env", "--env-file"]
+    ["--artifact-style", "--rtk", "--por-agente", "--json", "--ide", "--env", "--env-file"]
   );
   // O CLI aceita flag desconhecida de propósito (o helper cmd()): a conferência é o --help.
   assert.doesNotMatch(tokens.helpInformation(), /--(hub|position|area|squad)\b/);
 });
 
-// #269: os 15 comandos que resolvem o ENV.md aceitam o --env (o nome que o Node não confere antes
+// #269: os 22 comandos que resolvem o ENV.md aceitam o --env (o nome que o Node não confere antes
 // do script) e, depois dele, a alternativa --env-file.
-test("buildProgram: os 15 comandos com ENV.md têm --env antes do --env-file (#269)", () => {
+test("buildProgram: os 22 comandos com ENV.md têm --env antes do --env-file (#269)", () => {
   const program = buildProgram();
   const achar = (caminho) =>
     caminho.reduce((c, nome) => c.commands.find((k) => k.name() === nome), program);
@@ -42,6 +43,13 @@ test("buildProgram: os 15 comandos com ENV.md têm --env antes do --env-file (#2
     ["untrack"],
     ["fork"],
     ["daily-report"],
+    ["eng-global-proofs"],
+    ["eng-global-validate"],
+    ["eng-global-commit-check"],
+    ["eng-global-lessons", "add"],
+    ["eng-global-lessons", "list"],
+    ["eng-global-lessons", "penalize"],
+    ["eng-global-lessons", "prune"],
     ["vcs", "create-merge"],
     ["tasks", "comment"],
   ];
@@ -68,4 +76,20 @@ test("buildProgram: jarvis init registra --from <ide> para a migração entre ID
   assert.ok(from, init.options.map((o) => o.long).join(", "));
   assert.equal(from.required, true, "--from exige o nome da IDE de origem");
   assert.match(init.helpInformation(), /--from <ide>/);
+});
+
+// A lista do test:filtro é escrita à mão: um arquivo fora dela deixaria de rodar sem aviso. Este
+// teste fica aqui porque nenhum arquivo percebe a própria falta.
+test("package.json: todo arquivo de teste está num script (#309)", () => {
+  const raiz = new URL("../", import.meta.url);
+  const { scripts } = JSON.parse(readFileSync(new URL("package.json", raiz), "utf8"));
+  const listados = new Set(
+    `${scripts["test:filtro"]} ${scripts["test:comandos"]}`.match(/test\/\S+\.test\.js/g)
+  );
+  const arquivos = readdirSync(new URL("test/", raiz)).filter((f) => f.endsWith(".test.js"));
+  assert.ok(arquivos.includes("lessons.test.js"));
+  assert.deepEqual(
+    arquivos.filter((f) => !listados.has(`test/${f}`)),
+    []
+  );
 });

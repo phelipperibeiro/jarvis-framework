@@ -24,6 +24,7 @@ agents/
 │   ├── eng.ux-designer.agent.md
 │   └── qa/
 │       ├── eng.qa.test-planner.md
+│       ├── eng.qa.test-verifier.md  # julga os testes no fim do eng.work, só leitura
 │       ├── eng.qa.testing-engineer.md
 │       └── eng.qa.test-architect.md
 └── product/
@@ -42,5 +43,9 @@ agents/
 
 - Domínio novo com postura distinta (ex.: “só segurança”, “só triagem N2”).
 - Se for só um playbook repetível → prefira **skill**, não agent.
+
+## Que modelo o agent usa
+
+O campo `model:` do arquivo diz a família (`opus`, `sonnet` ou `haiku`), pelo critério de [`eng.models-rules.md`](../../rules-on-demand/engineering/eng.models-rules.md): quanto menos o resultado é conferido depois, mais forte o modelo. Agent sem `model:` diz o motivo no texto e usa o modelo da sessão. Para ver todos, com o tamanho de cada um, rode [`jarvis tokens --por-agente`](../comandos.md#modelo-e-tamanho-de-cada-agente-jarvis-tokens---por-agente).
 
 Ver também: `agents/AGENTS.md`, `agents/README.md`.

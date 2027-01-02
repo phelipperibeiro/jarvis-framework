@@ -113,6 +113,8 @@ function getRequiredFields(tipo) {
     // Central docs: página do produto (transversal, Q22) e página inicial do squad (Q16)
     product: ['id', 'name', 'updated_at'],
     home: ['name'],
+    // Central docs: as decisões do produto, acrescentadas a cada entrega (#298)
+    'decision-log': ['id', 'name', 'updated_at'],
     // Documentos de trabalho (validação usada fora do publish; os mesmos tipos, agora também
     // publicáveis em decisions/ quando ligados a uma entrega consolidada — Q1, Q9, Q10 da #220)
     prd: ['id', 'name', 'version', 'status'],

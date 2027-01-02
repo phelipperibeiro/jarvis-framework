@@ -30,12 +30,14 @@ templates/
 │   ├── ref-spec-template.md        # Especificação técnica de referência (Reference Spec do eng.build-tech-spec)
 │   ├── plan-template.md            # Plano de execucao
 │   ├── teste-manual-template.md    # Roteiro e resultado do teste no navegador (eng.work, Fase 6.2)
+│   ├── verification-template.md    # Verificacao independente dos testes (eng.work, Fase 6.2)
 │   ├── PR-template.md              # Pull Request
 │   ├── c4-model-template.md        # Diagramas C4
 │   ├── AGENTS-template.md          # Template de AGENTS.md
 │   ├── central-feature-template.md # Central docs: pagina da funcionalidade
 │   ├── central-delivery-template.md # Central docs: registro da entrega
 │   ├── central-product-template.md # Central docs: pagina do produto (transversal)
+│   ├── central-decisions-template.md # Central docs: decisoes novas do produto (decisoes.md)
 │   ├── central-home-template.md    # Central docs: pagina inicial do squad (editavel, so uma vez)
 │   ├── central-session-template.md # Central docs: pagina-indice da sessao
 │   ├── debug-report-template.md    # Relatorio do eng.debug (caso investigar)
@@ -129,10 +131,12 @@ Use chaves `{...}` para indicar campos a serem preenchidos:
 | `ref-spec-template.md` | Especificação técnica de referência | `/eng.build-tech-spec` (Reference Spec) |
 | `plan-template.md` | Plano de execucao | `/eng.plan` |
 | `teste-manual-template.md` | Roteiro e resultado do teste no navegador (Playwright MCP) | `/eng.work` (Fase 6.2) |
+| `verification-template.md` | Verificação independente dos testes e seus achados | `/eng.work` (Fase 6.2) |
 | `PR-template.md` | Pull Request | `/eng.pr` |
 | `central-feature-template.md` | Central docs: página da funcionalidade (estado atual) | `/eng.spec-consolidate` |
 | `central-delivery-template.md` | Central docs: registro de uma entrega | `/eng.spec-consolidate` |
 | `central-product-template.md` | Central docs: página do produto (transversal a funcionalidades) | `/eng.spec-consolidate` |
+| `central-decisions-template.md` | Central docs: decisões novas do produto, que o CLI numera e acrescenta em `decisoes.md` | `/eng.spec-consolidate` |
 | `central-home-template.md` | Central docs: página inicial do squad (editável, criada uma vez) | `jarvis docs publish --tipo home` |
 | `central-session-template.md` | Central docs: página-índice da sessão | `/eng.spec-consolidate` |
 | `debug-report-template.md` | Relatório da investigação de um bug | `/eng.debug` |

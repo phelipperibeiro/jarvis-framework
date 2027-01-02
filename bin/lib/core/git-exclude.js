@@ -36,7 +36,7 @@ function gitEnv() {
 }
 
 /** Roda o git em `dir` sem shell, com o ambiente isolado e o stderr capturado; devolve a saída ou lança. */
-function git(dir, args) {
+export function git(dir, args) {
   return execFileSync("git", args, {
     cwd: dir,
     encoding: "utf-8",
@@ -46,7 +46,7 @@ function git(dir, args) {
 }
 
 /** Primeira linha útil do stderr do git (senão, a da mensagem do erro). Nunca inclui a saída normal. */
-function gitError(error) {
+export function gitError(error) {
   const fromStderr = String(error?.stderr ?? "")
     .split(/\r?\n/)
     .map((line) => line.trim())

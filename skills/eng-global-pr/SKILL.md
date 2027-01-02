@@ -77,18 +77,11 @@ Use `/eng.work {TASK_MANAGER_KEY}` para implementar.
 
 ### 1. Validação de Qualidade
 
-Executar validações obrigatórias:
+**Chamado pelo `/eng.pr`:** vale o resultado da Fase 1 dele (provas e pendências). Não rode nada de novo e siga para o passo 2.
 
-```bash
-# Testes
-npm test 2>/dev/null || echo "Comando de teste não encontrado"
+**Usado sozinho**, execute as validações obrigatórias:
 
-# Lint
-npm run lint 2>/dev/null || echo "Comando de lint não encontrado"
-
-# Build
-npm run build 2>/dev/null || echo "Comando de build não encontrado"
-```
+Rode os comandos do cabeçalho do `plan.md` da sessão (`Run` e `Build`), um de cada vez, na pasta indicada, sem esconder a saída. Em tarefa `pequeno` (`tamanho` do `context.md`) sem `plan.md`, eles estão no início da seção "Passos" do `architecture.md`. Sem `plan.md`, ou sem esses comandos nele: procure no `context.md` da sessão, depois nos arquivos do projeto (`$IDE/skills/jarvis-context-detect/SKILL.md`, seção 2.6 "Comandos do Projeto") e pergunte o que não achar. Nunca invente o comando. Com `Run: nenhum (conferência manual)`, mostre o que a tabela "Camadas e testes" manda conferir à mão e não diga que os testes passaram; com `Build: nenhum`, nada a rodar.
 
 **Se qualquer validação falhar** → Corrigir antes de prosseguir.
 
@@ -98,7 +91,7 @@ npm run build 2>/dev/null || echo "Comando de build não encontrado"
 
 #### Checklist de Validação
 
-- [ ] Testes passando
+- [ ] Testes passando (com `Run: nenhum`: conferência manual feita)
 - [ ] Lint sem erros
 - [ ] Build sem erros
 
@@ -163,6 +156,20 @@ git commit -m "feat(auth): implementar autenticação JWT
 Refs: TASK-123"
 ```
 
+#### Conferir a mensagem
+
+Antes do `git commit`, no repositório do commit, confira o texto inteiro da mensagem:
+
+```bash
+jarvis eng-global-commit-check --message "{mensagem inteira}" --key {TASK_MANAGER_KEY}
+```
+
+- **Saída 0:** commite. Se ela trouxer um aviso, mostre-o.
+- **Saída 1:** corrija o que ela listar e confira de novo; só commite com a saída 0.
+- **Saída 2:** a chamada está errada e nada foi conferido. Corrija-a (com mais de uma IDE no workspace, acrescente `--ide {ide}`) e rode de novo.
+- **`eng-global-commit-check` não aparece em `jarvis --help`:** avise uma vez que as mensagens não serão conferidas e commite como sempre.
+- No freelance sem número de controle, chame sem o `--key`.
+
 ### 4. Push
 
 Os Passos 4 e 5 só acontecem depois da pergunta (regra de ouro, `eng.integrations-rules.md`). Monte antes o texto do MR (preencher o template, Passo 5), mostre-o e pergunte com `AskUserQuestion` (**Sim, publicar** / **Não, manter só na sessão**). Sem o Sim, grave o `pull-request.md` na sessão e pare, sem push nem MR. Quando o skill é chamado pelo `/eng.pr`, a escolha da Fase 0 dele vale como essa pergunta (exceção da regra) e não se pergunta de novo.
@@ -209,10 +216,10 @@ Se `TASK_MANAGER` estiver vazio (freelance): pule só o item 1; o item 2 registr
 
 1. Aguardar comentários da ferramenta de code review
 2. Analisar cada comentário
-3. Aplicar correções se necessário. O push das correções só sai depois da pergunta com `AskUserQuestion` (regra de ouro, `eng.integrations-rules.md`); sem o Sim, o commit fica local:
+3. Aplicar correções se necessário. Antes do commit, confira a mensagem com o `jarvis eng-global-commit-check`, como no Passo 3. O push das correções só sai depois da pergunta com `AskUserQuestion` (regra de ouro, `eng.integrations-rules.md`); sem o Sim, o commit fica local:
    ```bash
    git add {arquivos}
-   git commit -m "fix: corrigir {problema} conforme code review"
+   git commit -m "fix: corrigir {problema} conforme code review" -m "Refs: {TASK_MANAGER_KEY}"
    # só com o Sim da pergunta acima
    git push
    ```
@@ -273,7 +280,7 @@ rm -rf $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 
 - [ ] ENV.md verificado
 - [ ] `/eng.pre-pr` executado com status Green (recomendado)
-- [ ] Testes passando
+- [ ] Testes passando (com `Run: nenhum`: conferência manual feita)
 - [ ] Lint OK
 - [ ] Build OK
 - [ ] Branch criada no padrão
@@ -299,9 +306,9 @@ rm -rf $SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/
 - Card ({TASK_MANAGER}): {TASK_MANAGER_KEY} (mover para "In Review" é com a pessoa)
 
 📊 Validações:
-- Testes: ✅ Passando
-- Lint: ✅ OK
-- Build: ✅ OK
+- Testes: ✅ Passando   ← com `Run: nenhum`: "— sem testes automatizados (conferência manual)"
+- Lint: ✅ OK            ← sem o comando no projeto: "— não há"
+- Build: ✅ OK           ← idem
 
 📌 Próximos passos:
 1. 🧹 Limpar sessão (opcional): /pr cleanup

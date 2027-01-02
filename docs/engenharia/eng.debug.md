@@ -65,6 +65,6 @@ Tenho um problema
 
 ## Próximo passo típico
 
-- Correção trivial (um arquivo, sem alternativa) → [`eng.work`](./eng.work.md)
+- Correção trivial (um arquivo, sem alternativa) → [`eng.work`](./eng.work.md). Antes, ele pergunta "Aprovar a correção?" → **Aprovar a correção e parar aqui (como hoje)**, **Aprovar e seguir para o `/eng.work`** ou **Ajustar a correção**, e grava a resposta no `debug-report.md`: sem plano, ou com o plano da tarefa já concluído, é essa linha que o `eng.work` confere ([como funciona](./eng.start.md#a-aprovação-fica-gravada))
 - Correção com alternativas ou risco → [`eng.plan`](./eng.plan.md) (o comando já grava o `architecture.md` curto que ele exige)
 - Varredura → investigar um suspeito com o próprio `/eng.debug` ou abrir os cards P0 e P1 no board

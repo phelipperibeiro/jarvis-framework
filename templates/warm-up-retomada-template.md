@@ -29,7 +29,7 @@ Bloco de retomada do /warm-up {KEY}, gravado no context.md da sessão (item 8 de
 
 ### Onde parou
 
-- **Plano:** {fase e tarefa em andamento ou a próxima ⏳ | plano concluído | sem plan.md}
+- **Plano:** {fase e tarefa em andamento ou a próxima ⏳ | plano concluído | tarefa pequena: o passo em andamento ou o próximo ⏳ do architecture.md | sem plan.md}
 - **Pre-PR:** {rodada {N}, semáforo 🟢/🟡/🔴, lacunas pendentes | não rodado}
 - **PR:** {aberto | mergeado em {data} ({hash}) | fechado sem merge | não aberto}
 - **Sessão:** {em andamento | consolidada no Central docs em {data}}
@@ -60,7 +60,10 @@ Tabela do próximo comando (escolha a primeira linha que bate com o estado; um c
 | Sessão de produto | o /prod.spec* do documento (ex.: /prod.spec.clarify, /prod.spec.breakdown) |
 | Tarefa consolidada (ajuste ou fix) | /eng.debug para investigar, ou /eng.start {NOVA_KEY} com um card novo |
 | Sem architecture.md (nem local nem no Central docs) | /eng.start {KEY}, avisando que ele regrava o context.md (este bloco serve de leitura antes) |
-| architecture.md 🔄 Em Revisão | revisar e aprovar o architecture.md (questões em aberto acima) e seguir com /eng.plan {KEY} |
+| architecture.md 🔄 Em Revisão | revisar e aprovar o architecture.md (questões em aberto acima) e seguir com /eng.plan {KEY} (tamanho pequeno: /eng.work {KEY}) |
+| tamanho pequeno no context.md, architecture.md aprovado, sem plan.md, com passo pendente | /eng.work {KEY} |
+| Plano concluído (na tarefa pequena, todos os passos), sem gate-checklist.md, e uma destas: proofs.md com falha; ou sem verification.md, quando o plano tem Prova: que não seja só manual: e o architecture.md tem CA-NN | /eng.work {KEY}, que retoma o fim do plano e faz só o que falta |
+| tamanho pequeno no context.md, sem plan.md, com todos os passos completados | /eng.pre-pr {KEY}, ou o da linha de semáforo, PR ou consolidação que bater |
 | architecture.md aprovado, sem plan.md | /eng.plan {KEY} |
 | plan.md com fase ou tarefa pendente | /eng.work {KEY} |
 | Plano concluído, sem gate-checklist.md ou com semáforo diferente de 🟢 | /eng.pre-pr {KEY} |

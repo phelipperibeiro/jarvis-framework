@@ -13,7 +13,24 @@ eng.start  →  eng.plan  →  eng.work  →  eng.pre-pr  →  eng.pr  →  eng.
 
 Cada etapa só avança com a sua aprovação. O `eng.start` e o `eng.plan` só planejam, o `eng.work` implementa fase por fase, o `eng.pr` entrega e o `eng.spec-consolidate` registra no Central docs o que foi implementado.
 
-**Arquivos da sessão sempre à vista.** A cada etapa, o comando mostra um bloco "📄 Arquivos da sessão" com links clicáveis de **tudo** que já existe na sessão (`context.md`, `architecture.md`, `plan.md`, `teste-manual.md` (do teste no navegador do fim do `eng.work`, quando houver), `gate-checklist.md` (mais um `gate-checklist-rodada-{N}.md` para cada rodada anterior do `eng.pre-pr`, quando houver), `pull-request.md`, `daily.md` e, no fim, os arquivos de `consolidation/`), com uma nota curta de estado em cada um (novo, atualizado, o que mudou) e a lista inteira reimpressa a cada etapa. Antes de cada pergunta de transição (inclusive as do início de um comando), o bloco aparece primeiro, para você abrir e ler com calma.
+### Três tamanhos de tarefa
+
+O ciclo acima é o da tarefa grande. Depois de investigar o código, o `eng.start` sugere um tamanho, com o motivo, e você confirma ao aprovar o `architecture.md`.
+
+| Tamanho | Quando | Documentos | Caminho |
+|---|---|---|---|
+| `pequeno` | Até 3 arquivos e 5 passos, nada difícil de desfazer | `architecture.md` curto: contexto, escopo, critérios, cobertura do card e passos | `eng.start` → `eng.work` |
+| `médio` | Cabe em uma fase de cerca de 1 hora | `architecture.md` sem as seções de apoio e `plan.md` com uma fase | `eng.start` → `eng.plan` → `eng.work` |
+| `grande` | O resto | Todos | `eng.start` → `eng.plan` → `eng.work`, fase por fase |
+
+- **Para mudar a sugestão,** escolha "Mudar o tamanho" na pergunta de aprovação, ou rode `/jarvis-context-detect {KEY} --override tamanho=médio`. A sua escolha fica gravada no `context.md` e não é trocada por uma nova detecção.
+- **O que conta nos 3 arquivos:** os que a tarefa cria, muda ou apaga. Teste, documentação e arquivo gerado não contam; em tarefa só de documentação, contam os de documentação.
+- **Autenticação ou permissão, dinheiro, dado pessoal e migração de banco** pedem pelo menos `médio`, mesmo que você escolha `pequeno`. Se o tema foi detectado por engano, diga, e ele deixa de contar.
+- **A tarefa cresceu?** O `eng.work` para antes do commit e sugere o `/eng.plan`, que transforma a pequena em média sem perder o que já foi feito.
+- **Não muda com o tamanho:** uma prova para cada critério, a sua aprovação antes do código e a pergunta antes de publicar.
+- **Sem `tamanho` no `context.md`** (sessão antiga ou `ENABLE_CDD=false`), a tarefa segue como `grande`.
+
+**Arquivos da sessão sempre à vista.** A cada etapa, o comando mostra um bloco "📄 Arquivos da sessão" com links clicáveis de **tudo** que já existe na sessão (`context.md`, `architecture.md`, `plan.md`, `proofs.md`, `teste-manual.md` (do teste no navegador do fim do `eng.work`, quando houver), `verification.md` (da verificação independente dos testes, no fim do `eng.work`), `gate-checklist.md` (mais um `gate-checklist-rodada-{N}.md` para cada rodada anterior do `eng.pre-pr`, quando houver), `pull-request.md`, `daily.md` e, no fim, os arquivos de `consolidation/`), com uma nota curta de estado em cada um (novo, atualizado, o que mudou) e a lista inteira reimpressa a cada etapa. Antes de cada pergunta de transição (inclusive as do início de um comando), o bloco aparece primeiro, para você abrir e ler com calma.
 
 ## Ciclo de desenvolvimento
 

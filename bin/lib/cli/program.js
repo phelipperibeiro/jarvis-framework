@@ -33,11 +33,16 @@ import { untrack } from "../../commands/untrack.js";
 import { map } from "../../commands/map.js";
 import { fork } from "../../commands/fork.js";
 import { dailyReport } from "../../commands/daily-report.js";
+import { proofs } from "../../commands/proofs.js";
+import { validate } from "../../commands/validate.js";
+import { commitCheck } from "../../commands/commit-check.js";
+import { lessons } from "../../commands/lessons.js";
 import { runCreateMerge } from "../vcs/create-merge.js";
 import { runCreateIssue } from "../vcs/create-issue.js";
 import { runComment } from "../tasks/comment.js";
 import { fetchFile } from "../docs/fetch-file.js";
 import { formatIDEsList } from "../config/ide-config.js";
+import { AREAS, SIGNALS } from "../lessons/lessons.js";
 import { showBanner } from "../utils/ui.js";
 import { explicitEnvPath, withEnvOptions, withLogOptions } from "./shared-options.js";
 
@@ -162,18 +167,21 @@ export function buildProgram() {
       "--manifest <path>",
       "Manifesto JSON com vários arquivos ([{file, tipo, feature?, taskKey?, relPath?, fromSession?}]); publica em lote, numa branch e um PR só"
     )
-    .option("--slug <chave>", "Nome da branch/commit do lote (ex.: a chave da entrega); só com --manifest")
+    .option(
+      "--slug <chave>",
+      "Nome da branch/commit do lote (ex.: a chave da entrega); só com --manifest"
+    )
     .option(
       "--force",
       "Só com --manifest: publica e já finaliza (apaga os originais), sem --archive — zero reversão (Q15, #220)"
     )
     .option(
       "--dry-run",
-      "Só com --manifest: simula e mostra o que seria publicado (novo, igual, nova versão, sobrescreve), sem gravar nada nem alterar o manifesto"
+      "Só com --manifest: simula e mostra o que seria publicado (novo, igual, nova versão, sobrescreve, acrescenta), sem gravar nada nem alterar o manifesto"
     )
     .option(
       "--tipo <tipo>",
-      "feature|delivery|product|history|prd|frd|feat|epic|story|task|ard|rfc|spec|swagger|qa-report|discovery|architecture|plan|light-arch"
+      "feature|delivery|product|history|prd|frd|feat|epic|story|task|ard|rfc|spec|swagger|qa-report|discovery|architecture|plan|light-arch (decision-log: só com --manifest)"
     )
     .option("--produto <produto>", "Pasta do produto no Central docs (padrão: WORKSPACE do ENV.md)")
     .option(
@@ -250,6 +258,7 @@ export function buildProgram() {
         "ai-generated ou human-generated (padrão: lido do ENV.md)"
       )
       .option("--rtk", "Força RTK ligado (padrão: lido do ENV.md)")
+      .option("--por-agente", "Modelo e tamanho de cada agente, com os skills que ele cita")
       .option("--json", "Saída em JSON")
   ).action((options) => tokens(toLegacyFlags(options)));
 
@@ -309,6 +318,95 @@ export function buildProgram() {
       .option("--days <n>", "Janela em dias: 1, 3, 7, 15, 30 ou 60 (padrão: 7)")
       .option("--json", "Saída em JSON")
   ).action((options) => dailyReport(toLegacyFlags(options)));
+
+  const proofsCmd = cmd(program, "eng-global-proofs")
+    .description(
+      "Roda as provas do plan.md de uma tarefa (na pequena, dos passos do architecture.md) e grava o proofs.md (0 ok, 1 falhou, 2 nada rodou)"
+    )
+    .argument("[key]", "Chave da tarefa (pasta da sessão)")
+    .option("--fase <n>", "Só as provas das tarefas da fase")
+    .option("--tarefa <n.n>", "Só as provas da tarefa (ex: 1.2 ou 1.T)")
+    .option("--timeout <segundos>", "Encerra o comando que passar disso (padrão: sem limite)")
+    .option("--dry-run", "Lista os comandos sem rodar nem gravar")
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "uma prova falhou".
+    .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+  withEnvOptions(withLogOptions(proofsCmd)).action((key, options, command) =>
+    proofs(toLegacyFlags(options, { _: command.args }))
+  );
+
+  const validateCmd = cmd(program, "eng-global-validate")
+    .description(
+      "Confere a forma do architecture.md ou do plan.md de uma tarefa (na pequena, dos passos), só lendo (0 ok, 1 tem problema, 2 nada conferido)"
+    )
+    .argument("[documento]", "architecture ou plan")
+    .argument("[key]", "Chave da tarefa (pasta da sessão)")
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "o documento tem problema".
+    .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+  withEnvOptions(withLogOptions(validateCmd)).action((documento, key, options, command) =>
+    validate(toLegacyFlags(options, { _: command.args }))
+  );
+
+  const commitCheckCmd = cmd(program, "eng-global-commit-check")
+    .description(
+      "Confere a mensagem de commit pela convenção do projeto (0 ok, 1 tem problema, 2 nada conferido)"
+    )
+    .argument("[arquivo]", "Arquivo com a mensagem (o que o git passa ao hook commit-msg)")
+    .option("--message <texto>", "Mensagem a conferir, no lugar do arquivo")
+    .option("--key <chave>", "Chave da tarefa: exige a linha Refs: dela (padrão: a da branch)")
+    .option("--install-hook", "Grava o hook commit-msg no repositório atual, sem sobrescrever")
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "a mensagem tem problema".
+    .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
+  withEnvOptions(withLogOptions(commitCheckCmd)).action((arquivo, options, command) =>
+    commitCheck(toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsCmd = cmd(program, "eng-global-lessons")
+    .description(
+      "Lições entre tarefas, em $SESSIONS_DIR/lessons.json (0 ok, 1 há lição parecida, 2 recusado)"
+    )
+    // Opção sem valor é uso errado: 2, porque 1 quer dizer "há lição parecida". Os subcomandos herdam.
+    .exitOverride((err) => {
+      if (err.exitCode === 0) process.exit(0);
+      console.error("Nada foi gravado.");
+      process.exit(2);
+    });
+
+  const lessonsAddCmd = cmd(lessonsCmd, "add")
+    .description("Registra a lição de um achado; em duas tarefas diferentes, ela fica confirmada")
+    .argument("[texto]", "A lição: uma linha, com até 200 caracteres")
+    .option("--sinal <sinal>", `De que achado ela veio: ${SIGNALS.join(", ")}`)
+    .option("--area <areas>", `Uma ou mais, por vírgula: ${AREAS.join(", ")}`)
+    .option("--tarefa <chave>", "Tarefa em que o achado apareceu")
+    .option("--lugar <arquivo>", "Arquivo da sessão ou do workspace, com #item ou :linha")
+    .option("--mesma <L-NNN>", "É a mesma lição que esta, com outras palavras")
+    .option("--nova", "É outra lição, mesmo havendo parecida");
+  withEnvOptions(withLogOptions(lessonsAddCmd)).action((texto, options, command) =>
+    lessons("add", toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsListCmd = cmd(lessonsCmd, "list")
+    .description("Mostra as lições, com status e origens")
+    .option("--confirmadas", "Só as confirmadas")
+    .option("--area <areas>", "Só as destas áreas (por vírgula) e as gerais");
+  withEnvOptions(withLogOptions(lessonsListCmd)).action((options, command) =>
+    lessons("list", toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsPenalizeCmd = cmd(lessonsCmd, "penalize")
+    .description("Registra que a lição atrapalhou; em duas tarefas diferentes, ela fica suspensa")
+    .argument("[numero]", "Número da lição (L-NNN)")
+    .option("--tarefa <chave>", "Tarefa que ela atrapalhou")
+    .option("--motivo <texto>", "Por que atrapalhou: uma linha, com até 200 caracteres");
+  withEnvOptions(withLogOptions(lessonsPenalizeCmd)).action((numero, options, command) =>
+    lessons("penalize", toLegacyFlags(options, { _: command.args }))
+  );
+
+  const lessonsPruneCmd = cmd(lessonsCmd, "prune")
+    .description("Remove as candidatas que passaram de 45 dias sem se repetir")
+    .option("--dry-run", "Mostra as que sairiam, sem remover");
+  withEnvOptions(withLogOptions(lessonsPruneCmd)).action((options, command) =>
+    lessons("prune", toLegacyFlags(options, { _: command.args }))
+  );
 
   const vcs = cmd(program, "vcs").description("Git host pela CLI oficial (gh, glab)");
 

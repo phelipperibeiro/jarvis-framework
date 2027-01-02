@@ -27,6 +27,7 @@ templates/
     ├── c4-model-template.md
     ├── plan-template.md
     ├── teste-manual-template.md # roteiro e resultado do teste no navegador (/eng.work, Fase 6.2)
+    ├── verification-template.md # verificação independente dos testes (/eng.work, Fase 6.2)
     ├── PR-template.md
     ├── daily-template.md             # registro de esforço da tarefa (daily.md do /eng.pr)
     ├── debug-report-template.md      # relatório do /eng.debug (caso investigar)
@@ -34,6 +35,7 @@ templates/
     ├── central-feature-template.md   # Central docs: página da funcionalidade
     ├── central-delivery-template.md  # Central docs: registro da entrega
     ├── central-product-template.md   # Central docs: página do produto (transversal)
+    ├── central-decisions-template.md # Central docs: decisões novas do produto (o CLI numera e acrescenta em decisoes.md)
     ├── central-home-template.md      # Central docs: página inicial do squad (editável, só uma vez)
     ├── central-session-template.md   # Central docs: página-índice da sessão de um card (history/{card}/{card}.md)
     └── qa/

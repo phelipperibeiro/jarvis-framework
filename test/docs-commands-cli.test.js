@@ -199,6 +199,95 @@ test("docsPublish --manifest: grava publishedAs e publishedHash por entrada, e v
   assert.equal(readFileSync(join(centralDocs, "CORE/loja/checkout/decisions/architecture-229.md"), "utf-8"), "# Arquitetura\n");
 });
 
+/** Manifesto só com um arquivo de decisões novas; `decisions` são os títulos. */
+function decisionManifestFixture(...titles) {
+  const fx = workspaceFixture();
+  const manifest = join(fx.ws, "consolidation/manifest.json");
+  const entries = titles.map(
+    (title) =>
+      `## DEC-NOVA — ${title}\n\n- **Decisão:** d\n- **Motivo:** m\n- **O que se perde:** p\n- **Escopo:** checkout\n` +
+      "- **Data:** 2027-01-01\n- **Card:** #298\n- **Status:** ativa\n"
+  );
+  write(
+    join(fx.ws, "consolidation/decisoes.md"),
+    `---\nid: DECISOES-loja\nname: Decisões de Loja\nupdated_at: 2027-01-01\n---\n\n# Decisões de Loja\n\n${entries.join("\n")}`
+  );
+  write(manifest, JSON.stringify([{ file: "decisoes.md", tipo: "decision-log" }]));
+  const page = join(fx.centralDocs, "CORE/loja/decisoes.md");
+  const publish = (flags = {}) =>
+    captureRun(() => docsPublish({ manifest, slug: "298", "env-file": fx.envFile, ...flags }));
+  return { ...fx, manifest, page, publish };
+}
+
+/** Roda `fn` com o log ligado e devolve o que foi escrito na saída. */
+async function captureOutput(t, fn) {
+  const lines = [];
+  for (const name of ["log", "info", "warn", "error"]) {
+    t.mock.method(console, name, (...args) => lines.push(args.join(" ")));
+  }
+  setTestMode(false);
+  try {
+    await fn();
+  } finally {
+    setTestMode(true);
+    t.mock.restoreAll();
+  }
+  return lines.join("\n");
+}
+
+test("docsPublish --manifest: grava no manifesto e mostra o número de cada decisão", async (t) => {
+  const { manifest, page, publish } = decisionManifestFixture("fila", "cache");
+  const before = readFileSync(manifest, "utf-8");
+  const preview = await captureOutput(t, async () => assert.equal(await publish({ dryRun: true }), 0));
+  assert.match(preview, /novo\s+CORE\/loja\/decisoes\.md/);
+  assert.match(preview, /DEC-002 — cache \(número previsto\)/);
+  assert.equal(readFileSync(manifest, "utf-8"), before);
+  assert.equal(existsSync(page), false);
+
+  const output = await captureOutput(t, async () => assert.equal(await publish(), 0));
+  assert.match(output, /DEC-001 — fila$/m);
+  assert.match(output, /DEC-002 — cache$/m);
+  const [saved] = JSON.parse(readFileSync(manifest, "utf-8"));
+  assert.deepEqual(saved.decisionIds, ["DEC-001", "DEC-002"]);
+  assert.equal(saved.publishedAs, "CORE/loja/decisoes.md");
+});
+
+test("docsPublish --manifest: mostra qual decisão foi substituída", async (t) => {
+  const { ws, page, publish } = decisionManifestFixture("fila");
+  assert.equal(await publish(), 0);
+  const local = join(ws, "consolidation/decisoes.md");
+  const next = readFileSync(local, "utf-8")
+    .replace("DEC-NOVA — fila", "DEC-NOVA — evento")
+    .replace("- **Status:**", "- **Substitui:** DEC-001\n- **Status:**");
+  write(local, next);
+  const output = await captureOutput(t, async () => assert.equal(await publish(), 0));
+  assert.match(output, /DEC-002 — evento$/m);
+  assert.match(output, /Substituída\(s\): DEC-001$/m);
+  assert.match(readFileSync(page, "utf-8"), /^- \*\*Status:\*\* substituída por DEC-002$/m);
+});
+
+test("docsPublish --manifest: publicar de novo não repete a decisão", async (t) => {
+  const { manifest, page, publish } = decisionManifestFixture("fila");
+  assert.equal(await publish(), 0);
+  const first = readFileSync(page, "utf-8");
+  const output = await captureOutput(t, async () => assert.equal(await publish(), 0));
+  assert.match(output, /DEC-001 — fila \(já publicada\)/);
+  assert.equal(readFileSync(page, "utf-8"), first);
+  assert.deepEqual(JSON.parse(readFileSync(manifest, "utf-8"))[0].decisionIds, ["DEC-001"]);
+});
+
+test("docsPublish: decision-log recusado sai com 1, por --file ou com a página fora do formato", async () => {
+  const { ws, envFile, page, publish } = decisionManifestFixture("fila");
+  const file = join(ws, "consolidation/decisoes.md");
+  assert.equal(await captureRun(() => docsPublish({ file, tipo: "decision-log", "env-file": envFile })), 1);
+  assert.equal(await publish({ produto: "decisoes" }), 1);
+  assert.equal(existsSync(page), false);
+
+  write(page, "# Decisões\n\n## Solta\n");
+  assert.equal(await publish(), 1);
+  assert.equal(readFileSync(page, "utf-8"), "# Decisões\n\n## Solta\n");
+});
+
 test("docsPublish --manifest: link relativo que não resolve no Central docs só avisa, não bloqueia (#229)", async () => {
   const { ws, envFile, centralDocs } = workspaceFixture();
   write(join(ws, "consolidation/plan.md"), "# Plano\n[código](../../../../../jarvis-framework/bin/x.js#L5)\n");
@@ -283,6 +372,30 @@ test("sessão pelos comandos: publicar → arquivar → finalizar apaga os arqui
   assert.ok(existsSync(join(centralDocs, "CORE/loja/checkout/archive/229/ferramentas/saida.txt")), "e a arquivada também");
 });
 
+test("sessão pelos comandos: arquivar, finalizar e --force ignoram a entrada de decisões, que não tem original", async () => {
+  for (const force of [false, true]) {
+    const session = sessionManifestFixture();
+    const { manifest, envFile, centralDocs, sessao } = session;
+    const decisions = decisionManifestFixture("fila");
+    const local = join(session.ws, "consolidation/decisoes.md");
+    write(local, readFileSync(join(decisions.ws, "consolidation/decisoes.md"), "utf-8"));
+    const entries = JSON.parse(readFileSync(manifest, "utf-8"));
+    write(manifest, JSON.stringify([...entries, { file: "decisoes.md", tipo: "decision-log" }]));
+
+    assert.equal(await captureRun(() => docsPublish({ manifest, slug: "229", force, "env-file": envFile })), 0);
+    const page = join(centralDocs, "CORE/loja/decisoes.md");
+    const published = readFileSync(page, "utf-8");
+    if (!force) {
+      assert.equal(await captureRun(() => docsArchive({ manifest, "env-file": envFile })), 0);
+      assert.equal(JSON.parse(readFileSync(manifest, "utf-8")).at(-1).archiveDestPath, undefined);
+      assert.equal(await captureRun(() => docsFinalize({ manifest, "env-file": envFile })), 0);
+    }
+    assert.equal(existsSync(join(sessao, "plan.md")), false);
+    assert.ok(existsSync(local));
+    assert.equal(readFileSync(page, "utf-8"), published);
+  }
+});
+
 test("sessão pelos comandos: --force publica e apaga a sessão conferindo a cópia publicada (#229)", async () => {
   const { envFile, centralDocs, sessao, manifest } = sessionManifestFixture();
   assert.equal(await captureRun(() => docsPublish({ manifest, slug: "229", force: true, "env-file": envFile })), 0);
@@ -342,6 +455,8 @@ test("workflow eng.spec-consolidate: o manifesto de exemplo do Passo 5 é aceito
   write(join(sessao, "consolidation/session-229.md"), "---\nid: SES-229\nname: Sessão 229\n---\n# Sessão 229\n[arquitetura](../../checkout/decisions/architecture-229.md)\n");
   write(join(sessao, "consolidation/feature-checkout.md"), "---\nid: FEAT-1\nname: Checkout\nstatus: in_production\nproduct: loja\nupdated_at: 2026-11-06\n---\n# Checkout\n");
   write(join(sessao, "consolidation/delivery-2026-11-06-229.md"), "---\nid: DEL-1\nfeature: feature-checkout.md\ntask_key: 229\npr: \"#230\"\ndate: 2026-11-06\n---\n# Entrega\n");
+  const decisoes = decisionManifestFixture("fila");
+  write(join(sessao, "consolidation/decisoes.md"), readFileSync(join(decisoes.ws, "consolidation/decisoes.md"), "utf-8"));
 
   const manifest = join(sessao, "consolidation/manifest.json");
   assert.equal(await captureRun(() => docsPublish({ manifest, slug: "229", dryRun: true, "env-file": envFile })), 0);
@@ -354,6 +469,7 @@ test("workflow eng.spec-consolidate: o manifesto de exemplo do Passo 5 é aceito
     "CORE/loja/history/229/229.md",
     "CORE/loja/checkout/checkout.md",
     "CORE/loja/checkout/deliveries/delivery-2026-11-06-229.md",
+    "CORE/loja/decisoes.md",
   ]) {
     assert.ok(existsSync(join(centralDocs, rel)), rel);
   }

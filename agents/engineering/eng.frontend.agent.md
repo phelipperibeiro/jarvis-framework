@@ -4,6 +4,7 @@ description: >
   Agente especialista em desenvolvimento frontend, neutro de stack: componentes, estado, estilos,
   acessibilidade e Core Web Vitals. Usa o skill base eng-frontend mais as especializações que o
   projeto registrou em FRONTEND_SPECIALIZATIONS (regra eng.specializations-rules.md).
+model: sonnet
 author: jarvis-team
 version: "1.0"
 ---

@@ -18,19 +18,19 @@ agents/
 │   ├── eng.rpa.agent.md          # Automação RPA (ARACHNE)
 │   ├── eng.frontend.agent.md     # Especialista frontend (neutro de stack): UI, estado, a11y
 │   ├── eng.ux-designer.agent.md  # Especialista UX/UI: heurísticas, jornada, microcopy
-│   └── qa/                       # QA específico de engenharia (3 agents)
+│   └── qa/                       # QA específico de engenharia (4 agents)
 └── product/                      # 🎯 Agentes do domínio de Produto
     ├── prod.pm-checker.md        # Product Manager checker
     └── prod.discovery-interviewer.md  # Entrevistador de discovery
 ```
 
-**📊 Total: 14 agents**
-- Engineering: 12 (9 main + 3 QA)
+**📊 Total: 15 agents**
+- Engineering: 13 (9 main + 4 QA)
 - Product: 2
 
 ---
 
-## ⚙️ 1. Engenharia (12 agents)
+## ⚙️ 1. Engenharia (13 agents)
 
 **Pasta**: `engineering/`
 
@@ -48,10 +48,11 @@ Agentes específicos para fluxos e regras do domínio de Engenharia.
 - `eng.docs-consolidator.agent.md` - `@eng.docs-consolidator.agent` - Consolida o que a entrega implementou em documentos do Central docs (por funcionalidade e por entrega), chamado pelo `/eng.spec-consolidate`
 
 
-### QA Agents (3)
+### QA Agents (4)
 **Subpasta**: `engineering/qa/`
 
 - `eng.qa.test-planner.md` - `@eng.qa.test-planner`
+- `eng.qa.test-verifier.md` - `@eng.qa.test-verifier` _(só leitura: julga se os testes provam os critérios, no fim do `/eng.work`)_
 - `eng.qa.testing-engineer.md` - `@eng.qa.testing-engineer` _(testes unitários e E2E, com a ferramenta do projeto)_
 - `eng.qa.test-architect.md` - `@eng.qa.test-architect`
 
@@ -73,10 +74,10 @@ Agentes específicos para fluxos e validações do domínio de Produto.
 | Domínio | Agentes | Uso |
 |---------|---------|-----|
 | ⚙️ **Engineering** (main) | 9 | Agent principal, advisor, bug hunter, code review, docs, docs consolidator, RPA, frontend, UX |
-| 🧪 **QA** (sub-eng) | 3 | Test planning, testing, test architect |
+| 🧪 **QA** (sub-eng) | 4 | Test planning, testing, test architect, test verifier |
 | 🎯 **Product** | 2 | PM checker, discovery interviewer |
 
-**Total: 14 agents**
+**Total: 15 agents**
 
 ---
 
@@ -195,4 +196,4 @@ Você também pode invocar agentes manualmente usando `@`:
 
 ---
 
-**Agents ativos:** 14 (Engineering: 9 main + 3 QA, Product: 2)
+**Agents ativos:** 15 (Engineering: 9 main + 4 QA, Product: 2)

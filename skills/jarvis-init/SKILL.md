@@ -96,6 +96,8 @@ Regras que **substituem** qualquer trecho legado deste skill ou dos assets:
 │        ↓                                                    │
 │  9.5 VALIDAR ENV.md → Arquivo inteiro × template (sempre)   │
 │        ↓                                                    │
+│  9.6 HOOK → Conferir a mensagem de commit (opcional)        │
+│        ↓                                                    │
 │  10. CONFIRMAR → Com usuário                                │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
@@ -213,11 +215,11 @@ Faça só o passo 0 (versão) e siga `assets/repos.md` do começo ao fim: ele ex
    C: Upgrade — adicionar variáveis novas do template (não troca valor existente sem a sua resposta)
    D: Cancelar
    ```
-   A (que segue o fluxo completo), B e C terminam pelo **passo 9.5 (validar o ENV.md)**; D não toca no arquivo.
+   A (que segue o fluxo completo), B e C terminam pelo **passo 9.5 (validar o ENV.md)**, seguido, em A e C, da pergunta do passo 9.6 (hook de commit); D não toca no arquivo.
 
 **Se opção C (Upgrade):**
 
-Siga `assets/upgrade.md` do começo ao fim (nota do terminal e itens 1-12). Ele termina oferecendo o passo 9 (a única etapa que a pessoa pode pular) e rodando o passo 9.5, cujo item 5 (Resumo) é o resumo do Upgrade, e então encerra, sem continuar o onboarding.
+Siga `assets/upgrade.md` do começo ao fim (nota do terminal e itens 1-12). Ele termina oferecendo o passo 9 (a única etapa que a pessoa pode pular) e rodando o passo 9.5, cujo item 5 (Resumo) é o resumo do Upgrade; depois faz a pergunta do passo 9.6 (hook de commit) e então encerra, sem continuar o onboarding.
 
 **⚠️ OBRIGATÓRIO - Criação do ENV.md**:
 
@@ -969,6 +971,25 @@ Não pergunte de novo o que as exceções 8 a 8.3 do Upgrade já resolveram nest
 
 **5. Resumo.** Liste o que foi corrigido e o que ficou pendente (respostas "Manter como está"), só com nomes de chave, e se o passo 8 rodou de novo.
 
+
+### 9.6 Hook que confere a mensagem de commit (opcional)
+
+Roda depois do passo 9.5, na criação do `ENV.md` (arquivo novo ou opção A) e no **Upgrade (C)**. Não roda na atualização (B) nem ao cancelar (D). O hook `commit-msg` chama o `jarvis eng-global-commit-check`, que recusa a mensagem fora da convenção de commit do projeto.
+
+1. **Comando:** se `eng-global-commit-check` não aparece em `jarvis --help`, pule o passo e avise em uma linha.
+2. **Repositórios:** no modo projeto, a raiz; no modo workspace, os de `WORKSPACE_REPOS` ou, com a variável vazia, todas as subpastas com `.git`. Ficam fora da pergunta, cada um com um aviso:
+   - o que já tem o arquivo `commit-msg` na pasta de `git -C {repo} rev-parse --git-path hooks` (se ele começa por `# Gravado por "jarvis eng-global-commit-check`, logo abaixo do `#!/bin/sh`, diga só que o hook já está lá);
+   - o que tem `git -C {repo} config core.hooksPath` definido (Husky e parecidos).
+
+   Nenhum repositório sobrou: só os avisos, sem pergunta.
+3. **Pergunta**, com `AskUserQuestion`: **"Instalar o hook que confere a mensagem de commit?"**. Diga que ele fica só na máquina da pessoa (`.git/hooks/`), que um commit com `--no-verify` o pula e que apagar o arquivo o remove.
+   - Um repositório: **Não instalar (como hoje)** | **Instalar**.
+   - Vários: **Não instalar (como hoje)** | **Em todos ({n})** | **Escolher quais** (depois, pergunte quais; com mais de 4, lista numerada em texto).
+4. **Gravação:** em cada repositório escolhido, rode dentro dele `jarvis eng-global-commit-check --install-hook --ide {ide}`. Quem grava é o CLI, que nunca sobrescreve um hook: **não escreva o arquivo à mão**. Saída diferente de 0: mostre o motivo e a linha que ele sugere acrescentar, e siga para o próximo.
+5. **Resumo:** em uma linha, onde o hook foi gravado e onde não foi, com o motivo.
+
+Sem resposta, vale **Não instalar (como hoje)**.
+
 ---
 
 ### 10. Confirmar Criação
@@ -1119,6 +1140,7 @@ Apresentar checklist de onboarding por período (Dia 1, Semana 1, Mês 1).
 - Controle de versão: {VERSION_CONTROL ou vazio} — CLI: {logada | sem login | ausente | pulado}
 - Squad: {SQUAD}
 - Especializações: {registradas/criadas, ou "só skill base"}
+- Hook de commit: {repositórios em que foi gravado, ou "não instalado"}
 
 ✅ MCPs:
 - Context7: {OK | pendente de ativação: {Para ativar}} (obrigatório)
@@ -1171,6 +1193,7 @@ Bem-vindo! 🎉
 - [ ] Não pediu nem gravou token do board ou do git
 - [ ] Criou AGENTS.md
 - [ ] Ofereceu o passo 9 (adicionar as stacks), que é pulável; a detecção só leu e mostrou antes de sugerir; listas atualizadas sem duplicar
+- [ ] **Ofereceu o hook de commit no passo 9.6** (criação e Upgrade), com "Não instalar (como hoje)" primeiro; gravado só pelo CLI, sem sobrescrever hook existente
 - [ ] Confirmou criação com usuário
 - [ ] Alertou sobre dados sensíveis
 - [ ] Apresentou processos (sem checkin/daily/metrics)

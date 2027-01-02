@@ -38,7 +38,7 @@ Se faltar informação, ele pergunta nesta ordem: o modo, o card, o **tag do ser
 | Fase | O que acontece |
 |---|---|
 | N1. Análise do sistema-alvo (**obrigatória antes de qualquer código**) | Verifica o `robots.txt` e os termos de uso; reconhece o fluxo (autenticação, URLs, campos, formato de saída, anti-bot); mapeia campos que existem contra os que faltam; decide a ferramenta |
-| N1.5 | Cria o `architecture.md` |
+| N1.5 | Cria o `architecture.md` e espera a sua aprovação. O seu ok ao `architecture.md` fica gravado na linha `Aprovado em:` ([como funciona](./eng.start.md#a-aprovação-fica-gravada)), e o `eng.plan` a exige |
 | N2 | `eng.plan` |
 | N3 | `eng.work`, com a checklist do robô |
 | N4 | Documenta em `docs/engineering/robots/{robot-tag}-robot.md` |
@@ -57,7 +57,7 @@ Para explorar o sistema, usa o Playwright MCP, o Playwright CLI (`codegen`) ou o
 
 ### Modo `update`
 
-Lê o documento do robô, entende a mudança (e, se envolver o sistema-alvo, inspeciona o que mudou antes de propor código), cria um `architecture.md` de manutenção, implementa, atualiza a documentação e segue para `eng.pre-pr` e `eng.pr`.
+Lê o documento do robô, entende a mudança (e, se envolver o sistema-alvo, inspeciona o que mudou antes de propor código), cria um `architecture.md` de manutenção, espera a sua aprovação e a grava nele (aqui não há plano: é ela que o `eng.work` confere), implementa, atualiza a documentação e segue para `eng.pre-pr` e `eng.pr`.
 
 ## Regras que importam
 

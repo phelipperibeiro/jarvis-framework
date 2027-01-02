@@ -13,6 +13,7 @@ const read = (file) => readFileSync(file.startsWith("/") ? file : join(root, fil
 const rel = (file) => relative(root, file);
 
 const PRE_PR = "workflows/engineering/eng.pre-pr.md";
+const RODADAS = "rules-on-demand/engineering/eng.pre-pr-rodadas-rules.md";
 
 // As mensagens de falha dizem que o formato é guardado de propósito: uma redação que muda
 // o literal (por exemplo, "Rodada: {n}") quebra o teste e pede a atualização dele junto.
@@ -22,7 +23,7 @@ const DE_PROPOSITO =
 // Arquivos que devem citar as rodadas anteriores (teste 2)
 const CITAM_RODADAS = [
   PRE_PR,
-  "rules-on-demand/engineering/eng.pre-pr-rules.md",
+  RODADAS,
   "rules-on-demand/engineering/eng.transitions-rules.md",
   "rules-on-demand/engineering/eng.pr-rules.md",
   "rules-on-demand/doc-links-rules.md",
@@ -57,9 +58,9 @@ test("o modelo do relatório tem Rodada, Commit e as seções de rodadas", () =>
   assert.match(texto, /Rodada: \{N\}/, `${PRE_PR} sem "Rodada: {N}". ${DE_PROPOSITO}`);
   assert.match(texto, /Commit: \{sha/, `${PRE_PR} sem "Commit: {sha". ${DE_PROPOSITO}`);
   assert.match(
-    texto,
+    read(RODADAS),
     /^- \*\*Nunca\*\* apague nem sobrescreva uma rodada/m,
-    `${PRE_PR} sem o bullet "Nunca apague nem sobrescreva uma rodada" como item próprio. ${DE_PROPOSITO}`
+    `${RODADAS} sem o bullet "Nunca apague nem sobrescreva uma rodada" como item próprio. ${DE_PROPOSITO}`
   );
   assert.match(texto, /^## Rodadas anteriores$/m, `${PRE_PR} sem a seção "Rodadas anteriores". ${DE_PROPOSITO}`);
   assert.match(
