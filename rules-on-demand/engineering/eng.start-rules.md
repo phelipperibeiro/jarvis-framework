@@ -158,6 +158,7 @@ Fonte única do que o `architecture.md` traz em cada `tamanho` e de onde ficam a
 - **Ideias adiadas:** ficam no `plan.md`; no `pequeno`, na seção "Ideias adiadas" do `architecture.md`, depois dos passos, que só existe quando há uma ideia.
 - **Onde um comando pede o `plan.md`:** numa tarefa `pequeno` sem `plan.md`, leia a seção "Passos" do `architecture.md`. O passo 2 é a tarefa `1.2` no `jarvis proofs`. Se o `plan.md` existe, ele vale, e os passos deixam de valer.
 - **Seção 3 em qualquer tamanho:** ela entra sempre que houver decisão em vigor ligada à tarefa ("Registro de decisões").
+- **Seção 2.6 em qualquer tamanho:** ela entra sempre que uma lição de outra tarefa mudar algo no documento (`eng.lessons-rules.md`).
 - **O que não muda em nenhum tamanho:** uma prova por critério, a aprovação gravada e a pergunta antes de publicar.
 
 ### Critérios de Qualidade

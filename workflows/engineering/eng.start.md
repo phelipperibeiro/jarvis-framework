@@ -180,6 +180,18 @@ jarvis docs fetch {SQUAD}/{WORKSPACE}/decisoes.md
 - Se não encontrados → seguir com os documentos de trabalho em `$JARVIS_DOCS` e o card
 - Se `CENTRAL_DOCS_STORAGE` vazio → pular só a busca no Central docs, inclusive a das decisões, sem chamar o CLI; os documentos de trabalho em `$JARVIS_DOCS` e o card seguem
 
+#### Lições de outras tarefas (sempre, mesmo com `CENTRAL_DOCS_STORAGE` vazio)
+
+Leia as confirmadas da área da tarefa por "Carregar" de `$IDE/rules-on-demand/engineering/eng.lessons-rules.md`, e só por este comando:
+
+```bash
+jarvis lessons list --confirmadas --area {área}
+```
+
+- **A lição mudou algo no documento** (um critério, um risco, uma decisão, um teste): cite-a na seção 2.6 do `architecture.md`, em qualquer tamanho, com o número, o texto e o que mudou.
+- **Nenhuma mudou nada:** siga sem a seção 2.6.
+- **`lessons` não aparece em `jarvis --help`:** mostre o aviso de uma linha da regra e siga.
+
 ### 2.3 Análise do Requisito
 
 Examine os cards, seus pais e filhos, e desenvolva compreensão do que deve ser implementado.

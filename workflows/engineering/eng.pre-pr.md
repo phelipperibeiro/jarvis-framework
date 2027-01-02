@@ -231,7 +231,7 @@ Critério de parada: {atingido na rodada {N} (teto de {T} rodadas da urgência `
 - Rodadas do pre-pr: {N} (🔴/🟡/⚪ por rodada: {a/b/c, …}); critério de parada: {rodada {K}, por {teto | sem lacuna nova}{; rodadas {a} a {b} além do teto, por decisão da pessoa} | não agiu}
 - Ajustes antes da aprovação: architecture.md {n} · plan.md {m}   ← da linha "Ajustes antes da aprovação" do cabeçalho de cada um ("—" se a linha não existir)
 - Mandadas corrigir depois da rodada {N}, sem nova rodada do pre-pr: {lista}   ← só com a opção "Corrigir … e seguir para o PR" do fechamento; senão, omita. `{lista}` = a área e o `#` de cada lacuna (ex.: "Código #1, Testes #2")
-- Lições desta tarefa: {até 3 linhas: o que deu mais voltas, por quê, e em qual rodada apareceu; só o que faria a próxima tarefa gastar menos rodadas}   ← registro só desta tarefa; guardar e recuperar lições entre tarefas é a #169
+- Lições desta tarefa: {até 3 linhas: o que deu mais voltas, por quê, e em qual rodada apareceu; só o que faria a próxima tarefa gastar menos rodadas}   ← registro só desta tarefa
 - Labels sugeridos: {só o nome, ex.: `security`}   ← critério em `rules-on-demand/engineering/eng.security-rules.md` (seção "Fase: eng.pre-pr") (auth, sessions, RBAC, CORS, CSP, permissões); a pessoa adiciona no host (o `jarvis vcs create-merge` não põe label); nem o label nem esta nota entram no `pull-request.md`; o `eng.pr` lembra o label na mensagem final
 ```
 
@@ -239,4 +239,4 @@ A coluna **Decisão** nasce vazia: quem preenche é o usuário (exceto a decisã
 
 ## Fechamento
 
-Siga a seção "Fechamento" de `$IDE/rules-on-demand/engineering/eng.pre-pr-rules.md`: o critério de parada (calculado depois dos gates e antes de gravar), as perguntas sobre as lacunas, o registro no card, o próximo passo e a linha `Aprovado em:` do relatório.
+Siga a seção "Fechamento" de `$IDE/rules-on-demand/engineering/eng.pre-pr-rules.md`: o critério de parada (calculado depois dos gates e antes de gravar), a proposta de lições para as próximas tarefas, as perguntas sobre as lacunas, o registro no card, o próximo passo e a linha `Aprovado em:` do relatório.

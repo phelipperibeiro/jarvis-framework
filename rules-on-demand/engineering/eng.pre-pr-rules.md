@@ -18,7 +18,7 @@ Antes de qualquer ação, leia `$IDE/rules-on-demand/engineering/eng.gate0-rules
 
 ### Só revisar
 
-O `eng.pre-pr` **aponta lacunas e não corrige nada**: não altera código, não escreve testes, não atualiza documentação e não publica no Central docs. Fora o relatório, só o `proofs.md` da sessão é regravado, pelo `jarvis proofs`. Quem decide o que ajustar é o usuário.
+O `eng.pre-pr` **aponta lacunas e não corrige nada**: não altera código, não escreve testes, não atualiza documentação e não publica no Central docs. Fora o relatório, só o `proofs.md` da sessão é regravado, pelo `jarvis proofs`, e o `lessons.json` recebe as lições que a pessoa aprovar, pelo `jarvis lessons add`. Quem decide o que ajustar é o usuário.
 
 ### Escopo de Análise
 
@@ -65,6 +65,11 @@ Lacuna **pendente** é a sem decisão ou a herdada com `🔧 Corrigir`, inclusiv
 Com o teto atingido e lacuna pendente, a **pergunta do teto** (depois do passo 1) escolhe o caminho; nada muda dentro das variantes.
 
 1. Mostre o semáforo, o resumo e a lista de lacunas por severidade, com o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`: tudo o que já existe, com o `gate-checklist.md` novo e, antes dele e em ordem, as rodadas anteriores `gate-checklist-rodada-{N}.md`; o atual leva a nota "rodada {N}, atual").
+   **Lições para as próximas tarefas.** Da rodada 2 em diante, logo depois da mensagem e antes de qualquer outra pergunta deste fechamento, cujas opções não mudam.
+   - **Só serve** a lacuna 🔴 ou 🟡 com situação `Corrigida` na "Resolução da rodada anterior" deste relatório. O lugar é o relatório em que ela apareceu, como `gate-checklist-rodada-1.md#Código-2`. Fica de fora a que o `/eng.work` já propôs: a resposta está em `Respondido durante a execução:` do `plan.md` (na tarefa `pequeno`, do `architecture.md`).
+   - **Sem nenhuma:** siga sem propor e sem chamar o `add`.
+   - **Com alguma:** leia `$IDE/rules-on-demand/engineering/eng.lessons-rules.md`, siga "Propor" e "Perguntar e gravar" e grave só depois de **Gravar todas** ou **Escolher quais**. Se `lessons` não aparece em `jarvis --help`, mostre o aviso de uma linha da regra e siga.
+
    **Pergunta do teto.** Só quando o teto foi atingido e há lacuna pendente: na rodada que atinge o teto e em cada uma acima dele (sem pendência, o passo 4 já pergunta como seguir). Antes do passo 2, pergunte com `AskUserQuestion`: **"Teto de {T} rodadas da urgência `{u}` atingido. Como seguir?"**
    - **Parar e seguir para o PR** (a primeira, a recomendada): segue o passo 2 pela tabela das variantes: quando ela dá B, é a variante B, como hoje; quando dá A com 🔴 pendente ou 🟡 herdada com `🔧 Corrigir`, é a variante A direto em "Decidir uma a uma": cada 🔴 e 🟡 vira `🔧 Corrigir` ou `👍 Aceitar` com o motivo, nunca em bloco, e o passo 4 vale como na variante A; quando dá A só por ⚪ herdadas com `🔧 Corrigir`, não há o que decidir: pula o passo 2 e segue nos passos 3 e 4. As pendências seguem no PR Brief.
    - **Mais uma rodada**: se a tabela dá A, segue a variante A (as perguntas de sempre; quando dá A só por ⚪ herdadas com `🔧 Corrigir`, não há o que decidir: pula o passo 2 e segue nos passos 3 e 4, e o "Corrigir as lacunas agora" do passo 4 chama o `/eng.work`); se dá B (só ⚪, ou também 🟡 com o critério atingido, sem 🔴 pendente), não abre a variante B: marca as lacunas sem decisão como `🔧 Corrigir`, como o "Corrigir antes do PR" da B, e, depois do passo 3, chama o `/eng.work {TASK_MANAGER_KEY}` (ou mostra o comando). O que ficar `🔧 Corrigir` é corrigido pelo `/eng.work` (no "Depois do work", escolha "Rodar o `/eng.pre-pr`") ou à mão, e o `/eng.pre-pr` roda de novo: a rodada seguinte fica além do teto.

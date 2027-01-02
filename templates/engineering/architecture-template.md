@@ -130,6 +130,14 @@ Instruções de entrega: {branch, PR, crédito, comandos de validação pedidos 
 
 > A conta fecha (`n = k + m + q`), e a lista traz só o que não virou critério; sem nenhum, apague-a. O que conta e como reler o card: `rules-on-demand/engineering/eng.start-rules.md`, "Cobertura do card". Apague esta nota ao preencher.
 
+### 2.6 Lições usadas (se aplicável)
+
+> Só as lições de outras tarefas que mudaram algo neste documento (`rules-on-demand/engineering/eng.lessons-rules.md`). Escreva o título como `### 2.6 Lições usadas`. Sem nenhuma, apague a seção. Apague esta nota ao preencher.
+
+| Lição | Texto | O que mudou aqui |
+| ----- | ----- | ---------------- |
+| {L-003} | {texto da lição, como o comando mostrou} | {critério, risco, decisão ou teste que ela mudou, com o número} |
+
 ---
 
 ## Passos (se aplicável)

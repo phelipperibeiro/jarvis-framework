@@ -108,6 +108,7 @@ Procure no `plan.md`:
   - oferta sem resposta em `Respondido durante a execução:`;
   - provas do plano inteiro, se o `proofs.md` não existe, tem falha, não é do `plano inteiro` ou não é do `HEAD`;
   - verificação independente, se não há `verification.md`; com ele, só a reconferência de achado corrigido que não foi fechado;
+  - lições desta tarefa, se há o que perguntar e a resposta não está em `Respondido durante a execução:`;
   - a escolha "Depois do work" gravada (sem ela, o fluxo normal).
 - Com **Tarefa a tarefa**, a tarefa da retomada é identificada depois das escolhas, no fim da 1.3, porque a escolha pode mudar ali.
 
@@ -632,14 +633,14 @@ Numa retomada do fim do plano (1.2), faça só o que falta. Antes de mostrar a m
 **Provas do plano inteiro (só com o comando `jarvis proofs` e com `Prova:` no plano; não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** Depois das ofertas, porque elas podem mudar o código ou a documentação, e logo antes da escolha "Depois do work", rode `jarvis proofs {TASK_MANAGER_KEY}`, sem `--fase` nem `--tarefa`. O `proofs.md` passa a valer pela entrega inteira, no último commit.
 
 - **Saída 0:** mostre a contagem e o link do `proofs.md` e siga.
-- **Saída 1: pare** e mostre o que falhou. A correção segue o ciclo normal (Fases 3 a 5) em **commit próprio**, e o comando roda de novo. Só siga para a escolha "Depois do work" com saída 0.
+- **Saída 1: pare** e mostre o que falhou. Antes de corrigir, anote a falha nos comentários da última fase do `plan.md` (`- **Prova vermelha no fim**: {N.n}, {CA-NN}: {o que falhou}`), porque a próxima execução substitui o `proofs.md`; na tarefa `pequeno`, anote-a no próprio passo, acima de `**Critérios:**` (abaixo de `**Prova:**`, ela seria lida como prova). A correção segue o ciclo normal (Fases 3 a 5) em **commit próprio**, e o comando roda de novo. Só siga para a escolha "Depois do work" com saída 0.
 - **Saída 2:** trate como na 3.2 e rode de novo.
 - **Sem o comando:** não há esta execução; siga.
 
 **Verificação independente (não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** As provas mostram que os testes passaram; aqui, quem não escreveu o código julga se eles falhariam com o critério falso. O julgamento e os textos dos pedidos estão em [eng.qa.test-verifier]($IDE/agents/engineering/qa/eng.qa.test-verifier.md). O resultado vai para `$SESSIONS_DIR/eng/{TASK_MANAGER_KEY}/verification.md`, pelo `$IDE/templates/engineering/verification-template.md`.
 
 1. **Veja se há o que julgar.**
-   - Sem `Prova:` no plano ou sem `CA-NN` no `architecture.md` (ou sem `plan.md`, fora da tarefa `pequeno`): mostre o aviso abaixo e siga para "Depois do work".
+   - Sem `Prova:` no plano ou sem `CA-NN` no `architecture.md` (ou sem `plan.md`, fora da tarefa `pequeno`): mostre o aviso abaixo e siga para "Lições desta tarefa".
    - Só provas `manual:`: não abra subagente; grave a variante "não há o que julgar" do template, com os critérios sem teste, e siga.
 
    ```
@@ -658,7 +659,19 @@ Numa retomada do fim do plano (1.2), faça só o que falta. Antes de mostrar a m
 7. **Reimprima o bloco "📄 Arquivos da sessão"** com o `verification.md` e a contagem de achados fechados e abertos.
 8. **Sobrou achado `aberto` e o próximo passo é o `/eng.pr`:** liste cada um, com o arquivo e o motivo, e pergunte **"Restam {n} achados abertos na verificação. Como seguir?"**: **Seguir para o `/eng.pr` (como hoje)** / **Rodar o `/eng.pre-pr` antes** / **Parar aqui**. Nos outros casos, só liste.
 
-Depois da verificação independente, siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
+**Lições desta tarefa (não conta no `MAX_AI_EXECUTION_PERCENTAGE` — não é uma tarefa do `plan.md`).** Depois da verificação independente, mesmo que ela não tenha rodado, leia `$IDE/rules-on-demand/engineering/eng.lessons-rules.md` e siga "Propor", "Perguntar e gravar" e "Penalizar". Se `lessons` não aparece em `jarvis --help`, mostre o aviso de uma linha da regra e siga.
+
+- **Achados que servem aqui:**
+  - achado do `verification.md` com um commit em "Fechado em";
+  - `DESVIO-ARQ` com motivo, nas linhas novas da entrega ou nos comentários das fases;
+  - prova vermelha na execução do plano inteiro, anotada nos comentários da última fase;
+  - lacuna 🔴 ou 🟡 do `gate-checklist.md` corrigida nesta execução, **só se o próximo passo é o `/eng.pr`**. Nos outros casos, quem a propõe é o `/eng.pre-pr`, na rodada que confirmar a correção.
+- **Sem achado que sirva:** siga sem propor e sem chamar o `add`.
+- **Com achado:** mostre as lições e grave só depois de **Gravar todas** ou **Escolher quais**.
+- **A tarefa usou lições** (a 2.6 do `architecture.md` ou o `plan.md` cita alguma): pergunte se alguma atrapalhou e registre a resposta com `jarvis lessons penalize`, com o motivo dado pela pessoa.
+- Grave as respostas em `Respondido durante a execução:`, com os achados propostos. O que já foi respondido não é perguntado de novo.
+
+Depois das lições, siga a escolha **Depois do work**: chamar o `/eng.pre-pr {TASK_MANAGER_KEY}`, chamar o `/eng.pr {TASK_MANAGER_KEY}`, fazer o que o usuário descreveu em texto livre (o "Outros" automático) ou, no **Fluxo normal (como hoje)**, só encerrar com a mensagem (chamar = pelo Skill tool, ou mostrar o comando pronto na IDE que não permite).
 
 ## Regras Importantes
 

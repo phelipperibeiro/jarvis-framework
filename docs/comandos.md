@@ -156,6 +156,58 @@ jarvis commit-check --install-hook --ide claude
 - **Pular uma vez:** `git commit --no-verify`.
 - **Remover:** apague o arquivo `.git/hooks/commit-msg`.
 
+### Lições entre tarefas: `jarvis lessons`
+
+Comando do terminal que guarda o que uma tarefa ensinou, para as próximas não repetirem o erro. Quem o usa no dia a dia são os comandos do Jarvis: o [`/eng.work`](./engenharia/eng.work.md#lições-para-as-próximas-tarefas) e o [`/eng.pre-pr`](./engenharia/eng.pre-pr.md) propõem lições e só gravam com o seu aval; o [`/eng.start`](./engenharia/eng.start.md#lições-de-outras-tarefas) e o [`/eng.plan`](./engenharia/eng.plan.md) leem as confirmadas.
+
+```bash
+# registra uma lição, com o achado de onde ela veio
+jarvis lessons add "Ao testar uma regra, conferir também a frase que proíbe o contrário" \
+  --sinal teste_fraco --area geral --tarefa TASK-123 --lugar "verification.md#A1"
+
+jarvis lessons list                                  # todas, com o status e as origens
+jarvis lessons list --confirmadas --area backend     # só as confirmadas de backend e as gerais
+
+# registra que a lição atrapalhou uma tarefa
+jarvis lessons penalize L-001 --tarefa TASK-140 --motivo "não se aplicava a esta tela"
+
+jarvis lessons prune --dry-run                       # mostra as candidatas com mais de 45 dias
+jarvis lessons prune                                 # e as remove
+```
+
+O status sai da contagem de tarefas diferentes:
+
+| Status | Quando | Influencia o planejamento? |
+|---|---|---|
+| `candidata` | Uma tarefa a registrou | Não |
+| `confirmada` | Duas tarefas ou mais a registraram | Sim |
+| `suspensa` | Atrapalhou duas tarefas; não volta, mesmo que outra tarefa a registre | Não |
+
+Toda lição vem de um achado, e o `--sinal` diz qual:
+
+| Sinal | De onde vem |
+|---|---|
+| `teste_fraco` | A verificação independente achou um teste que passaria com o código errado |
+| `criterio_sem_teste` | Ela achou um critério ou comportamento sem teste |
+| `criterio_impreciso` | Ela achou um critério que aceitava mais de uma leitura |
+| `desvio_arq` | O código divergiu do `architecture.md`, com o motivo no marcador `DESVIO-ARQ` |
+| `prova_vermelha` | Uma prova falhou na execução do plano inteiro, no fim do `/eng.work` |
+| `lacuna_pre_pr` | O `/eng.pre-pr` achou uma lacuna 🔴 ou 🟡, já corrigida |
+
+| Saída | Significado | O que fazer |
+|---|---|---|
+| 0 | Feito, ou não havia nada a gravar: a mensagem diz qual | Seguir |
+| 1 | Há lição parecida, e nada foi gravado | Repetir com `--mesma L-NNN`, se é a mesma, ou com `--nova`, se é outra |
+| 2 | Recusado, e nada foi gravado: falta uma opção, o lugar não existe, possível segredo ou arquivo ilegível | Corrigir o que a mensagem aponta |
+
+- **`--area`:** `backend`, `frontend`, `qa`, `data`, `automation`, `platform` ou `geral`, que vale para toda tarefa. Mais de uma, separe por vírgula.
+- **`--lugar`:** um arquivo da sessão da tarefa (`verification.md#A1`) ou do workspace (`repo/caminho.js:12`). O comando confere se o arquivo existe, e não o item nem a linha.
+- **Lição e motivo:** uma linha, com até 200 caracteres, sem dado do caso (nome, cliente, valor).
+- **Parecida** é a que tem ao menos metade das palavras da mais curta em comum. O comando compara palavras, e não sentido: a mesma ideia escrita de outro jeito passa sem aviso. Leia o `list` antes de gravar.
+- **Limpeza:** o `prune` só remove candidata sem registro há mais de 45 dias, e só quando você o roda. O `list` avisa quantas já passaram do prazo.
+
+> ⚠️ **As lições ficam só na sua máquina**, em `$SESSIONS_DIR/lessons.json` (por padrão, dentro de `.jarvis/`), fora do git e do Central docs. Apagar a pasta `.jarvis/` ou trocar de computador perde todas.
+
 ### Modelo e tamanho de cada agente: `jarvis tokens --por-agente`
 
 Mostra que modelo cada agente usa e quanto ele pode ler, do maior para o menor. Serve para decidir o modelo de um agente novo e para achar o que vale encolher.
