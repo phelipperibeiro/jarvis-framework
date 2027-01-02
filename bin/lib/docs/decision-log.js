@@ -140,6 +140,12 @@ export function parseDecisions(text) {
  */
 export function mergeDecisions(page, incoming) {
   const current = page === null ? { entries: [], problems: [] } : parseDecisions(page);
+  // Na página publicada, toda decisão já tem número: DEC-NOVA ali viraria DEC-NaN na conta abaixo.
+  for (const entry of current.entries.filter((e) => e.id === NEW_ID)) {
+    current.problems.push(
+      `linha ${entry.line}: ${label(entry)} está sem número na página publicada (troque ${NEW_ID} pelo DEC-NNN dela; quem numera é o CLI)`
+    );
+  }
   failIf(current.problems, "A página de decisões publicada precisa de correção");
 
   const session = parseDecisions(incoming);

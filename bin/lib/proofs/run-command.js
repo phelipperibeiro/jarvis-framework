@@ -139,7 +139,11 @@ export function runCommand(command, { cwd, timeout, env = process.env, onLine })
     let timedOut = false;
     let exit = { code: null, signal: null };
     const timers = [];
-    const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const later = (ms, fn) => {
+      const timer = setTimeout(fn, ms);
+      timers.push(timer);
+      return timer;
+    };
 
     // Em grupo próprio, o Ctrl+C do terminal não chega ao comando: repassa e sai.
     const signals = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
@@ -163,7 +167,8 @@ export function runCommand(command, { cwd, timeout, env = process.env, onLine })
       resolve({ ...exit, timedOut, error, tail, ms: Date.now() - started });
     };
 
-    if (timeout) {
+    const limit =
+      timeout &&
       later(timeout * 1000, () => {
         timedOut = true;
         killTree(child, "SIGTERM");
@@ -172,11 +177,12 @@ export function runCommand(command, { cwd, timeout, env = process.env, onLine })
           later(GRACE_MS, () => finish());
         });
       });
-    }
 
     child.on("error", (err) => finish(err.message));
     child.on("exit", (code, signal) => {
       exit = { code, signal };
+      // O comando terminou no prazo: o limite não vale para a espera pelo filho em segundo plano.
+      if (!timedOut) clearTimeout(limit);
       // Um filho em segundo plano segura a saída aberta: não esperar por ele para sempre.
       later(GRACE_MS, () => {
         killTree(child, "SIGKILL");

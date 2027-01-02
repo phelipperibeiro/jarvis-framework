@@ -306,6 +306,7 @@ export function parsePlan(text) {
     taskId: (line) => line.match(/^### (\d+\.(?:\d+|T))\b/)?.[1],
     outside: "Prova: fora de uma tarefa (o título da tarefa é `### 1.2 Nome`)",
     none: "nenhuma tarefa do plano tem o campo Prova:",
+    repeated: (id) => `duas tarefas com o número ${id}`,
   });
   return { approval, repos, ...found, errors };
 }
@@ -341,12 +342,8 @@ export function parseSteps(text) {
     taskId: (line) => line.match(/^### Passo (\d+)\b/i)?.[1].replace(/^/, "1."),
     outside: "Prova: fora de um passo (o título do passo é `### Passo 1: Nome`)",
     none: "nenhum passo tem o campo Prova:",
+    repeated: (id) => `dois passos com o número ${id.slice(2)}`,
   });
-  const seen = new Set();
-  for (const { id, line } of found.tasks) {
-    if (seen.has(id)) errors.push({ line, message: `dois passos com o número ${id.slice(2)}` });
-    seen.add(id);
-  }
   return {
     approval,
     repos,
@@ -362,10 +359,11 @@ export function parseSteps(text) {
  * @param {Array<{ text: string, number: number }>} lines
  * @param {RepoCommands[]} repos
  * @param {Array<{ line: number|null, message: string }>} errors
- * @param {{ taskId: (line: string) => string|undefined, outside: string, none: string }} format -
- *   Como o título de uma tarefa é escrito, e as mensagens de prova fora dela e de nenhuma prova
+ * @param {{ taskId: (line: string) => string|undefined, outside: string, none: string,
+ *   repeated: (id: string) => string }} format - Como o título de uma tarefa é escrito, e as
+ *   mensagens de prova fora dela, de nenhuma prova e de número repetido
  */
-function readTasks(lines, repos, errors, { taskId, outside, none }) {
+function readTasks(lines, repos, errors, { taskId, outside, none, repeated }) {
   const phases = [];
   const phaseTitles = [];
   const dependencies = [];
@@ -383,6 +381,10 @@ function readTasks(lines, repos, errors, { taskId, outside, none }) {
       inCriteria = false;
       const phase = line.match(/^## FASE (\d+)\b/i)?.[1];
       if (phase) {
+        // Número repetido mistura as provas de duas fases ou tarefas no --fase e no --tarefa.
+        if (phases.includes(phase)) {
+          errors.push({ line: number, message: `duas fases com o número ${phase}` });
+        }
         phases.push(phase);
         phaseTitles.push({ id: phase, line: number });
       }
@@ -390,6 +392,9 @@ function readTasks(lines, repos, errors, { taskId, outside, none }) {
       task = id
         ? { id, phase: id.split(".")[0], line: number, hasProof: false, criteria: null }
         : null;
+      if (task && tasks.some((t) => t.id === task.id)) {
+        errors.push({ line: number, message: repeated(task.id) });
+      }
       if (task) tasks.push(task);
       continue;
     }
@@ -484,6 +489,9 @@ export function selectProofs(plan, { phase, task } = {}) {
     }
     proofs = proofs.filter((p) => p.task.split(".")[0] === String(phase));
     if (proofs.length === 0) return { proofs, error: `a fase ${phase} não tem prova` };
+  } else if (proofs.length === 0) {
+    // Prova riscada não roda: sem nenhuma de pé, um resultado verde não provaria nada.
+    return { proofs, error: "nenhuma prova a rodar: todas as provas do plano estão riscadas" };
   }
   return { proofs, error: null };
 }

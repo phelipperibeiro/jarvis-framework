@@ -162,6 +162,28 @@ test("decisões: página com número repetido ou entrada fora do formato é recu
   }
 });
 
+test("decision-log: DEC-NOVA na página publicada recusa o lote, com a linha", () => {
+  const incoming = session(entry("DEC-NOVA", "Z"));
+  const lineOf = (text) => text.split("\n").findIndex((l) => l.startsWith("## DEC-NOVA")) + 1;
+  for (const text of [
+    page(entry("DEC-002", "A"), entry("DEC-NOVA", "Copiada")),
+    page(entry("DEC-NOVA", "Copiada")),
+  ]) {
+    assert.throws(
+      () => mergeDecisions(text, incoming),
+      (error) =>
+        error.message.includes(
+          `linha ${lineOf(text)}: "Copiada" está sem número na página publicada`
+        ) &&
+        error.message.includes("troque DEC-NOVA pelo DEC-NNN dela") &&
+        !error.message.includes("NaN")
+    );
+  }
+  // Na sessão, DEC-NOVA continua sendo o certo, e a numeração segue do maior número.
+  const merged = mergeDecisions(page(entry("DEC-002", "A")), incoming);
+  assert.deepEqual(merged.decisions, [{ id: "DEC-003", title: "Z", added: true }]);
+});
+
 test("decisões: arquivo da sessão vazio, com número à mão, repetido ou já substituído é recusado", () => {
   const merge = (...entries) => () => mergeDecisions(null, session(...entries));
   assert.throws(merge(), /nenhuma decisão no arquivo/);

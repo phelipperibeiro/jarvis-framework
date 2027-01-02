@@ -33,7 +33,9 @@ function readOptions([document, rawKey, ...extra] = []) {
  * @param {Record<string, unknown>} flags - `_` (documento e chave), `ide`, `env`
  * @param {string} [cwd]
  * @param {{ log?: (line: string) => void }} [options]
- * @returns {{ code: 0|1|2, error?: string, problems?: import("../lib/validate/template.js").Problem[] }}
+ * @returns {{ code: 0|1|2, error?: string, unexpected?: boolean,
+ *   problems?: import("../lib/validate/template.js").Problem[] }} `unexpected`: o erro não é do
+ *   documento nem da chamada (disco, permissão)
  */
 export function runValidate(flags = {}, cwd = process.cwd(), { log = () => {} } = {}) {
   try {
@@ -86,13 +88,16 @@ export function runValidate(flags = {}, cwd = process.cwd(), { log = () => {} } 
     return { code: errors.length ? 1 : 0, problems: [...errors, ...notices] };
   } catch (err) {
     if (err instanceof TaskSessionError) return { code: 2, error: err.message };
-    throw err;
+    // Sem isto o Node sairia com 1, que aqui quer dizer documento com problema.
+    return { code: 2, error: `erro inesperado: ${err.message}`, unexpected: true };
   }
 }
 
 export function validate(flags) {
   configureFromFlags(flags);
-  const { code, error } = runValidate(flags, process.cwd(), { log: (l) => logger.info(l) });
-  if (error) logger.error(`❌ ${error}\nNada foi conferido.`);
+  const { code, error, unexpected } = runValidate(flags, process.cwd(), {
+    log: (l) => logger.info(l),
+  });
+  if (error) logger.error(`❌ ${error}${unexpected ? "" : "\nNada foi conferido."}`);
   process.exitCode = code;
 }

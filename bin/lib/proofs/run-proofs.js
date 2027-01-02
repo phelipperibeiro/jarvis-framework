@@ -33,8 +33,52 @@ const SKIP_AFTER_RE = new RegExp(`(?:[#([]|\\.{3})\\s*(?:${SKIP_WORDS})\\b`, "i"
 const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/;
 
 /**
- * A linha mostra que o teste rodou? Conta qualquer linha com o nome, menos a de início e a de teste
- * pulado. O TAP escreve `#` e `\` com uma barra na frente, por isso a linha também é lida sem ela.
+ * O que pode vir logo antes do nome, além do começo da linha: `::` colado (pytest, Rust) ou, seguido
+ * de espaço, `ok 1 -` e `ok 1` (TAP), `>` e `›` (arquivo ou grupo antes do teste), a marca de passou,
+ * `PASS:`, `PASSED` e `Passed`. Espaço sozinho, `:` solto e `-` fora do TAP não valem: `não {nome}`,
+ * `info: {nome}` e `INFO - {nome}` são outro teste e linhas de log (#333).
+ */
+const BEFORE_RE =
+  /(?:::|(?:^|\s)(?:(?:not )?ok(?: \d+)?(?:\s+[-–])?|[>›✓✔√]|PASS:|PASSED|Passed)\s+)$/;
+
+/** `test {nome} ... ok` (Rust), só no começo da linha: no meio dela, é `Running test {nome} ...`. */
+const TEST_BEFORE_RE = /^\s*test\s+$/;
+
+/**
+ * Sinal de resultado logo depois do nome: a duração (`3ms`, `(0.5ms)`, `(1.2m)`), `PASSED`, `... ok`,
+ * um colchete (`[ 50%]`, `[1 ms]`), a diretiva do TAP (`#`) ou o `(modulo.Classe)` do `unittest -v`,
+ * que com docstring fica sozinho na linha. Antes dele pode vir, colado, o parâmetro do teste
+ * (`[caso]`). Mais texto é outro teste, de nome mais longo; `>`, `›`, `::` e `/` dizem que o nome é o
+ * título de um grupo.
+ */
+const RESULT_AFTER_RE =
+  /^(?:\[[^\]]*\])?\s+(?:\(?\d+(?:[.,]\d+)?\s*(?:ms|s|min|m|h)\b\)?|PASSED\b|passed\b|ok\b|\.{3}|\[|#|\([\w.]*\.[\w.]*\)(?:\s+\.{3}|\s*$))/;
+
+/** O nome até o fim da linha, com ou sem o parâmetro colado. */
+const END_AFTER_RE = /^(?:\[[^\]]*\])?\s*$/;
+
+/** `>` ou `›` logo antes do nome: um arquivo ou um grupo, mas também `[info] > {nome}` num log. */
+const GROUP_BEFORE_RE = /(?:^|\s)[>›]\s+$/;
+
+/** Marca de resultado no começo da linha. */
+const LINE_MARK_RE = /^\s*(?:[✓✔√]|(?:not )?ok(?: \d+)?(?=\s)|PASS(?:ED)?\b|Passed\b)/;
+
+/** Arquivo de teste (`a.test.js`, `a.spec.ts:3:1`, `a_test.go`) ou caminho com extensão. */
+const TEST_FILE_RE =
+  /^(?:\S*[._-](?:test|spec)\.\w+|\S*_test\.\w+|\S*\/\S*\.\w+)(?::\d+(?::\d+)?)?$/;
+
+/**
+ * Depois de `>` ou `›`, o nome até o fim da linha só conta se a linha tem outro sinal de que é um
+ * resultado: a marca no começo ou um arquivo de teste antes do nome. Sem isso, é uma linha de log.
+ */
+const hasResultSign = (before) =>
+  LINE_MARK_RE.test(before) || before.split(/\s+/).some((part) => TEST_FILE_RE.test(part));
+
+/**
+ * A linha mostra que o teste rodou? O nome precisa estar inteiro nela, fora da linha de início e da de
+ * teste pulado; basta uma ocorrência assim. No começo da linha, ou depois da palavra `test`, ele só
+ * conta com um sinal de resultado depois: sozinho, é o título de um grupo ou uma linha de log. O TAP escreve `#` e `\` com uma barra na frente, por isso
+ * a linha também é lida sem ela.
  * @param {string} line - Sem cor
  * @param {string} name
  * @returns {boolean}
@@ -42,16 +86,22 @@ const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/
 export function showsTestRan(line, name) {
   if (START_RE.test(line)) return false;
   const wanted = name.normalize("NFC");
-  for (const text of [line, line.replace(/\\([#\\])/g, "$1")]) {
+  for (const text of new Set([line, line.replace(/\\([#\\])/g, "$1")])) {
     const candidate = text.normalize("NFC");
-    const at = candidate.indexOf(wanted);
-    if (at === -1) continue;
-    const after = candidate.slice(candidate.lastIndexOf(wanted) + wanted.length);
-    return !(
-      SKIP_BEFORE_RE.test(candidate.slice(0, at).replace(PROGRESS_RE, "")) ||
-      SKIP_AFTER_RE.test(after) ||
-      SKIP_UPPER_RE.test(after)
-    );
+    for (let at = candidate.indexOf(wanted); at !== -1; at = candidate.indexOf(wanted, at + 1)) {
+      const before = candidate.slice(0, at);
+      const after = candidate.slice(at + wanted.length);
+      const whole = BEFORE_RE.test(before)
+        ? RESULT_AFTER_RE.test(after) ||
+          (END_AFTER_RE.test(after) && (!GROUP_BEFORE_RE.test(before) || hasResultSign(before)))
+        : (!before.trim() || TEST_BEFORE_RE.test(before)) && RESULT_AFTER_RE.test(after);
+      if (!whole) continue;
+      const skipped =
+        SKIP_BEFORE_RE.test(before.replace(PROGRESS_RE, "")) ||
+        SKIP_AFTER_RE.test(after) ||
+        SKIP_UPPER_RE.test(after);
+      if (!skipped) return true;
+    }
   }
   return false;
 }

@@ -69,7 +69,8 @@ function checkFolders(executions, root) {
  * @param {Record<string, unknown>} flags - `_`, `fase`, `tarefa`, `timeout`, `dryRun`, `ide`, `env`
  * @param {string} [cwd]
  * @param {{ log?: (line: string) => void, env?: NodeJS.ProcessEnv, now?: Date }} [options]
- * @returns {Promise<{ code: 0|1|2, error?: string, report?: string }>}
+ * @returns {Promise<{ code: 0|1|2, error?: string, unexpected?: boolean, report?: string }>}
+ *   `unexpected`: o erro não é do plano nem da chamada (disco, permissão)
  */
 export async function runProofs(
   flags = {},
@@ -151,13 +152,17 @@ export async function runProofs(
   } catch (err) {
     if (err instanceof NothingRan || err instanceof TaskSessionError)
       return { code: 2, error: err.message };
-    throw err;
+    // Sem isto o Node sairia com 1, que aqui quer dizer prova vermelha.
+    return { code: 2, error: `erro inesperado: ${err.message}`, unexpected: true };
   }
 }
 
 export async function proofs(flags) {
   configureFromFlags(flags);
-  const { code, error } = await runProofs(flags, process.cwd(), { log: (l) => logger.info(l) });
-  if (error) logger.error(`❌ ${error}\nNada foi executado.`);
+  const { code, error, unexpected } = await runProofs(flags, process.cwd(), {
+    log: (l) => logger.info(l),
+  });
+  // No erro inesperado, as provas podem ter rodado: só o relatório não saiu.
+  if (error) logger.error(`❌ ${error}${unexpected ? "" : "\nNada foi executado."}`);
   process.exitCode = code;
 }

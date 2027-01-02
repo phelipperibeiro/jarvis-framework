@@ -2,8 +2,12 @@
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { runValidate } from "../bin/commands/validate.js";
 import { parsePlan } from "../bin/lib/proofs/plan-reader.js";
+import { readCriteriaSection } from "../bin/lib/validate/architecture.js";
 import { PLAN_RULES, validatePlan } from "../bin/lib/validate/plan.js";
 import {
   ARQUITETURA,
@@ -14,6 +18,7 @@ import {
   avisos,
   erros,
   linhaDe,
+  repoRoot,
   semNumeros,
   trocar,
   workspace,
@@ -344,4 +349,141 @@ test("validate plan: o problema do outro documento sai por último e diz de onde
   const dir = workspace({ [`${SESSAO}/plan.md`]: texto });
   runValidate({ _: ["plan", "EX-1"] }, dir, { log: (l) => linhas.push(l) });
   assert.match(linhas.at(-1), /linha \d+ do architecture\.md: CA-04/);
+});
+
+test("validate plan: tarefa ou fase com número repetido é erro, com a linha", () => {
+  const conferir = (extra, mensagem) => {
+    const texto = `${PLANO.trimEnd()}\n\n${extra.join("\n")}\n`;
+    const problemas = validatePlan(texto, { architecture: ARQUITETURA, template: MODELO_PLANO });
+    const achado = problemas.find((p) => mensagem.test(p.message));
+    assert.ok(achado, problemas.map((p) => p.message).join("\n"));
+    assert.deepEqual([achado.rule, achado.level], ["formato-do-plano", "error"]);
+    assert.equal(achado.line, linhaDe(texto, extra[0]));
+  };
+  const tarefa = PLANO.match(/^### (\d+\.\d+) /m)[1];
+  conferir(
+    [
+      `### ${tarefa} Tarefa repetida [Não Iniciada ⏳]`,
+      "",
+      "**Critérios:** CA-01",
+      "",
+      "**Prova:**",
+      "- CA-01: `true`",
+    ],
+    new RegExp(`duas tarefas com o número ${tarefa.replace(".", "\\.")}`)
+  );
+  conferir(["## FASE 1: Fase repetida [Não Iniciada ⏳]"], /duas fases com o número 1/);
+  assert.deepEqual(
+    validatePlan(PLANO, { architecture: ARQUITETURA, template: MODELO_PLANO }).filter((p) =>
+      /com o número/.test(p.message)
+    ),
+    []
+  );
+
+  const w = workspace({
+    [`${SESSAO}/plan.md`]: `${PLANO.trimEnd()}\n\n## FASE 1: Fase repetida [Não Iniciada ⏳]\n`,
+  });
+  assert.equal(runValidate({ _: ["plan", "ex-1"] }, w).code, 1);
+});
+
+const TITULO_CRITERIOS = "### 1.4 Critérios de aceite";
+
+test("validate plan: seção de critérios em título de nível 2 é reconhecida", () => {
+  const validar = (architecture) => validatePlan(PLANO, { architecture, template: MODELO_PLANO });
+  assert.deepEqual(validar(ARQUITETURA), []);
+  for (const titulo of [
+    "## Critérios de aceite",
+    "# Critérios de Aceite",
+    "#### 1.4 Critérios de aceite",
+  ]) {
+    assert.deepEqual(validar(trocar(ARQUITETURA, TITULO_CRITERIOS, titulo)), [], titulo);
+  }
+
+  // Título de outro nível que termina igual, antes da 1.4, não toma o lugar dela.
+  const subtitulo = trocar(
+    ARQUITETURA,
+    TITULO_CRITERIOS,
+    `#### Origem dos critérios de aceite\n\nDo card.\n\n${TITULO_CRITERIOS}`
+  );
+  assert.deepEqual(validar(subtitulo), []);
+  const titulo = ARQUITETURA.replace(/^# .*$/m, "# Architecture: critérios de aceite");
+  assert.deepEqual(validar(titulo), []);
+  assert.equal(
+    readCriteriaSection(titulo).items.length,
+    readCriteriaSection(ARQUITETURA).items.length
+  );
+
+  // Com dois títulos que casam, vale o primeiro; um título parecido não é a seção.
+  const dois = [
+    "## Critérios de aceite",
+    "- **CA-01** — O sistema DEVE a",
+    "## Outros critérios de aceite",
+    "- **CA-02** — O sistema DEVE b",
+  ];
+  assert.deepEqual(
+    readCriteriaSection(dois.join("\n")).items.map((c) => c.id),
+    ["CA-01"]
+  );
+  const parecido = "#### 6.5.5 Critérios de Aceite para Testes\n- [ ] **CA-01** — O sistema DEVE a";
+  assert.equal(readCriteriaSection(parecido).found, false);
+});
+
+test("validate plan: sem a seção de critérios, um problema só", () => {
+  const semSecao = trocar(ARQUITETURA, TITULO_CRITERIOS, "### 1.4 Metas");
+  const problemas = validatePlan(PLANO, { architecture: semSecao, template: MODELO_PLANO });
+  assert.deepEqual(erros(problemas), ["criterio-inexistente"]);
+  assert.match(problemas[0].message, /o architecture\.md não tem a seção "Critérios de aceite"/);
+  assert.equal(problemas[0].line, linhaDe(PLANO, "**Critérios:** CA-"));
+
+  // O mesmo vale para o documento que não numerou critério nenhum.
+  const semNenhum = validatePlan(PLANO, {
+    architecture: "# A\n\n## Visão\n\ntexto\n",
+    template: MODELO_PLANO,
+  });
+  assert.deepEqual(erros(semNenhum), ["criterio-inexistente"]);
+  assert.match(semNenhum[0].message, /não tem a seção "Critérios de aceite"/);
+
+  // Plano que não cita critério nenhum segue como documento antigo: sem esse erro.
+  const SEM_SECAO = { architecture: "# A\n\n## Visão\n\ntexto\n", template: MODELO_PLANO };
+  assert.ok(!erros(validatePlan(semNumeros(PLANO), SEM_SECAO)).includes("criterio-inexistente"));
+  // A citação só na prova, ou só no campo Critérios, basta para o problema único.
+  const soNaProva = PLANO.replace(
+    /^\*\*Critérios:\*\*.*$/gm,
+    "**Critérios:** nenhum (preparação: prepara a entrega)"
+  );
+  const soNoCampo = PLANO.replace(/^(\s*- (?:\[[ x]\] )?)CA-\d+(?:, CA-\d+)*: /gm, "$1");
+  for (const plano of [soNaProva, soNoCampo]) {
+    const inexistentes = erros(validatePlan(plano, SEM_SECAO)).filter(
+      (r) => r === "criterio-inexistente"
+    );
+    assert.equal(inexistentes.length, 1);
+  }
+
+  const w = workspace({ [`${SESSAO}/architecture.md`]: semSecao });
+  const linhas = [];
+  const r = runValidate({ _: ["plan", "ex-1"] }, w, { log: (l) => linhas.push(l) });
+  assert.equal(r.code, 1);
+  assert.match(linhas.join("\n"), /1 problema\b/);
+});
+
+test("validate: erro inesperado sai com 2", () => {
+  // O plan.md é uma pasta: o erro de leitura não é do documento.
+  const w = workspace({ [`${SESSAO}/plan.md`]: null });
+  mkdirSync(join(w, SESSAO, "plan.md"));
+  const { code, error, unexpected } = runValidate({ _: ["plan", "ex-1"] }, w);
+  assert.equal(code, 2);
+  assert.match(error, /^erro inesperado: .*EISDIR/);
+  assert.equal(unexpected, true);
+
+  const cli = spawnSync(
+    process.execPath,
+    [join(repoRoot, "bin/jarvis.js"), "validate", "plan", "ex-1"],
+    {
+      cwd: w,
+      encoding: "utf8",
+    }
+  );
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.match(cli.stderr, /❌ erro inesperado: .*EISDIR/);
+  assert.doesNotMatch(cli.stdout + cli.stderr, /Nada foi conferido|\n\s+at /);
 });

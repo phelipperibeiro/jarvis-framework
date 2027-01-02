@@ -339,6 +339,25 @@ test(
 );
 
 test(
+  "proofs: comando que saiu com 0 antes do timeout não é dado como tempo esgotado",
+  { skip: process.platform === "win32" },
+  async () => {
+    // O --timeout vence nos 2 s em que o comando, já encerrado, espera o filho soltar a saída.
+    const r = await runCommand("(sleep 5 &) ; echo feito; exit 0", {
+      cwd: workspace(),
+      timeout: 1,
+    });
+    assert.deepEqual([r.code, r.timedOut, r.tail], [0, false, ["feito"]]);
+    const prova = await executar({
+      runs: { unit: "(sleep 5 &) ; echo '✓ cria a conta'" },
+      tarefas: { 1.1: ["- CA-10: `run unit | cria a conta`"] },
+      timeout: 1,
+    });
+    assert.deepEqual([prova.code, prova.rotulos], [0, ["passou"]]);
+  }
+);
+
+test(
   "proofs: filho em segundo plano não segura o comando que já saiu",
   { skip: process.platform === "win32" },
   async () => {
@@ -437,7 +456,6 @@ test("proofs: linha de cada ferramenta que conta e que não conta", () => {
     "tests/test_a.py::cria a conta PASSED [ 50%]",
     "test cria a conta ... ok",
     "[gw0] [ 50%] PASSED tests/a.py::cria a conta",
-    "ok 1 - cria a conta pending de aprovação",
   ];
   const naoConta = [
     "ok 1 - cria a conta # SKIP sem banco",
@@ -457,10 +475,84 @@ test("proofs: linha de cada ferramenta que conta e que não conta", () => {
     "# Subtest: cria a conta",
     "> node --test --test-name-pattern 'cria a conta'",
     "ok 1 - outra",
+    // É outro teste, de nome mais longo (#333).
+    "ok 1 - cria a conta pending de aprovação",
   ];
   for (const l of conta) assert.ok(showsTestRan(l, "cria a conta"), l);
   for (const l of naoConta) assert.ok(!showsTestRan(l, "cria a conta"), l);
   assert.ok(showsTestRan("ok 1 - tarefa a pular (skip) e \\#269", "tarefa a pular (skip) e #269"));
+});
+
+test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo não conta", async () => {
+  const nome = "cancela a assinatura";
+  const naoConta = [
+    "ok 1 - não cancela a assinatura inativa",
+    "ok 1 - não cancela a assinatura",
+    "ok 1 - cancela a assinatura inativa",
+    "✓ não cancela a assinatura (0.5ms)",
+    "info: cancela a assinatura",
+    "No tests found matching cancela a assinatura",
+    "INFO - cancela a assinatura",
+    "[info] > cancela a assinatura",
+    "info > cancela a assinatura",
+    "Assinatura > cancela a assinatura",
+    "Running test cancela a assinatura",
+    "Running test cancela a assinatura ...",
+    "Running test cancela a assinatura [worker 1]",
+    "INFO Starting test cancela a assinatura (3 s timeout)",
+    "+ npm test cancela a assinatura",
+    // Sozinho na linha é o título de um grupo (Mocha, Jest).
+    "  cancela a assinatura",
+    "cancela a assinatura",
+    "cancela a assinatura (legado)",
+    "test_x (a.T) ... skipped 'motivo'".replace("test_x", nome),
+    "tests/a.py::cancela a assinatura::caso PASSED",
+  ];
+  const conta = [
+    "ok 1 - cancela a assinatura",
+    "ok 1 cancela a assinatura",
+    "ok 1 - cancela a assinatura # time=1.2ms",
+    "    ✓ cancela a assinatura (3 ms)",
+    "  ✓  1 [chromium] › a.spec.ts:3:1 › cancela a assinatura (1.2s)",
+    "Assinatura > cancela a assinatura PASSED",
+    // Depois de `>`, sem sinal depois do nome, vale a marca no começo ou o arquivo de teste antes.
+    "src/assinatura.test.js > cancela a assinatura",
+    "ok 3 - Assinatura > cancela a assinatura",
+    "  Passed cancela a assinatura [1 ms]",
+    "  ✓  1 [chromium] › a.spec.ts:3:1 › cancela a assinatura (1.2m)",
+    "cancela a assinatura (3 ms)",
+    // unittest -v; com docstring, o "... ok" sai na linha seguinte.
+    "cancela a assinatura (test_a.TestA) ... ok",
+    "cancela a assinatura (test_a.TestA)",
+    // Basta uma ocorrência inteira na linha.
+    "ok 2 - não cancela a assinatura > cancela a assinatura",
+  ];
+  for (const l of naoConta) assert.ok(!showsTestRan(l, nome), l);
+  for (const l of conta) assert.ok(showsTestRan(l, nome), l);
+
+  // Título de grupo não é o teste; parâmetro colado ao nome é.
+  assert.ok(!showsTestRan("  ✓ todo list > cria a conta 3ms", "todo list"));
+  assert.ok(!showsTestRan("ok 3 - todo list > cria a conta", "todo list"));
+  assert.ok(!showsTestRan("tests/a.py::TestConta::test_x PASSED", "TestConta"));
+  assert.ok(showsTestRan("tests/a.py::test_x[caso] PASSED [ 50%]", "test_x"));
+  assert.ok(!showsTestRan("tests/a.py::test_xy PASSED", "test_x"));
+  assert.ok(showsTestRan("test_soma (test_a.TestA) ... ok", "test_soma"));
+  assert.ok(showsTestRan("test cancela a assinatura ... ok", nome));
+
+  // O nome da prova é o completo que a ferramenta imprime: com ele, Gradle e .NET contam.
+  const gradle = "MinhaClasseTest > somaValores() PASSED";
+  assert.ok(showsTestRan(gradle, "somaValores()"));
+  assert.ok(!showsTestRan(gradle, "somaValores"));
+  const dotnet = "  Passed Loja.Testes.CarrinhoTests.SomaValores [1 ms]";
+  assert.ok(showsTestRan(dotnet, "Loja.Testes.CarrinhoTests.SomaValores"));
+  assert.ok(!showsTestRan(dotnet, "SomaValores"));
+
+  const r = await executar({
+    runs: { unit: "echo 'ok 1 - não cancela a assinatura inativa'" },
+    tarefas: { 1.1: [`- CA-01: \`run unit | ${nome}\``] },
+  });
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.rotulos, ["nenhum teste rodou"]);
 });
 
 test("proofs: manual aparece e não conta", async () => {
@@ -704,6 +796,62 @@ test("proofs: sem aprovação sai com 2 e nada roda", async () => {
   assert.equal(r.code, 0);
   assert.match(r.terminal, /sem aprovação explícita/);
   assert.match(advisor.ler(), /sem aprovação explícita \(Advisor\)/);
+});
+
+test("proofs: plano só com provas riscadas sai com 2 e não grava o proofs.md", async () => {
+  const riscada = "- ~~CA-01: `run unit | cria a conta`~~ → substituído por CA-09";
+  const w = montar({ blocos: APP, tarefas: { 1.1: [riscada], 1.2: [riscada] } });
+  const { code, error } = await w.rodar();
+  assert.equal(code, 2);
+  assert.match(error, /todas as provas do plano estão riscadas/);
+  assert.ok(!existsSync(w.relatorio));
+  const lido = parsePlan(plano({ blocos: APP, tarefas: { 1.1: [riscada] } }));
+  assert.equal(mensagens(lido), "");
+  assert.match(selectProofs(lido).error, /riscadas/);
+
+  // Com uma prova de pé, a riscada não atrapalha; só com manuais, o comando segue saindo com 0.
+  const mista = montar({ blocos: APP, tarefas: { 1.1: [riscada, "- CA-09: `true`"] } });
+  assert.equal((await mista.rodar()).code, 0);
+  const manual = montar({ blocos: APP, tarefas: { 1.1: ["- CA-01: manual: abrir a tela"] } });
+  assert.equal((await manual.rodar()).code, 0);
+});
+
+test("proofs: plano com número repetido sai com 2", async () => {
+  const texto = plano({ blocos: APP, tarefas: { 1.1: ["- CA-01: `true`"] } });
+  const tarefa = [
+    "### 1.1 De novo [Não Iniciada ⏳]",
+    "",
+    "**Prova:**",
+    "- CA-01: `touch rodou`",
+    "",
+  ];
+  const w = montar({ texto: [texto, ...tarefa].join("\n") });
+  const { code, error } = await w.rodar();
+  assert.equal(code, 2);
+  assert.match(error, /linha \d+: duas tarefas com o número 1\.1/);
+  assert.ok(!existsSync(join(w.root, "app/rodou")));
+  assert.ok(!existsSync(w.relatorio));
+
+  const fase = montar({ texto: [texto, "## FASE 1: De novo [Não Iniciada ⏳]", ""].join("\n") });
+  assert.match((await fase.rodar()).error, /linha \d+: duas fases com o número 1/);
+});
+
+test("proofs: erro inesperado sai com 2, sem dizer que nada rodou", async () => {
+  // As provas passam, mas o relatório não pode ser gravado: proofs.md é uma pasta.
+  const w = montar({ blocos: APP, tarefas: { 1.1: ["- CA-01: `run unit | cria a conta`"] } });
+  mkdirSync(w.relatorio);
+  const { code, error } = await w.rodar();
+  assert.equal(code, 2);
+  assert.match(error, /^erro inesperado: .*EISDIR/);
+
+  const cli = spawnSync(
+    process.execPath,
+    [join(repoRoot, "bin/jarvis.js"), "proofs", "42", "--env", join(w.root, ".claude/ENV.md")],
+    { cwd: w.root, env: ENV, encoding: "utf8" }
+  );
+  assert.equal(cli.status, 2, cli.stderr);
+  assert.match(cli.stderr, /❌ erro inesperado: .*EISDIR/);
+  assert.doesNotMatch(cli.stdout + cli.stderr, /Nada foi executado|\n\s+at /);
 });
 
 test("proofs: chave, plano ou opção inválida sai com 2", async () => {

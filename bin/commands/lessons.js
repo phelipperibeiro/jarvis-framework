@@ -250,7 +250,8 @@ const ACTIONS = { add, list, penalize, prune };
  * @param {Record<string, unknown>} flags - `_`, as opções do subcomando, `ide`, `env`
  * @param {string} [cwd]
  * @param {{ now?: Date }} [options]
- * @returns {{ code: 0|1|2, error?: string, lines?: string[] }} 1 só quando há lição parecida
+ * @returns {{ code: 0|1|2, error?: string, unexpected?: boolean, lines?: string[] }} 1 só quando há
+ *   lição parecida; `unexpected`: o erro não é da chamada nem do arquivo das lições
  */
 export function runLessons(action, flags = {}, cwd = process.cwd(), { now = new Date() } = {}) {
   try {
@@ -260,14 +261,15 @@ export function runLessons(action, flags = {}, cwd = process.cwd(), { now = new 
     if (err instanceof LessonError || err instanceof TaskSessionError) {
       return { code: 2, error: err.message };
     }
-    throw err;
+    // Sem isto o Node sairia com 1, que aqui quer dizer "há lição parecida".
+    return { code: 2, error: `erro inesperado: ${err.message}`, unexpected: true };
   }
 }
 
 export function lessons(action, flags) {
   configureFromFlags(flags);
-  const { code, error, lines = [] } = runLessons(action, flags);
-  if (error) logger.error(`${RED}❌ ${error}${NC}\n${NOTHING_SAVED}`);
+  const { code, error, unexpected, lines = [] } = runLessons(action, flags);
+  if (error) logger.error(`${RED}❌ ${error}${NC}${unexpected ? "" : `\n${NOTHING_SAVED}`}`);
   // A parecida pede resposta: aparece mesmo com --quiet.
   else if (code === 1) logger.error(lines.join("\n"));
   else logger.info(lines.join("\n"));
