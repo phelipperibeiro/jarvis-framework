@@ -41,8 +41,8 @@ const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/
 const BEFORE_RE =
   /(?:::|(?:^|\s)(?:(?:not )?ok(?: \d+)?(?:\s+[-–])?|[>›✓✔√]|PASS:|PASSED|Passed)\s+)$/;
 
-/** `test {nome} ... ok` (Rust): a palavra sozinha também está em `Running test {nome}`. */
-const TEST_BEFORE_RE = /(?:^|\s)test\s+$/;
+/** `test {nome} ... ok` (Rust), só no começo da linha: no meio dela, é `Running test {nome} ...`. */
+const TEST_BEFORE_RE = /^\s*test\s+$/;
 
 /**
  * Sinal de resultado logo depois do nome: a duração (`3ms`, `(0.5ms)`, `(1.2m)`), `PASSED`, `... ok`,

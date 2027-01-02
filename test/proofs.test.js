@@ -494,6 +494,9 @@ test("proofs: nome dentro de outro nome, em linha de log ou em título de grupo 
     "No tests found matching cancela a assinatura",
     "INFO - cancela a assinatura",
     "Running test cancela a assinatura",
+    "Running test cancela a assinatura ...",
+    "Running test cancela a assinatura [worker 1]",
+    "INFO Starting test cancela a assinatura (3 s timeout)",
     "+ npm test cancela a assinatura",
     // Sozinho na linha é o título de um grupo (Mocha, Jest).
     "  cancela a assinatura",

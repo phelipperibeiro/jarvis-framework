@@ -78,7 +78,7 @@ O campo `Prova:` diz o que mostra que a tarefa está pronta, critério por crit�
 
 | Formato | O que prova |
 |---|---|
-| `run {nome} \| {teste}` | O comando `Run {nome}` do cabeçalho termina sem erro e o nome do teste aparece inteiro numa linha de resultado da saída. Dentro do nome de outro teste, numa linha de log ou como título de um grupo, não conta ([`jarvis proofs`](../comandos.md)) |
+| `run {nome} \| {teste}` | O comando `Run {nome}` do cabeçalho termina sem erro e o nome do teste aparece inteiro numa linha de resultado da saída. Dentro do nome de outro teste, numa linha de log como `INFO - nome` ou como título de um grupo, não conta; os limites estão no guia do [`jarvis proofs`](../comandos.md#provas-do-plano-jarvis-proofs) |
 | `{comando}` | O comando termina sem erro (bom para documentação, configuração e build) |
 | `manual: {o que conferir}` | Uma pessoa confere; só quando não há teste nem comando que sirva |
 

@@ -47,7 +47,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o
 - **`jarvis validate` acerta a seção de critérios e a cobertura do card (#333)**: a seção "Critérios de aceite" vale em qualquer nível de título, e sem ela o `validate plan` aponta um problema só, no lugar de um por critério citado. Os itens de "Instruções de entrega:" não contam como lista da cobertura, e a cobertura escrita dentro de uma citação (`>`) é contada
 - **`jarvis commit-check` não apaga mais o assunto que começa por `#` (#333)**: com `core.commentChar auto`, o caractere de comentário vem da linha de corte do `git commit -v`; sem ela, nenhuma linha é tirada. `core.commentString` e valor de mais de um caractere passam a valer como prefixo de comentário
 - **`jarvis docs publish` recusa `DEC-NOVA` na página de decisões publicada (#333)**: o lote é recusado, com a linha, em vez de gravar a decisão nova como `DEC-NaN`
-- **Erro inesperado sai com 2 no `jarvis proofs`, no `jarvis validate` e no `jarvis lessons` (#333)**: antes saía com 1, que nesses comandos quer dizer prova vermelha, documento com problema e lição parecida. A mensagem é `erro inesperado: …`, sem stack trace
+- **Erro inesperado sai com 2 no `jarvis proofs`, no `jarvis validate` e no `jarvis lessons` (#333)**: antes saía com 1, que nesses comandos quer dizer prova vermelha, documento com problema e lição parecida. A mensagem é `erro inesperado: …`, sem stack trace. O `eng.work` passa a citar esse caso e o do teste que rodou mas não foi reconhecido na saída
 
 ## [9.2.0] - 2026-12-14
 

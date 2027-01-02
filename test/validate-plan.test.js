@@ -443,6 +443,22 @@ test("validate plan: sem a seção de critérios, um problema só", () => {
   assert.deepEqual(erros(semNenhum), ["criterio-inexistente"]);
   assert.match(semNenhum[0].message, /não tem a seção "Critérios de aceite"/);
 
+  // Plano que não cita critério nenhum segue como documento antigo: sem esse erro.
+  const SEM_SECAO = { architecture: "# A\n\n## Visão\n\ntexto\n", template: MODELO_PLANO };
+  assert.ok(!erros(validatePlan(semNumeros(PLANO), SEM_SECAO)).includes("criterio-inexistente"));
+  // A citação só na prova, ou só no campo Critérios, basta para o problema único.
+  const soNaProva = PLANO.replace(
+    /^\*\*Critérios:\*\*.*$/gm,
+    "**Critérios:** nenhum (preparação: prepara a entrega)"
+  );
+  const soNoCampo = PLANO.replace(/^(\s*- (?:\[[ x]\] )?)CA-\d+(?:, CA-\d+)*: /gm, "$1");
+  for (const plano of [soNaProva, soNoCampo]) {
+    const inexistentes = erros(validatePlan(plano, SEM_SECAO)).filter(
+      (r) => r === "criterio-inexistente"
+    );
+    assert.equal(inexistentes.length, 1);
+  }
+
   const w = workspace({ [`${SESSAO}/architecture.md`]: semSecao });
   const linhas = [];
   const r = runValidate({ _: ["plan", "ex-1"] }, w, { log: (l) => linhas.push(l) });
