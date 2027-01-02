@@ -345,3 +345,38 @@ test("validate plan: o problema do outro documento sai por último e diz de onde
   runValidate({ _: ["plan", "EX-1"] }, dir, { log: (l) => linhas.push(l) });
   assert.match(linhas.at(-1), /linha \d+ do architecture\.md: CA-04/);
 });
+
+test("validate plan: tarefa ou fase com número repetido é erro, com a linha", () => {
+  const conferir = (extra, mensagem) => {
+    const texto = `${PLANO.trimEnd()}\n\n${extra.join("\n")}\n`;
+    const problemas = validatePlan(texto, { architecture: ARQUITETURA, template: MODELO_PLANO });
+    const achado = problemas.find((p) => mensagem.test(p.message));
+    assert.ok(achado, problemas.map((p) => p.message).join("\n"));
+    assert.deepEqual([achado.rule, achado.level], ["formato-do-plano", "error"]);
+    assert.equal(achado.line, linhaDe(texto, extra[0]));
+  };
+  const tarefa = PLANO.match(/^### (\d+\.\d+) /m)[1];
+  conferir(
+    [
+      `### ${tarefa} Tarefa repetida [Não Iniciada ⏳]`,
+      "",
+      "**Critérios:** CA-01",
+      "",
+      "**Prova:**",
+      "- CA-01: `true`",
+    ],
+    new RegExp(`duas tarefas com o número ${tarefa.replace(".", "\\.")}`)
+  );
+  conferir(["## FASE 1: Fase repetida [Não Iniciada ⏳]"], /duas fases com o número 1/);
+  assert.deepEqual(
+    validatePlan(PLANO, { architecture: ARQUITETURA, template: MODELO_PLANO }).filter((p) =>
+      /com o número/.test(p.message)
+    ),
+    []
+  );
+
+  const w = workspace({
+    [`${SESSAO}/plan.md`]: `${PLANO.trimEnd()}\n\n## FASE 1: Fase repetida [Não Iniciada ⏳]\n`,
+  });
+  assert.equal(runValidate({ _: ["plan", "ex-1"] }, w).code, 1);
+});

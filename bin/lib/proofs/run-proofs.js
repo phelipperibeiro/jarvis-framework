@@ -33,8 +33,27 @@ const SKIP_AFTER_RE = new RegExp(`(?:[#([]|\\.{3})\\s*(?:${SKIP_WORDS})\\b`, "i"
 const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/;
 
 /**
- * A linha mostra que o teste rodou? Conta qualquer linha com o nome, menos a de início e a de teste
- * pulado. O TAP escreve `#` e `\` com uma barra na frente, por isso a linha também é lida sem ela.
+ * O que pode vir logo antes do nome: o começo da linha, `::` colado (pytest, Rust) ou, seguido de
+ * espaço, um separador das ferramentas: `ok 1 -`, `ok 1`, `>`, `›`, a marca de passou, `PASS:`,
+ * `PASSED`, `Passed`, `test`. Espaço sozinho e `:` solto não valem: `não {nome}` e `info: {nome}`
+ * são outro teste e uma linha de log (#333).
+ */
+const BEFORE_RE =
+  /(?:^\s*|::|(?:^|\s)(?:[-–>›✓✔√]|(?:not )?ok(?: \d+)?|PASS:|PASSED|Passed|test)\s+)$/;
+
+/**
+ * O que pode vir logo depois do nome: o fim da linha, a duração (`3ms`, `(0.5ms)`, `(3 ms)`),
+ * `PASSED`, `... ok`, um colchete (`[ 50%]`, `[1 ms]`), a diretiva do TAP (`#`) ou, colado, o
+ * parâmetro do teste (`[caso]`). Mais texto é outro teste, de nome mais longo; `>`, `›`, `::` e `/`
+ * dizem que o nome é o título de um grupo.
+ */
+const AFTER_RE =
+  /^(?:\[[^\]]*\])?(?:\s*$|\s+(?:\(?\d+(?:[.,]\d+)?\s*(?:ms|s)\b\)?|PASSED\b|passed\b|ok\b|\.{3}|\[|#))/;
+
+/**
+ * A linha mostra que o teste rodou? O nome precisa estar inteiro nela (`BEFORE_RE` e `AFTER_RE`), fora
+ * da linha de início e da de teste pulado; basta uma ocorrência assim. O TAP escreve `#` e `\` com
+ * uma barra na frente, por isso a linha também é lida sem ela.
  * @param {string} line - Sem cor
  * @param {string} name
  * @returns {boolean}
@@ -42,16 +61,18 @@ const SKIP_UPPER_RE = /^\S*\s+(?:SKIP|SKIPPED|XFAIL|IGNORED|DISABLED|PENDING)\b/
 export function showsTestRan(line, name) {
   if (START_RE.test(line)) return false;
   const wanted = name.normalize("NFC");
-  for (const text of [line, line.replace(/\\([#\\])/g, "$1")]) {
+  for (const text of new Set([line, line.replace(/\\([#\\])/g, "$1")])) {
     const candidate = text.normalize("NFC");
-    const at = candidate.indexOf(wanted);
-    if (at === -1) continue;
-    const after = candidate.slice(candidate.lastIndexOf(wanted) + wanted.length);
-    return !(
-      SKIP_BEFORE_RE.test(candidate.slice(0, at).replace(PROGRESS_RE, "")) ||
-      SKIP_AFTER_RE.test(after) ||
-      SKIP_UPPER_RE.test(after)
-    );
+    for (let at = candidate.indexOf(wanted); at !== -1; at = candidate.indexOf(wanted, at + 1)) {
+      const before = candidate.slice(0, at);
+      const after = candidate.slice(at + wanted.length);
+      if (!BEFORE_RE.test(before) || !AFTER_RE.test(after)) continue;
+      const skipped =
+        SKIP_BEFORE_RE.test(before.replace(PROGRESS_RE, "")) ||
+        SKIP_AFTER_RE.test(after) ||
+        SKIP_UPPER_RE.test(after);
+      if (!skipped) return true;
+    }
   }
   return false;
 }
