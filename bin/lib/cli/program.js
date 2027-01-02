@@ -351,6 +351,7 @@ export function buildProgram() {
     .argument("[arquivo]", "Arquivo com a mensagem (o que o git passa ao hook commit-msg)")
     .option("--message <texto>", "Mensagem a conferir, no lugar do arquivo")
     .option("--key <chave>", "Chave da tarefa: exige a linha Refs: dela (padrão: a da branch)")
+    .option("--install-hook", "Grava o hook commit-msg no repositório atual, sem sobrescrever")
     // Opção sem valor é uso errado: 2, porque 1 quer dizer "a mensagem tem problema".
     .exitOverride((err) => process.exit(err.exitCode === 0 ? 0 : 2));
   withEnvOptions(withLogOptions(commitCheckCmd)).action((arquivo, options, command) =>

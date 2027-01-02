@@ -4,11 +4,13 @@ import { resolve } from "node:path";
 import { loadEnv, resolveEnvPath } from "../lib/env-loader.js";
 import { TaskSessionError, parseTaskKey } from "../lib/core/task-session.js";
 import { DEFAULT_CONVENTION, findConvention } from "../lib/commit/convention.js";
+import { installHook } from "../lib/commit/hook.js";
 import { checkMessage, cleanMessageFile, keyFromBranch } from "../lib/commit/message.js";
 import { configureFromFlags, logger } from "../lib/utils/logger.js";
 import { GREEN, YELLOW, RED, NC } from "../lib/utils/ui.js";
 
-const USAGE = 'Uso: jarvis commit-check <arquivo> | --message "<texto>" [--key <chave>]';
+const USAGE =
+  'Uso: jarvis commit-check <arquivo> | --message "<texto>" [--key <chave>]\n     jarvis commit-check --install-hook [--ide <ide>]';
 
 /** Chamada errada: nada foi conferido (saída 2). */
 class UsageError extends Error {}
@@ -96,8 +98,45 @@ export function runCommitCheck(flags = {}, cwd = process.cwd()) {
   }
 }
 
-export function commitCheck(flags) {
-  configureFromFlags(flags);
+/**
+ * Grava o hook `commit-msg` no repositório da pasta atual.
+ * @param {Record<string, unknown>} flags - `ide`
+ * @param {string} [cwd]
+ * @returns {{ code: 0|1|2, error?: string, result?: ReturnType<typeof installHook> }}
+ */
+export function runInstallHook(flags = {}, cwd = process.cwd()) {
+  const other = ["message", "key", "env", "env-file"].filter((name) => flags[name] !== undefined);
+  if (flags._?.length || other.length) {
+    return { code: 2, error: `--install-hook só aceita o --ide\n${USAGE}` };
+  }
+  try {
+    // Confere a IDE (ela vai para dentro do script) e pede o --ide quando há mais de um ENV.md.
+    resolveEnvPath(cwd, flags);
+  } catch (err) {
+    return { code: 2, error: err.message };
+  }
+  const result = installHook(cwd, flags.ide);
+  return { code: result.ok ? 0 : 1, result };
+}
+
+function showInstall(flags) {
+  const { code, error, result } = runInstallHook(flags);
+  if (error) {
+    logger.error(`❌ ${error}\nNada foi gravado.`);
+  } else if (result.ok) {
+    logger.info(`${GREEN}✅ hook gravado: ${result.path}${NC}`);
+    if (result.shared) logger.info("Ele vale para todos os worktrees deste repositório.");
+    logger.info("Para remover, apague o arquivo.");
+  } else {
+    const line = result.line
+      ? `\nPara conferir a mensagem, acrescente ao hook:\n  ${result.line}`
+      : "";
+    logger.error(`${YELLOW}⚠️  hook não gravado: ${result.reason}${NC}${line}`);
+  }
+  return code;
+}
+
+function showCheck(flags) {
   const { code, error, warning, problems = [] } = runCommitCheck(flags);
   if (error) logger.error(`❌ ${error}\nNada foi conferido.`);
   if (warning) logger.warn(`${YELLOW}⚠️  ${warning}${NC}`);
@@ -108,5 +147,16 @@ export function commitCheck(flags) {
   } else if (code === 0 && !warning) {
     logger.info(`${GREEN}✅ mensagem de commit no padrão${NC}`);
   }
-  process.exitCode = code;
+  return code;
+}
+
+export function commitCheck(flags) {
+  configureFromFlags(flags);
+  try {
+    process.exitCode = flags.installHook ? showInstall(flags) : showCheck(flags);
+  } catch (err) {
+    // Sem isto o Node sairia com 1, e o hook recusaria o commit por um defeito do Jarvis.
+    logger.error(`❌ erro inesperado: ${err.message}\nNada foi conferido.`);
+    process.exitCode = 2;
+  }
 }

@@ -3,7 +3,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -352,4 +361,155 @@ test("jarvis commit-check: mostra todos os problemas de uma vez e sai com 1", (t
   assert.match(stderr, /2 problemas/);
   assert.match(stderr, /linha 1: tipo desconhecido: "feature" → tipos aceitos: feat, fix/);
   assert.match(stderr, /linha 1: falta a linha Refs: → acrescente "Refs: 297"/);
+});
+
+// --- Hook -----------------------------------------------------------------------------------
+
+/** PATH só com o que o hook usa, e o `jarvis` que o teste escolher (nenhum, por padrão). */
+function caminho(raiz, script) {
+  const pasta = mkdtempSync(join(raiz, "bin-"));
+  for (const nome of ["git", "grep"]) {
+    const real = execFileSync("sh", ["-c", `command -v ${nome}`], { encoding: "utf8" }).trim();
+    symlinkSync(real, join(pasta, nome));
+  }
+  if (script) {
+    writeFileSync(join(pasta, "jarvis"), `#!/bin/sh\n${script}\n`);
+    chmodSync(join(pasta, "jarvis"), 0o755);
+  }
+  return pasta;
+}
+
+const ATUAL = `exec "${process.execPath}" "${BIN}" "$@"`;
+const NO_PADRAO = "feat: criar\n\nRefs: 297";
+
+const commitar = (cwd, PATH, mensagem, ...args) =>
+  spawnSync("git", ["commit", "-q", "--allow-empty", "-m", mensagem, ...args], {
+    cwd,
+    encoding: "utf8",
+    env: ambiente({ PATH }),
+  });
+
+test("commit-check --install-hook: grava o hook executável e o git recusa a mensagem errada", (t) => {
+  const { raiz, repo, git } = repositorio(t);
+  const { status, stdout } = jarvis(repo, "--install-hook");
+  const hook = join(repo, ".git/hooks/commit-msg");
+  assert.equal(status, 0);
+  assert.ok(stdout.includes(hook), stdout);
+  assert.ok(statSync(hook).mode & 0o100);
+
+  const PATH = caminho(raiz, ATUAL);
+  const recusado = commitar(repo, PATH, "ajustes");
+  assert.equal(recusado.status, 1);
+  assert.match(recusado.stderr, /não começa com um tipo/);
+  assert.equal(commitar(repo, PATH, NO_PADRAO).status, 0);
+  assert.equal(commitar(repo, PATH, "ajustes", "--no-verify").status, 0);
+  assert.equal(git("rev-list", "--count", "HEAD").trim(), "2");
+});
+
+test("commit-check --install-hook: o hook guarda a IDE da instalação", (t) => {
+  const envs = {
+    ".claude": "ARTIFACT_STYLE=human-generated\n",
+    ".cursor": "ARTIFACT_STYLE=ai-generated\n",
+  };
+  const { raiz, repo } = repositorio(t, { envs });
+  const semIde = jarvis(repo, "--install-hook");
+  assert.equal(semIde.status, 2);
+  assert.match(semIde.stderr, /--ide[^]*Nada foi gravado/);
+  assert.equal(jarvis(repo, "--install-hook", "--ide", "x; rm").status, 2);
+  assert.equal(jarvis(repo, "--install-hook", "--ide", "claude").status, 0);
+  const marca = `${NO_PADRAO}\n\nGenerated with Claude Code`;
+  assert.equal(commitar(repo, caminho(raiz, ATUAL), marca).status, 1);
+});
+
+test("commit-check --install-hook: hook existente fica idêntico e a linha é mostrada", (t) => {
+  const { raiz, repo } = repositorio(t);
+  const hook = join(repo, ".git/hooks/commit-msg");
+  const meu = "#!/bin/sh -e\necho meu hook\n";
+  mkdirSync(dirname(hook), { recursive: true });
+  writeFileSync(hook, meu, { mode: 0o755 });
+  const { status, stderr } = jarvis(repo, "--install-hook");
+  assert.equal(status, 1);
+  assert.match(stderr, /já existe um hook/);
+  assert.equal(readFileSync(hook, "utf8"), meu);
+
+  // A linha sugerida funciona dentro do hook da pessoa, mesmo com `sh -e`.
+  const linha = stderr.split("\n").find((l) => l.trim().startsWith("if "));
+  writeFileSync(hook, `${meu}${linha.trim()}\necho fim\n`);
+  const PATH = caminho(raiz, ATUAL);
+  assert.equal(commitar(repo, PATH, "ajustes").status, 1);
+  assert.match(commitar(repo, PATH, NO_PADRAO).stderr, /fim/);
+  for (const script of ["exit 1", "case $1 in --help) echo commit-check;; *) exit 2;; esac"]) {
+    assert.match(commitar(repo, caminho(raiz, script), "ajustes").stderr, /fim/, script);
+  }
+
+  rmSync(hook);
+  symlinkSync("nao-existe", hook);
+  assert.equal(jarvis(repo, "--install-hook").status, 1, "link quebrado também é hook existente");
+});
+
+test("commit-check --install-hook: com core.hooksPath não grava", (t) => {
+  const { raiz, repo, git } = repositorio(t);
+  git("config", "core.hooksPath", ".husky");
+  const { status, stderr } = jarvis(repo, "--install-hook");
+  assert.equal(status, 1);
+  assert.match(stderr, /core\.hooksPath=\.husky/);
+  assert.match(stderr, /if jarvis --help/);
+  assert.throws(() => statSync(join(repo, ".husky")));
+  assert.throws(() => statSync(join(repo, ".git/hooks/commit-msg")));
+  assert.match(jarvis(raiz, "--install-hook").stderr, /não é um repositório/);
+  assert.equal(jarvis(repo, "--install-hook", "--message", "feat: x").status, 2);
+  assert.equal(jarvis(repo, "MSG", "--install-hook").status, 2);
+});
+
+test("hook commit-msg: sem jarvis ou com jarvis antigo avisa e deixa passar", (t) => {
+  const { raiz, repo } = repositorio(t);
+  jarvis(repo, "--install-hook");
+  // O jarvis 9.2.0 responde a comando desconhecido com a ajuda e saída 1.
+  for (const script of [undefined, "echo ajuda; [ $1 = --help ]"]) {
+    const { status, stderr } = commitar(repo, caminho(raiz, script), "ajustes");
+    assert.equal(status, 0, script);
+    assert.match(stderr, /não foi conferida/, script);
+  }
+});
+
+test("hook commit-msg: saída 2 avisa e deixa passar", (t) => {
+  const { raiz, repo } = repositorio(t);
+  jarvis(repo, "--install-hook");
+  const script = "case $1 in --help) echo commit-check;; *) exit 2;; esac";
+  const { status, stderr } = commitar(repo, caminho(raiz, script), "ajustes");
+  assert.equal(status, 0);
+  assert.match(stderr, /segue sem a mensagem conferida/);
+});
+
+test("hook commit-msg: merge, fixup e worktree com git real", (t) => {
+  const { raiz, repo, git } = repositorio(t);
+  const PATH = caminho(raiz, ATUAL);
+  jarvis(repo, "--install-hook");
+  assert.equal(commitar(repo, PATH, NO_PADRAO).status, 0);
+  assert.equal(commitar(repo, PATH, "fixup! feat: criar").status, 0);
+
+  // O hook instalado a partir do worktree vai para o repositório principal e lê a branch do worktree.
+  rmSync(join(repo, ".git/hooks/commit-msg"));
+  const outro = join(raiz, "outro");
+  git("worktree", "add", "-q", "-b", "feature/300-outra", outro);
+  const { status, stdout } = jarvis(outro, "--install-hook");
+  assert.equal(status, 0);
+  assert.match(stdout, /todos os worktrees/);
+  assert.match(commitar(outro, PATH, NO_PADRAO).stderr, /"Refs: 300"/);
+  assert.equal(commitar(outro, PATH, "feat: criar\n\nRefs: 300").status, 0);
+
+  const merge = spawnSync("git", ["merge", "-q", "--no-ff", "--no-edit", "feature/300-outra"], {
+    cwd: repo,
+    encoding: "utf8",
+    env: ambiente({ PATH }),
+  });
+  assert.equal(merge.status, 0, merge.stderr);
+});
+
+test("jarvis commit-check: erro inesperado sai com 2, para o hook não recusar o commit", (t) => {
+  const { repo } = repositorio(t);
+  mkdirSync(join(repo, "CONTRIBUTING.md"));
+  const { status, stderr } = jarvis(repo, "--message", "feat: criar");
+  assert.equal(status, 2);
+  assert.match(stderr, /erro inesperado[^]*Nada foi conferido/);
 });
