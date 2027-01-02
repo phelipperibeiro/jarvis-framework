@@ -88,8 +88,19 @@ test("commit-check: sem o Refs exigido mostra a linha a acrescentar", () => {
   const [outra] = checkMessage("feat: criar\n\nRefs: 298", regras);
   assert.equal(outra.line, 3);
   assert.match(outra.message, /outra tarefa: "298"/);
-  for (const refs of ["Refs: 297", "Refs: #297", "Refs: 298, 297"]) {
+  for (const refs of [
+    "Refs: 297",
+    "Refs: #297",
+    "Refs: 298, 297",
+    "Refs: o/r#297",
+    "Refs: 297.",
+    "Refs: [#297]",
+    "Refs: https://github.com/o/r/issues/297",
+  ]) {
     passa(`feat: criar\n\n${refs}`, regras);
+  }
+  for (const refs of ["Refs: TASK-297", "Refs: 2975"]) {
+    assert.equal(checkMessage(`feat: criar\n\n${refs}`, regras).length, 1, refs);
   }
   passa("feat: criar\n\nRefs: task-12", { key: "TASK-12", refs: true });
 });
@@ -128,6 +139,11 @@ test("commit-check: marca de IA só reprova com human-generated", () => {
     "Co-Authored-By: Devin Silva <devin@exemplo.com>",
     "- corrigir o eng.advisor e a pasta .claude",
     "- ler os arquivos gerados pelo init do Codex",
+    "- criado com cursor de paginação",
+    "Gerado por engano no cursor do banco",
+    "Created by the codex parser on import.",
+    "Guia: https://github.com/features/copilot",
+    "Co-authored-by: Kiro <kiro.tanaka@empresa.com>",
   ]) {
     passa(`feat(claude): criar\n\n${legitimo}`, { noToolMarks: true });
   }
@@ -138,6 +154,7 @@ test("commit-check: merge, revert, fixup, squash e amend não são conferidos", 
   for (const texto of [
     "Merge branch 'main' into x",
     'Revert "feat: criar"',
+    'Reapply "feat: criar"',
     "fixup! feat: criar",
     "squash! qualquer",
     "amend! qualquer",
@@ -158,6 +175,10 @@ test("commit-check: sem chave na branch e sem --key o Refs não é exigido", () 
     ["fix-404-pagina", null],
     ["feature/corrigir-erro-500", null],
     ["release/9.2.0", null],
+    ["release/2027-01-01", null],
+    ["chore/2027-01-01-limpeza", null],
+    ["chore/UTF-8-support", null],
+    ["feature/SHA-256-checksums", null],
   ]) {
     assert.equal(keyFromBranch(branch), chave, branch);
   }
@@ -217,6 +238,49 @@ test("commit-check: convenção não entendida não reprova e diz o arquivo", ()
   }
   // Comentário dentro de bloco de código não é título.
   assert.equal(parseConvention("# Uso\n```bash\n# commit das mudanças\n```", "AGENTS.md"), null);
+});
+
+test("commit-check: na dúvida sobre os tipos do projeto, não recusa", () => {
+  const CC = "## Commits\nWe use Conventional Commits.\n\n";
+  for (const texto of [
+    "with types such as: feat, fix.",
+    "Os tipos mais comuns são: `feat`, `fix`.",
+    "Example types: feat, fix",
+    "| Type | Release |\n| --- | --- |\n| feat | minor |\n| fix | patch |\n\nOther types do not release.",
+    "- `feat`: a\n- `fix`: b\n\nAlso allowed:\n- `docs`: c\n- `chore`: d",
+    "Allowed types and scopes: cli, core",
+    "Branch types: feature, bugfix, hotfix",
+    "Scopes:\n- `fix`\n- `cli`",
+    "Branch prefixes:\n- `bugfix`\n- `hotfix`",
+  ]) {
+    const convencao = parseConvention(CC + texto, "CONTRIBUTING.md");
+    assert.equal(convencao.kind, "project", texto);
+    passa("feat(cli): add", convencao);
+    passa("docs: add", convencao);
+  }
+});
+
+test("commit-check: convenção só citada, opcional ou de formato próprio não é exigida", () => {
+  for (const texto of [
+    "## Commits\nWe use gitmoji instead of Conventional Commits.",
+    "## Commits\nConventional Commits are appreciated but optional.",
+    "## Commits\nWe used to follow Conventional Commits but\nno longer do.",
+    "## Commits\nConventional Commits is not required.",
+    "- Padrão de commit: `[PROJ] texto`",
+    "- Commit style: `[PROJ] text`",
+    "Commit messages\n---------------\nBe brief.",
+  ]) {
+    assert.equal(parseConvention(texto, "AGENTS.md")?.kind, "unknown", texto);
+  }
+  for (const texto of [
+    "You may add `Refs: #123`.",
+    "Add a `Refs:` footer when there is a related issue.",
+    "Rodapé `Refs: 123` quando houver tarefa.",
+    "```\nfeat: x\n\nRefs: #1\n```",
+  ]) {
+    const convencao = parseConvention(`## Commits\nConventional Commits.\n\n${texto}`, "AGENTS.md");
+    assert.deepEqual([convencao.kind, convencao.refs], ["project", false], texto);
+  }
 });
 
 // --- As duas juntas -------------------------------------------------------------------------
@@ -506,6 +570,21 @@ test("hook commit-msg: merge, fixup e worktree com git real", (t) => {
   assert.equal(merge.status, 0, merge.stderr);
 });
 
+test("hook commit-msg: assunto com #chave pelo -m é conferido como o git o grava", (t) => {
+  const { raiz, repo, git } = repositorio(t);
+  jarvis(repo, "--install-hook");
+  const PATH = caminho(raiz, ATUAL);
+  const { status, stderr } = commitar(repo, PATH, "#297 feat(cli): criar\n\nRefs: 297");
+  assert.equal(status, 0, stderr);
+  assert.match(git("log", "-1", "--format=%s"), /^#297 feat/);
+  assert.equal(commitar(repo, PATH, "#297 criar\n\nRefs: 297").status, 1);
+});
+
+test("jarvis commit-check: numa branch sem chave o Refs não é exigido", (t) => {
+  const { repo } = repositorio(t, { branch: "main" });
+  assert.equal(jarvis(repo, "--message", "feat: criar").status, 0);
+});
+
 test("jarvis commit-check: erro inesperado sai com 2, para o hook não recusar o commit", (t) => {
   const { repo } = repositorio(t);
   mkdirSync(join(repo, "CONTRIBUTING.md"));
@@ -598,4 +677,14 @@ test("commit-check: todo exemplo de commit do framework passa na conferência", 
     }
   }
   assert.equal(vistos, 8);
+});
+
+test("commit-check: o guia traz as três saídas e como instalar e remover o hook", () => {
+  const guia = ler("docs/comandos.md")
+    .split("### Mensagem de commit: `jarvis commit-check`")[1]
+    .split("\n### ")[0];
+  for (const saida of [0, 1, 2]) assert.match(guia, new RegExp(`^\\| ${saida} \\|`, "m"));
+  assert.match(guia, /jarvis commit-check --install-hook/);
+  assert.match(guia, /\*\*Remover:\*\* apague o arquivo `\.git\/hooks\/commit-msg`/);
+  assert.match(guia, /--no-verify/);
 });

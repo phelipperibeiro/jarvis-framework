@@ -46,6 +46,8 @@ function readMessage({ _: [file, ...extra] = [], message }, cwd) {
   } catch (err) {
     throw new UsageError(`não foi possível ler ${file} (${err.code})\n${USAGE}`);
   }
+  // Com -m ou -F o git avisa o hook por GIT_EDITOR=":" e não tira comentários: "#297 feat: x" é o assunto.
+  if (process.env.GIT_EDITOR === ":") return cleanMessageFile(text, null);
   const commentChar = git(cwd, "config", "core.commentChar");
   return cleanMessageFile(text, commentChar.length === 1 ? commentChar : "#");
 }

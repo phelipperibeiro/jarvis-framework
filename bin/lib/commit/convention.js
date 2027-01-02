@@ -30,8 +30,12 @@ export const DEFAULT_CONVENTION = Object.freeze({
 });
 
 const LABEL =
-  /^[\s*_-]*(?:formato d[aeo]s? )?(?:mensage(?:m|ns) de commit|commit messages?|commits?)(?: format)?[\s*_]*:/i;
-const DENIED = /(?:\bnão\b|\bnot\b|n't\b|\bsem\b|\bwithout\b)[^.\n]{0,40}conventional commits/i;
+  /^[\s*_-]*(?:(?:formato|padrão|estilo) d[aeo]s? )?(?:mensage(?:m|ns) de commit|commit messages?|commits?)(?: (?:format|style))?[\s*_]*:/i;
+// "Em vez de", "opcional", "recomendado": o projeto cita o Conventional Commits, mas não o exige.
+const NOT_REQUIRED =
+  /(?:\b(?:not?|without|instead|optional|appreciated|encouraged|recommended|prefer(?:red)?|used to|sem|em vez|ao invés|opcional|recomend\w*|prefer\w*)(?![\p{L}])|n't\b|(?<!\p{L})não(?!\p{L}))/iu;
+const CONDITIONAL =
+  /(?<!\p{L})(?:may|can|could|when|if|optional|opcional|quando|caso|se|pode|podem|houver)(?!\p{L})/iu;
 
 const TYPE = "[<{[]?(?:type|tipo)[>}\\]]?";
 const HAS_FORMAT = new RegExp(`(?<![\\w-])${TYPE}(?![\\p{L}])[^\\s:]*:`, "iu");
@@ -47,10 +51,15 @@ const WORD = /^[a-z][a-z0-9-]*$/;
 /** Marca o que está em bloco de código e o nível de cada título (fora dos blocos). */
 function readLines(text) {
   let fenced = false;
-  return text.split(/\r?\n/).map((raw) => {
+  return text.split(/\r?\n/).map((raw, index, all) => {
     const fence = /^\s*(?:```|~~~)/.test(raw);
     if (fence) fenced = !fenced;
-    const heading = !fence && !fenced && raw.match(/^(#{1,6})\s+(.*)$/);
+    const underline = /^[^\s|>*+-]/.test(raw) && all[index + 1]?.match(/^(=+|-{2,})\s*$/)?.[1];
+    const heading =
+      !fence &&
+      !fenced &&
+      (raw.match(/^(#{1,6})\s+(.*)$/) ||
+        (underline && ["", underline[0] === "=" ? "#" : "##", raw]));
     return {
       raw: fence ? "" : raw,
       fenced: fenced && !fence,
@@ -99,43 +108,65 @@ function formats(region) {
 
 const plain = (text) => text.replace(/[`*_]/g, "").trim();
 
-/** Tipos da tabela "Tipo", da lista que tem `feat` ou `fix` e da linha "Tipos: a, b, c". */
+/** O rótulo fala de outra coisa: escopos ou nomes de branch. */
+const OTHER_LIST = /scope|escopo|branch|prefix/i;
+/** O rótulo dá exemplos, não a lista fechada. */
+const OPEN_LIST =
+  /such as|e\.g\.|example|exemplo|common|comu[mn]|used|usad[oa]s|includ|inclu[ie]|(?<!\p{L})como(?!\p{L})|\betc\b|\.\.\.|…/iu;
+const MORE_TYPES = /\b(?:other|outros|demais) (?:types|tipos)\b/i;
+
+/**
+ * Tipos da tabela "Tipo", das listas (quando uma delas tem `feat` ou `fix`) e da linha "Tipos: a, b".
+ * Lista que só dá exemplos se soma aos tipos do Conventional Commits.
+ */
 function readTypes(region) {
   const types = new Set();
+  const items = [];
+  let open = false;
   let table = false;
-  let list = [];
-  const closeList = () => {
-    if (list.some((t) => /^(?:feat|fix|feature|bugfix)$/.test(t)))
-      list.forEach((t) => types.add(t));
-    list = [];
-  };
+  let label = "";
   for (const { raw, fenced } of region) {
-    if (fenced) continue;
+    if (fenced || !raw.trim()) continue;
     const cell = raw.match(/^\s*\|([^|]*)\|/)?.[1];
     if (cell === undefined) table = false;
-    else if (/^(?:type|tipo)s?$/i.test(plain(cell))) table = true;
-    else if (table && WORD.test(plain(cell))) types.add(plain(cell));
+    else if (/^(?:type|tipo)s?$/i.test(plain(cell))) table = !OTHER_LIST.test(label);
+    else if (table && WORD.test(plain(cell))) {
+      types.add(plain(cell));
+      open ||= OPEN_LIST.test(label);
+    }
+    if (cell !== undefined) continue;
 
+    const bullet = /^\s*[-*+]\s/.test(raw);
     const item = raw.match(/^\s*[-*+]\s+(?:`|\*\*)+([a-z][a-z0-9-]*)(?:`|\*\*|:)+/)?.[1];
-    if (item) list.push(item);
-    else if (raw.trim()) closeList();
+    if (item && !OTHER_LIST.test(label)) {
+      items.push(item);
+      open ||= OPEN_LIST.test(label);
+    }
+    if (!bullet) label = raw;
 
-    const named = raw.match(/\b(?:types?|tipos?)\b[^:`]*:\s*(.+)$/i)?.[1];
-    if (named) {
-      const words = named
-        .replace(/\([^)]*\)/g, "")
-        .split(/,|\||\/|\s(?:e|ou|and|or)\s/)
-        .map((part) => plain(part).replace(/\.+$/, ""));
-      const valid = words.filter((w) => WORD.test(w));
-      if (valid.length > 1) {
-        valid.filter((w) => w !== "etc").forEach((w) => types.add(w));
-        if (/\betc\b|\.\.\.|…/.test(named)) CONVENTIONAL_TYPES.forEach((w) => types.add(w));
-      }
+    const named = raw.match(/^(.*\b(?:types?|tipos?)\b[^:`]*):\s*(.+)$/i);
+    if (!named || OTHER_LIST.test(named[1])) continue;
+    const words = named[2]
+      .replace(/\([^)]*\)/g, "")
+      .split(/,|\||\/|\s(?:e|ou|and|or)\s/)
+      .map((part) => plain(part).replace(/\.+$/, ""))
+      .filter((word) => WORD.test(word) && word !== "etc");
+    if (words.length > 1) {
+      words.forEach((word) => types.add(word));
+      open ||= OPEN_LIST.test(raw);
     }
   }
-  closeList();
-  return types.size ? [...types] : CONVENTIONAL_TYPES;
+  if (items.some((t) => /^(?:feat|fix|feature|bugfix)$/.test(t)))
+    items.forEach((t) => types.add(t));
+  if (!types.size) return CONVENTIONAL_TYPES;
+  if (open || region.some(({ raw }) => MORE_TYPES.test(raw))) {
+    CONVENTIONAL_TYPES.forEach((t) => types.add(t));
+  }
+  return [...types];
 }
+
+/** As frases do texto corrido: linha quebrada no meio da frase não a separa. */
+const sentences = (body) => body.split(/\n\s*\n|\n(?=\s*[-*+#|]\s?)|[.!?](?=\s|$)/);
 
 /**
  * @param {string} text - Conteúdo do documento
@@ -149,10 +180,13 @@ export function parseConvention(text, file) {
   for (const region of regions) {
     const body = region.map((line) => line.raw).join("\n");
     const found = formats(region);
-    if (DENIED.test(body) || found.some((format) => !FORMAT.test(format))) return unknown;
-    if (!found.length && !/conventional commits/i.test(body)) continue;
+    const cited = sentences(body).filter((text) => /conventional\s+commits/i.test(text));
+    if (cited.some((text) => NOT_REQUIRED.test(text))) return unknown;
+    if (found.some((format) => !FORMAT.test(format))) return unknown;
+    if (!found.length && !cited.length) continue;
+    // Só a frase que pede a linha conta: num bloco de exemplo, não dá para saber se é obrigatória.
     const refs = region.some(
-      ({ raw }) => /\bRefs\b/.test(raw) && !/\b(?:opcional|optional)\b/i.test(raw)
+      ({ raw, fenced }) => !fenced && /\bRefs\b/.test(raw) && !CONDITIONAL.test(raw)
     );
     return { kind: "project", file, types: readTypes(region), refs };
   }

@@ -27,49 +27,55 @@ const FORMAT = "tipo(escopo): descrição";
 const SCISSORS = "------------------------ >8 ------------------------";
 
 /** Mensagens que o git escreve, ou que somem no autosquash. */
-const AUTOMATIC = /^(?:Merge |Revert "|(?:fixup|squash|amend)! )/;
+const AUTOMATIC = /^(?:Merge |(?:Revert|Reapply) "|(?:fixup|squash|amend)! )/;
 
 const TASK_KEY = "(?:\\d+|[A-Z][A-Z0-9]*-\\d+)";
+const NOT_A_TASK = /^(?:\d{4}-\d{2}(?!\d)|(?:UTF|SHA|ISO|RFC|CVE|HTTP|AES|MD|ES)-\d)/;
 const SUBJECT = /^([^\s():!]+)(?:\([^()]+\))?!?:(.*)$/;
 
 const TOOL =
   "(?:claude|anthropic|copilot|cursor|codex|chatgpt|openai|gpt-\\d|gemini|windsurf|opencode|kiro|devin)";
 const TOOL_EMAIL =
   /(?:noreply@(?:anthropic|openai)\.com|cursoragent@cursor\.com|copilot@users\.noreply\.github\.com)$/i;
-// "Claude" e "Devin" também são nomes de gente: sozinhos, só contam com e-mail de ferramenta ou sem e-mail.
+// "Claude", "Devin" e "Kiro" também são nomes de gente: sozinhos, só contam com e-mail de ferramenta ou sem e-mail.
 const TOOL_NAME =
-  /^(?:claude (?:code|opus|sonnet|haiku|fable|\d).*|(?:github )?copilot.*|cursor(?: agent)?|(?:openai )?codex.*|chatgpt.*|gpt-\d.*|gemini(?: (?:cli|code|pro|flash|\d).*)?|windsurf|opencode|kiro|devin ai.*)$/i;
-const PERSON_OR_TOOL = /^(?:claude|devin)$/i;
+  /^(?:claude (?:code|opus|sonnet|haiku|fable|\d).*|(?:github )?copilot.*|cursor(?: agent)?|(?:openai )?codex.*|chatgpt.*|gpt-\d.*|gemini(?: (?:cli|code|pro|flash|\d).*)?|windsurf|opencode|devin ai.*)$/i;
+const PERSON_OR_TOOL = /^(?:claude|devin|kiro)$/i;
+// A linha inteira é a assinatura: "criado com cursor de paginação" é texto de quem escreveu.
 const GENERATED = new RegExp(
-  `^[^\\p{L}]*(?:co-)?(?:generated|created|gerado|criado) (?:with|by|using|com|por|pelo|pela)\\b.*\\b${TOOL}\\b`,
+  `^[^\\p{L}*-]*(?:co-)?(?:generated|created|gerado|criado) (?:with|by|using|com|por|pelo|pela) ` +
+    `\\[?(?:github |openai |google )?${TOOL}(?: (?:code|cli|ai|agent|opus|sonnet|haiku|fable|[\\d.]+))*` +
+    `[\\].!]*\\s*(?:\\(.*\\)|<.*>|https?:\\S+)?\\s*$`,
   "iu"
 );
 const TOOL_LINK =
-  /https?:\/\/(?:www\.)?(?:claude\.(?:com\/claude-code|ai\/code)|chatgpt\.com\/codex|openai\.com\/codex|github\.com\/features\/copilot)\b/i;
+  /https?:\/\/(?:www\.)?(?:claude\.com\/claude-code(?![\w/-])|claude\.ai\/code\b|chatgpt\.com\/codex\b)/i;
 
 /**
  * Tira do arquivo o que o git também tira: o que vem da linha de corte (`git commit -v`) em diante e
  * as linhas de comentário. As linhas tiradas ficam vazias, para o número da linha continuar certo.
  * @param {string} text
- * @param {string} [commentChar]
+ * @param {string | null} [commentChar] - Nulo: o git não abriu o editor e vai manter essas linhas
  * @returns {string}
  */
 export function cleanMessageFile(text, commentChar = "#") {
   const lines = text.split(/\r?\n/);
-  const cut = lines.findIndex((line) => line === `${commentChar} ${SCISSORS}`);
+  const cut = lines.findIndex((line) => line === `${commentChar ?? "#"} ${SCISSORS}`);
   return (cut < 0 ? lines : lines.slice(0, cut))
-    .map((line) => (line.startsWith(commentChar) ? "" : line))
+    .map((line) => (commentChar && line.startsWith(commentChar) ? "" : line))
     .join("\n");
 }
 
 /**
  * Chave da tarefa no começo do último trecho da branch (`feature/297-titulo`, `TASK-123-titulo`).
- * Chave minúscula não é deduzida: `fix-404-pagina` viraria a tarefa `fix-404`.
+ * Chave minúscula não é deduzida: `fix-404-pagina` viraria a tarefa `fix-404`. Versão, data e nome
+ * técnico (`UTF-8`) também não são tarefa.
  * @param {string} branch
  * @returns {string | null}
  */
 export function keyFromBranch(branch) {
   const last = String(branch).split("/").pop();
+  if (NOT_A_TASK.test(last) || /^releases?\//i.test(branch)) return null;
   return last.match(new RegExp(`^(${TASK_KEY})(?=$|[-_])`))?.[1] ?? null;
 }
 
@@ -147,8 +153,9 @@ function checkRefs(lines, subjectIndex, key) {
   const refs = lines
     .map((text, index) => ({ value: text.match(/^Refs:(.*)$/i)?.[1].trim(), line: index + 1 }))
     .filter((ref, index) => index > subjectIndex && ref.value);
-  const keys = refs.flatMap((ref) => ref.value.split(/[\s,;]+/));
-  if (keys.some((k) => k.replace(/^#/, "").toLowerCase() === key.toLowerCase())) return [];
+  // Vale a chave solta, com # ou no fim de um link; não vale dentro de outra (12 em TASK-12).
+  const own = new RegExp(`(?<![\\w-])${key.replace(/[.]/g, "\\.")}(?![\\w-])`, "i");
+  if (refs.some((ref) => own.test(ref.value))) return [];
   if (!refs.length) {
     return [
       { line: lines.length, message: "falta a linha Refs:", fix: `acrescente "Refs: ${key}"` },
