@@ -146,7 +146,8 @@ export function findSimilar(lessons, text) {
 /** @throws {LessonError} */
 function findById(lessons, id) {
   const lesson = lessons.find((l) => l.id === id.toUpperCase());
-  if (!lesson) throw new LessonError(`lição não encontrada: "${id}" (veja jarvis lessons list)`);
+  if (!lesson)
+    throw new LessonError(`lição não encontrada: "${id}" (veja jarvis eng-global-lessons list)`);
   return lesson;
 }
 

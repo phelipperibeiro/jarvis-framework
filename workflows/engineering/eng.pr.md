@@ -86,10 +86,10 @@ Pergunte com `AskUserQuestion`: **"O que fazer com o PR?"**
 **Provas primeiro.** Quando o plano tem `Prova:`, veja o `proofs.md` da sessão, para todos os repositórios que a branch altera:
 
 - **Está em dia e verde:** o `Escopo:` é `plano inteiro`, o `Resultado:` é ✅ e, em cada repositório, o `Commit:` é o `HEAD` e a linha "Mudança sem commit" diz `nenhuma`. Use o resultado gravado e não rode nada do que as provas cobrem. Mostre uma linha: `✅ Provas lidas do proofs.md ({contagem do Resultado}, commit {sha}).`
-- **Não está em dia, ou não existe:** rode `jarvis proofs {TASK_MANAGER_KEY}` uma vez e mostre a linha de resultado que ele imprime. O que acabou de rodar vale, mesmo com arquivo deixado fora do PR (2.3).
+- **Não está em dia, ou não existe:** rode `jarvis eng-global-proofs {TASK_MANAGER_KEY}` uma vez e mostre a linha de resultado que ele imprime. O que acabou de rodar vale, mesmo com arquivo deixado fora do PR (2.3).
 - **Fora das provas:** se nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez; se ele não tem prova nenhuma ou só tem prova `manual:`, rode também o `Build`.
 - **Prova ou comando do `Build` vermelho, no que foi lido ou no que rodou:** pare aqui, antes do push, e mostre o que falhou. Vermelho não é pendência: a 1.3 não oferece seguir com ele. Depois da correção (1.2), volte ao começo da Fase 1.
-- **Sem `Prova:` no plano, sem o comando** (`proofs` não aparece em `jarvis --help`) **ou com saída 2:** siga o caminho abaixo. Nos dois últimos casos, avise antes: `ℹ️ Provas não conferidas pelo jarvis proofs ({comando ausente | motivo da saída 2}): rodo os comandos do plano.` Plano sem aprovação não é aprovado aqui.
+- **Sem `Prova:` no plano, sem o comando** (`eng-global-proofs` não aparece em `jarvis --help`) **ou com saída 2:** siga o caminho abaixo. Nos dois últimos casos, avise antes: `ℹ️ Provas não conferidas pelo jarvis eng-global-proofs ({comando ausente | motivo da saída 2}): rodo os comandos do plano.` Plano sem aprovação não é aprovado aqui.
 
 **Caminho sem as provas.** Rode os comandos do cabeçalho do `plan.md` (`Comandos de {repo}`), um de cada vez, na pasta indicada no bloco: cada `Run` e, no `Build`, cada comando separado por `;`. Com mais de um repositório, os de todos os que a branch altera.
 

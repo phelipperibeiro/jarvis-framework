@@ -53,7 +53,7 @@ Pergunte com `AskUserQuestion`: **"Há mudança sem commit fora da fase {N}: {ar
 ### Fase com commit
 
 1. Ache o commit pelo título e pelos arquivos dele. Commit que não é de fase nenhuma (documentação, correção da verificação) não é diferença.
-2. Com `Prova:` na fase, rode `jarvis proofs {TASK_MANAGER_KEY} --fase {N}` (sem o comando, confira as provas à mão) e marque `[Completada ✅]` só as tarefas com todas as provas verdes. A prova `manual:` fica `(a conferir)` e não trava. Sem `Prova:`, vale o commit.
+2. Com `Prova:` na fase, rode `jarvis eng-global-proofs {TASK_MANAGER_KEY} --fase {N}` (sem o comando, confira as provas à mão) e marque `[Completada ✅]` só as tarefas com todas as provas verdes. A prova `manual:` fica `(a conferir)` e não trava. Sem `Prova:`, vale o commit.
 3. Todas as tarefas verdes: a fase também fica `[Completada ✅]`. Não a refaça e não pergunte. Registre nos comentários da fase: `- **Atenção**: já estava no commit {sha}; marcada depois da conferência, sem refazer`.
 4. Prova vermelha: a tarefa continua pendente. Mostre o que falta e siga por ela.
 5. Não dá para saber de que fase é o commit: mostre-o e pergunte.

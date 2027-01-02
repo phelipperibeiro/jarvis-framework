@@ -319,7 +319,7 @@ export function buildProgram() {
       .option("--json", "Saída em JSON")
   ).action((options) => dailyReport(toLegacyFlags(options)));
 
-  const proofsCmd = cmd(program, "proofs")
+  const proofsCmd = cmd(program, "eng-global-proofs")
     .description(
       "Roda as provas do plan.md de uma tarefa (na pequena, dos passos do architecture.md) e grava o proofs.md (0 ok, 1 falhou, 2 nada rodou)"
     )
@@ -334,7 +334,7 @@ export function buildProgram() {
     proofs(toLegacyFlags(options, { _: command.args }))
   );
 
-  const validateCmd = cmd(program, "validate")
+  const validateCmd = cmd(program, "eng-global-validate")
     .description(
       "Confere a forma do architecture.md ou do plan.md de uma tarefa (na pequena, dos passos), só lendo (0 ok, 1 tem problema, 2 nada conferido)"
     )
@@ -346,7 +346,7 @@ export function buildProgram() {
     validate(toLegacyFlags(options, { _: command.args }))
   );
 
-  const commitCheckCmd = cmd(program, "commit-check")
+  const commitCheckCmd = cmd(program, "eng-global-commit-check")
     .description(
       "Confere a mensagem de commit pela convenção do projeto (0 ok, 1 tem problema, 2 nada conferido)"
     )
@@ -360,7 +360,7 @@ export function buildProgram() {
     commitCheck(toLegacyFlags(options, { _: command.args }))
   );
 
-  const lessonsCmd = cmd(program, "lessons")
+  const lessonsCmd = cmd(program, "eng-global-lessons")
     .description(
       "Lições entre tarefas, em $SESSIONS_DIR/lessons.json (0 ok, 1 há lição parecida, 2 recusado)"
     )

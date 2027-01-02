@@ -31,7 +31,7 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 | Revisão de código (`eng.dev-code-reviewer`) | Sempre na rodada 1; depois, se algo fora de `docs/` mudou |
 | Lacunas de cobertura de testes (`test-planner`) | Na rodada 1, salvo com a verificação aproveitada (abaixo); depois, se algo fora de `docs/` mudou |
 | Requisitos não funcionais: performance, segurança, quality gates (`test-architect`) | Se a feature tiver requisitos assim |
-| Testes automatizados nas mudanças (resultado do `jarvis proofs`; sem as provas, `eng-qa` + especialização registrada) | Sempre na rodada 1; depois, se algo mudou |
+| Testes automatizados nas mudanças (resultado do `jarvis eng-global-proofs`; sem as provas, `eng-qa` + especialização registrada) | Sempre na rodada 1; depois, se algo mudou |
 | Revisão de interface: TypeScript, tokens, acessibilidade (`eng.frontend.agent`) | Se houver mudança de UI |
 | Usabilidade: estados vazios, carregando, mensagens de erro (`eng.ux-designer`) | Se houver nova feature de UI ou mudança de fluxo |
 | Documentação desatualizada (`eng.docs-writer`, sem editar) — inclusive funcionalidade removida/renomeada que ainda aparece no `docs/`, e texto de histórico (comparação com versão anterior) que pertence ao Central docs, não ao guia de uso | Sempre na rodada 1; depois, se algo mudou |
@@ -41,7 +41,7 @@ O comando percorre "gates" de revisão. Alguns sempre rodam, outros só quando a
 
 | Arquivo | É aproveitado quando | Senão |
 |---|---|---|
-| `proofs.md` (resultado das provas do plano) | É do plano inteiro, do commit atual e sem mudança sem commit | As provas são refeitas uma vez, com o `jarvis proofs`, e valem para a rodada. Sem o comando, ou se ele recusar o plano, um aviso aparece e os testes rodam pelo revisor |
+| `proofs.md` (resultado das provas do plano) | É do plano inteiro, do commit atual e sem mudança sem commit | As provas são refeitas uma vez, com o `jarvis eng-global-proofs`, e valem para a rodada. Sem o comando, ou se ele recusar o plano, um aviso aparece e os testes rodam pelo revisor |
 | `verification.md` (verificação independente dos testes) | Foi feito por quem não viu a conversa, cobre a entrega inteira, não há mudança sem commit e os commits feitos depois dele só fecharam achados | O revisor de cobertura de testes roda. É o caso também de hotfix e de plano só com provas manuais |
 
 - **Com as provas aproveitadas ou refeitas**, nenhum revisor roda a suíte de novo. Prova ou build que falhou é 🔴; critério de aceite sem prova e prova manual que ninguém conferiu são 🟡.
@@ -74,7 +74,7 @@ Depois, com board, pergunta se registra o resultado como comentário no card: **
 
 ## Perguntas que ele faz
 
-- **Lições para as próximas tarefas:** da segunda rodada em diante, se ela confirmou a correção de alguma lacuna 🔴 ou 🟡, "Gravar estas {n} lições para as próximas tarefas?" → **Gravar todas**, **Escolher quais** ou **Não gravar**. Vem antes das outras perguntas do fechamento, e nada é gravado sem a sua resposta. A lacuna que o `/eng.work` já propôs não volta. Detalhes em [`jarvis lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons)
+- **Lições para as próximas tarefas:** da segunda rodada em diante, se ela confirmou a correção de alguma lacuna 🔴 ou 🟡, "Gravar estas {n} lições para as próximas tarefas?" → **Gravar todas**, **Escolher quais** ou **Não gravar**. Vem antes das outras perguntas do fechamento, e nada é gravado sem a sua resposta. A lacuna que o `/eng.work` já propôs não volta. Detalhes em [`jarvis eng-global-lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons)
 - **Critério de parada:** a revisão sempre roda e grava o relatório; o que muda é a pergunta do fim. O critério é atingido pelo **teto de rodadas** (pela urgência do `context.md`: alta 3, normal 5, baixa 8) ou por uma **rodada sem lacuna 🔴 ou 🟡 nova** (com os revisores de código e de testes tendo rodado).
 - **Teto atingido, com lacuna pendente:** antes das perguntas das lacunas, "Teto de {T} rodadas da urgência {u} atingido. Como seguir?" → **Parar e seguir para o PR** (a recomendada), **Mais uma rodada** ou **Só gerar o relatório** (como hoje). Com "Parar" e 🔴 pendente, você decide as lacunas uma a uma (nunca em bloco); com "Mais uma rodada", valem as perguntas de sempre quando há 🔴 pendente (ou 🟡 que você já tinha mandado corrigir); só com ⚪ (ou 🟡 com o teto atingido), as lacunas sem decisão já viram 🔧 Corrigir e o `/eng.work` é chamado, depois da pergunta sobre o card. Depois de corrigir (à mão ou pelo `/eng.work`), você roda o `/eng.pre-pr` de novo. A pergunta se repete em cada rodada acima do teto. A escolha e as rodadas além do teto ficam no relatório (linha do critério de parada) e no PR Brief.
 - **Com 🔴 pendente, ou 🟡 sem o critério atingido** (como hoje): "O que fazer com as {n} lacunas?" → **Corrigir todas**, **Corrigir só as bloqueadoras 🔴**, **Decidir uma a uma** ou **Só gerar o relatório**. Se o teto chegou, um aviso diz isso e a pergunta do teto (acima) vem antes.

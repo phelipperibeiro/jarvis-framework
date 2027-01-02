@@ -1,5 +1,5 @@
 /**
- * @fileoverview Regras da mensagem de commit do `jarvis commit-check` (#297). Só texto: quem lê o
+ * @fileoverview Regras da mensagem de commit do `jarvis eng-global-commit-check` (#297). Só texto: quem lê o
  * arquivo, a branch e o `ENV.md` é o comando, e quem lê a convenção do projeto é o `convention.js`.
  * @module commit/message
  */

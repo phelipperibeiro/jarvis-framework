@@ -20,10 +20,10 @@ import { configureFromFlags, logger } from "../lib/utils/logger.js";
 import { GREEN, YELLOW, RED, DIM, NC } from "../lib/utils/ui.js";
 
 const USAGE = {
-  add: 'Uso: jarvis lessons add "<lição>" --sinal S --area A[,B] --tarefa K --lugar arquivo[#item|:linha] [--mesma L-NNN | --nova]',
-  list: "Uso: jarvis lessons list [--confirmadas] [--area A[,B]]",
-  penalize: 'Uso: jarvis lessons penalize L-NNN --tarefa K --motivo "<motivo>"',
-  prune: "Uso: jarvis lessons prune [--dry-run]",
+  add: 'Uso: jarvis eng-global-lessons add "<lição>" --sinal S --area A[,B] --tarefa K --lugar arquivo[#item|:linha] [--mesma L-NNN | --nova]',
+  list: "Uso: jarvis eng-global-lessons list [--confirmadas] [--area A[,B]]",
+  penalize: 'Uso: jarvis eng-global-lessons penalize L-NNN --tarefa K --motivo "<motivo>"',
+  prune: "Uso: jarvis eng-global-lessons prune [--dry-run]",
 };
 
 const NOTHING_SAVED = "Nada foi gravado.";
@@ -187,7 +187,7 @@ function list(flags, { cwd, today }) {
   if (expired) {
     const total = count(expired, "candidata passou", "candidatas passaram");
     lines.push(
-      `${YELLOW}⚠️  ${total} de ${MAX_AGE_DAYS} dias sem se repetir; veja com jarvis lessons prune --dry-run${NC}`
+      `${YELLOW}⚠️  ${total} de ${MAX_AGE_DAYS} dias sem se repetir; veja com jarvis eng-global-lessons prune --dry-run${NC}`
     );
   }
   return { code: 0, lines };
@@ -245,7 +245,7 @@ function prune(flags, { cwd, today }) {
 const ACTIONS = { add, list, penalize, prune };
 
 /**
- * Executa um subcomando do `jarvis lessons`. Separado de `lessons` para ser testável.
+ * Executa um subcomando do `jarvis eng-global-lessons`. Separado de `lessons` para ser testável.
  * @param {"add"|"list"|"penalize"|"prune"} action
  * @param {Record<string, unknown>} flags - `_`, as opções do subcomando, `ide`, `env`
  * @param {string} [cwd]

@@ -29,11 +29,11 @@ Para cada fase do plano (ou para cada tarefa, se você escolher "Tarefa a tarefa
 2. **Implementa** o código seguindo os padrões do projeto e, na mesma tarefa, o teste que a prova
 3. **Valida localmente:** roda os comandos de teste, build, tipos e lint do cabeçalho do `plan.md`, só dos repositórios que a fase tocou, e para se algum falhar. Se o plano é anterior a esses comandos, avisa em uma linha, procura-os no `context.md` e nos arquivos do projeto e pergunta o que não achar, sem alterar o plano (a resposta fica no `context.md`, para não perguntar de novo). Com conferência manual no plano, mostra o que conferir à mão e não cria testes
    Na mesma execução, **confere a prova de cada tarefa**: procura na saída o nome do teste, roda o comando ou separa o que é manual. Com a prova verde, troca no plano o nome previsto pelo real. Prova vermelha ou teste não encontrado: para, sem completar a tarefa nem commitar
-   Quem roda e confere é o [`jarvis proofs`](../comandos.md#provas-do-plano-jarvis-proofs), com `--fase` ou `--tarefa`, e o commit só sai com saída 0. O resultado fica no `proofs.md` da sessão. Se o `jarvis` instalado não tem o comando, ele avisa em uma linha e confere lendo a saída
+   Quem roda e confere é o [`jarvis eng-global-proofs`](../comandos.md#provas-do-plano-jarvis-eng-global-proofs), com `--fase` ou `--tarefa`, e o commit só sai com saída 0. O resultado fica no `proofs.md` da sessão. Se o `jarvis` instalado não tem o comando, ele avisa em uma linha e confere lendo a saída
 4. **Analisa e implementa testes:** compara o que mudou com a tabela "Camadas e testes" do plano para achar o que as provas não cobriram, escreve os testes que faltam e revalida
 5. **Apresenta o resultado**, com a linha que comprova cada prova e quantas são manuais, para você validar, e itera se precisar
 6. **Atualiza o `plan.md`:** marca as tarefas como completadas e registra comentários; se houver mudança de direção (desvio do plano), prepara também um comentário para o card, que só sai depois da pergunta (regra de ouro)
-7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa numerada que o cita (a `X.T`, de testes, só conta quando nenhuma numerada o cita). Para achar onde ele foi entregue, busque pela tarefa e pelo critério, porque a numeração recomeça em cada tarefa: `git log --all-match --grep="TASK-123" --grep="CA-01"` Antes de cada commit, a mensagem passa pelo [`jarvis commit-check`](../comandos.md#mensagem-de-commit-jarvis-commit-check); se algo está fora do padrão, ele corrige e confere de novo.
+7. **Faz o commit da fase** (ou da tarefa, se você escolher "Um por tarefa"), com arquivos adicionados um a um e a chave da tarefa na mensagem. Quando o commit fecha critérios de aceite, o corpo os lista (`Critérios: CA-01, CA-03`); um critério fecha quando termina a última tarefa numerada que o cita (a `X.T`, de testes, só conta quando nenhuma numerada o cita). Para achar onde ele foi entregue, busque pela tarefa e pelo critério, porque a numeração recomeça em cada tarefa: `git log --all-match --grep="TASK-123" --grep="CA-01"` Antes de cada commit, a mensagem passa pelo [`jarvis eng-global-commit-check`](../comandos.md#mensagem-de-commit-jarvis-eng-global-commit-check); se algo está fora do padrão, ele corrige e confere de novo.
 8. **Pergunta** se você quer iniciar a próxima fase (ou a próxima tarefa) e espera a resposta
 
 **Na tarefa pequena** ([tamanhos de tarefa](./README.md#três-tamanhos-de-tarefa)), o plano são os passos do `architecture.md`. Ele não faz as três perguntas do início: executa os passos de uma vez, roda as provas, espera a sua validação e faz um commit só. O limite da IA conta os passos, com mínimo de um. Se a mudança passa de 3 arquivos, pede um sexto passo ou toca um tema sensível, ele para antes do commit e pergunta: **Rodar o `/eng.plan`**, **Voltar ao tamanho aprovado** ou **Parar aqui**.
@@ -59,7 +59,7 @@ A mensagem final mostra a lista. Ele não abre issue a partir dela: isso é com 
 
 ### Provas do plano inteiro
 
-Por último, antes de seguir para o próximo comando, ele roda as provas do plano inteiro com o `jarvis proofs`. Se algo falhar, para, corrige em commit próprio e roda de novo.
+Por último, antes de seguir para o próximo comando, ele roda as provas do plano inteiro com o `jarvis eng-global-proofs`. Se algo falhar, para, corrige em commit próprio e roda de novo.
 
 ### Verificação independente dos testes
 
@@ -84,7 +84,7 @@ Depois da verificação, ele propõe lições a partir do que foi corrigido ou r
 
 **Nada é gravado sem a sua resposta, e sem achado ele não pergunta.** Com duas tarefas, a lição fica confirmada e passa a aparecer no `/eng.start` e no `/eng.plan`. Se esta tarefa usou alguma lição, ele também pergunta se ela atrapalhou: a que atrapalha duas tarefas deixa de ser usada.
 
-As lições ficam só na sua máquina ([`jarvis lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons)). Se o `jarvis` instalado não tem o comando, ele avisa em uma linha e segue.
+As lições ficam só na sua máquina ([`jarvis eng-global-lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons)). Se o `jarvis` instalado não tem o comando, ele avisa em uma linha e segue.
 
 ## Retomar de onde parou
 

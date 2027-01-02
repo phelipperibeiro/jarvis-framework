@@ -1,4 +1,4 @@
-// Apoio dos testes do `jarvis validate` (#303): exemplos corretos, estragos e workspace temporário.
+// Apoio dos testes do `jarvis eng-global-validate` (#303): exemplos corretos, estragos e workspace temporário.
 import { after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

@@ -36,7 +36,7 @@ Cada fase:
 4. Calibra o plano pelo contexto (veja abaixo)
 5. Divide o trabalho em fases incrementais, ordenadas por dependência
 6. Detalha as tarefas, com os critérios de aceite (`CA-NN`) que cada uma atende ou `nenhum (preparação: …)`, e marca dependências (sequencial ou paralelo). Se o `architecture.md` não tem critérios numerados, avisa em uma linha e segue sem esse campo. Cada tarefa leva a sua prova (veja "Prova de cada tarefa"), e um teste que dependeria da tarefa seguinte junta as duas
-7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem a tarefa `X.T`, toda tarefa tem o que, onde, como e prova, e cita um critério ou diz que é preparação, todo critério tem ao menos uma prova, todo comando tem origem) e corrige antes de mostrar. Depois, o [`jarvis validate`](../comandos.md#forma-dos-documentos-jarvis-validate) confere a forma do plano; o que continuar depois de três correções aparece para você
+7. **Passe crítico:** confere o plano item a item contra o checklist das regras (toda fase cabe em cerca de 1 hora, toda fase tem a tarefa `X.T`, toda tarefa tem o que, onde, como e prova, e cita um critério ou diz que é preparação, todo critério tem ao menos uma prova, todo comando tem origem) e corrige antes de mostrar. Depois, o [`jarvis eng-global-validate`](../comandos.md#forma-dos-documentos-jarvis-eng-global-validate) confere a forma do plano; o que continuar depois de três correções aparece para você
 8. Apresenta o plano, discute ajustes e confirma com você antes de seguir
 
 Todos os status começam como não iniciados (⏳). Ao longo do `eng.work` eles passam a em progresso (⏰), completada (✅) ou bloqueada (🚫), sempre com **uma só fase em progresso por vez**.
@@ -78,11 +78,11 @@ O campo `Prova:` diz o que mostra que a tarefa está pronta, critério por crit�
 
 | Formato | O que prova |
 |---|---|
-| `run {nome} \| {teste}` | O comando `Run {nome}` do cabeçalho termina sem erro e o nome do teste aparece inteiro numa linha de resultado da saída. Dentro do nome de outro teste, numa linha de log como `INFO - nome` ou como título de um grupo, não conta; os detalhes estão no guia do [`jarvis proofs`](../comandos.md#provas-do-plano-jarvis-proofs) |
+| `run {nome} \| {teste}` | O comando `Run {nome}` do cabeçalho termina sem erro e o nome do teste aparece inteiro numa linha de resultado da saída. Dentro do nome de outro teste, numa linha de log como `INFO - nome` ou como título de um grupo, não conta; os detalhes estão no guia do [`jarvis eng-global-proofs`](../comandos.md#provas-do-plano-jarvis-eng-global-proofs) |
 | `{comando}` | O comando termina sem erro (bom para documentação, configuração e build) |
 | `manual: {o que conferir}` | Uma pessoa confere; só quando não há teste nem comando que sirva |
 
-No plano, o nome do teste é previsto. O [`eng.work`](./eng.work.md) escreve o teste junto do código, troca o nome pelo real e só completa a tarefa com a prova verde, conferida pelo [`jarvis proofs`](../comandos.md#provas-do-plano-jarvis-proofs).
+No plano, o nome do teste é previsto. O [`eng.work`](./eng.work.md) escreve o teste junto do código, troca o nome pelo real e só completa a tarefa com a prova verde, conferida pelo [`jarvis eng-global-proofs`](../comandos.md#provas-do-plano-jarvis-eng-global-proofs).
 
 Com mais de um repositório no plano, o nome do repositório vai na frente: `run api: unit | cria a conta` ou `api: npm run build`.
 
@@ -112,7 +112,7 @@ Por `MAX_AI_EXECUTION_PERCENTAGE`: de 80% para cima, plano completo validado no 
 
 - **Só planejamento:** não escreve código, não altera arquivos do projeto, não roda build nem testes
 - Fases maiores que 1 hora e tarefas vagas ("implementar a feature") não valem, e o passe crítico as pega antes de você ver o plano
-- **Lições de outras tarefas:** ele lê as confirmadas da área com o [`jarvis lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons). A que muda uma tarefa do plano é citada nela, pelo número (`L-001`)
+- **Lições de outras tarefas:** ele lê as confirmadas da área com o [`jarvis eng-global-lessons`](../comandos.md#lições-entre-tarefas-jarvis-lessons). A que muda uma tarefa do plano é citada nela, pelo número (`L-001`)
 - **Ajustes contados:** cada "Ajustar o plano" soma 1 em "Ajustes antes da aprovação" no cabeçalho do `plan.md`, e o número vai para o PR
 - O plano só está pronto quando você o **valida**
 - Tudo em português (pt-BR)

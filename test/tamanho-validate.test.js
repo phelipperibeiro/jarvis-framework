@@ -1,4 +1,4 @@
-// Testes do `jarvis validate` por tamanho da tarefa (#311): marcas do template, documento curto e passos.
+// Testes do `jarvis eng-global-validate` por tamanho da tarefa (#311): marcas do template, documento curto e passos.
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";

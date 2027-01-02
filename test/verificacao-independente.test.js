@@ -211,7 +211,7 @@ test("eng.work: uma passada de correção, em commit próprio, com proofs em 0",
     /abra o arquivo e a linha do achado/,
     /Discordou: ele fica `aberto`, com o motivo/,
     /\*\*uma passada só\*\*/,
-    /\*\*commit próprio\*\*.*só com o `jarvis proofs \{TASK_MANAGER_KEY\}` do plano inteiro em 0/,
+    /\*\*commit próprio\*\*.*só com o `jarvis eng-global-proofs \{TASK_MANAGER_KEY\}` do plano inteiro em 0/,
   ]);
 });
 

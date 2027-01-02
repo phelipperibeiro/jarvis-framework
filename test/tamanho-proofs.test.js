@@ -1,4 +1,4 @@
-// Testes do tamanho da tarefa (#311): leitor dos passos, documento que vale e `jarvis proofs`.
+// Testes do tamanho da tarefa (#311): leitor dos passos, documento que vale e `jarvis eng-global-proofs`.
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";

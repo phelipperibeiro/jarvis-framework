@@ -1,4 +1,4 @@
-// Testes do `jarvis proofs` (#304): leitor do plan.md, execução das provas, relatório e comando.
+// Testes do `jarvis eng-global-proofs` (#304): leitor do plan.md, execução das provas, relatório e comando.
 // Rode com: npm run test:filtro
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
@@ -846,7 +846,13 @@ test("proofs: erro inesperado sai com 2, sem dizer que nada rodou", async () => 
 
   const cli = spawnSync(
     process.execPath,
-    [join(repoRoot, "bin/jarvis.js"), "proofs", "42", "--env", join(w.root, ".claude/ENV.md")],
+    [
+      join(repoRoot, "bin/jarvis.js"),
+      "eng-global-proofs",
+      "42",
+      "--env",
+      join(w.root, ".claude/ENV.md"),
+    ],
     { cwd: w.root, env: ENV, encoding: "utf8" }
   );
   assert.equal(cli.status, 2, cli.stderr);
@@ -903,7 +909,7 @@ test("proofs: o CLI sai com 0, 1 e 2 e grava o proofs.md", () => {
   });
   // De dentro do repositório: o ENV.md do workspace é achado subindo as pastas.
   const cli = (...args) =>
-    spawnSync(process.execPath, [join(repoRoot, "bin/jarvis.js"), "proofs", ...args], {
+    spawnSync(process.execPath, [join(repoRoot, "bin/jarvis.js"), "eng-global-proofs", ...args], {
       cwd: join(w.root, "app"),
       env: { ...ENV, IDE: "", JARVIS_ENV_FILE: "" },
       encoding: "utf8",

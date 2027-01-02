@@ -974,18 +974,18 @@ Não pergunte de novo o que as exceções 8 a 8.3 do Upgrade já resolveram nest
 
 ### 9.6 Hook que confere a mensagem de commit (opcional)
 
-Roda depois do passo 9.5, na criação do `ENV.md` (arquivo novo ou opção A) e no **Upgrade (C)**. Não roda na atualização (B) nem ao cancelar (D). O hook `commit-msg` chama o `jarvis commit-check`, que recusa a mensagem fora da convenção de commit do projeto.
+Roda depois do passo 9.5, na criação do `ENV.md` (arquivo novo ou opção A) e no **Upgrade (C)**. Não roda na atualização (B) nem ao cancelar (D). O hook `commit-msg` chama o `jarvis eng-global-commit-check`, que recusa a mensagem fora da convenção de commit do projeto.
 
-1. **Comando:** se `commit-check` não aparece em `jarvis --help`, pule o passo e avise em uma linha.
+1. **Comando:** se `eng-global-commit-check` não aparece em `jarvis --help`, pule o passo e avise em uma linha.
 2. **Repositórios:** no modo projeto, a raiz; no modo workspace, os de `WORKSPACE_REPOS` ou, com a variável vazia, todas as subpastas com `.git`. Ficam fora da pergunta, cada um com um aviso:
-   - o que já tem o arquivo `commit-msg` na pasta de `git -C {repo} rev-parse --git-path hooks` (se ele começa por `# Gravado por "jarvis commit-check`, logo abaixo do `#!/bin/sh`, diga só que o hook já está lá);
+   - o que já tem o arquivo `commit-msg` na pasta de `git -C {repo} rev-parse --git-path hooks` (se ele começa por `# Gravado por "jarvis eng-global-commit-check`, logo abaixo do `#!/bin/sh`, diga só que o hook já está lá);
    - o que tem `git -C {repo} config core.hooksPath` definido (Husky e parecidos).
 
    Nenhum repositório sobrou: só os avisos, sem pergunta.
 3. **Pergunta**, com `AskUserQuestion`: **"Instalar o hook que confere a mensagem de commit?"**. Diga que ele fica só na máquina da pessoa (`.git/hooks/`), que um commit com `--no-verify` o pula e que apagar o arquivo o remove.
    - Um repositório: **Não instalar (como hoje)** | **Instalar**.
    - Vários: **Não instalar (como hoje)** | **Em todos ({n})** | **Escolher quais** (depois, pergunte quais; com mais de 4, lista numerada em texto).
-4. **Gravação:** em cada repositório escolhido, rode dentro dele `jarvis commit-check --install-hook --ide {ide}`. Quem grava é o CLI, que nunca sobrescreve um hook: **não escreva o arquivo à mão**. Saída diferente de 0: mostre o motivo e a linha que ele sugere acrescentar, e siga para o próximo.
+4. **Gravação:** em cada repositório escolhido, rode dentro dele `jarvis eng-global-commit-check --install-hook --ide {ide}`. Quem grava é o CLI, que nunca sobrescreve um hook: **não escreva o arquivo à mão**. Saída diferente de 0: mostre o motivo e a linha que ele sugere acrescentar, e siga para o próximo.
 5. **Resumo:** em uma linha, onde o hook foi gravado e onde não foi, com o motivo.
 
 Sem resposta, vale **Não instalar (como hoje)**.

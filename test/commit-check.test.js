@@ -1,4 +1,4 @@
-// Testes do `jarvis commit-check` (#297): regras da mensagem, convenção do projeto, comando, hook e
+// Testes do `jarvis eng-global-commit-check` (#297): regras da mensagem, convenção do projeto, comando, hook e
 // os textos do framework que o chamam. Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -332,13 +332,13 @@ function repositorio(t, { branch = "feature/297-commit-check", envs = {}, arquiv
 }
 
 const jarvis = (cwd, ...args) =>
-  spawnSync(process.execPath, [BIN, "commit-check", ...args], {
+  spawnSync(process.execPath, [BIN, "eng-global-commit-check", ...args], {
     cwd,
     encoding: "utf8",
     env: ambiente(),
   });
 
-test("jarvis commit-check: mensagem no padrão sai com 0 e sem saída de erro", (t) => {
+test("jarvis eng-global-commit-check: mensagem no padrão sai com 0 e sem saída de erro", (t) => {
   const { repo } = repositorio(t);
   const ok = jarvis(repo, "--message", "297 feat(cli): criar\n\nRefs: 297");
   assert.deepEqual([ok.status, ok.stderr], [0, ""]);
@@ -347,7 +347,7 @@ test("jarvis commit-check: mensagem no padrão sai com 0 e sem saída de erro", 
   assert.equal(jarvis(repo, "--message", "feat: criar").status, 1);
 });
 
-test("jarvis commit-check: a convenção do projeto dispensa o Refs, e o --key o exige", (t) => {
+test("jarvis eng-global-commit-check: a convenção do projeto dispensa o Refs, e o --key o exige", (t) => {
   const { repo, raiz } = repositorio(t, {
     arquivos: { "CONTRIBUTING.md": "# Commits\nConventional Commits\n- `feat`: novo\n" },
   });
@@ -359,7 +359,7 @@ test("jarvis commit-check: a convenção do projeto dispensa o Refs, e o --key o
   assert.equal(jarvis(raiz, "--message", "feat: criar").status, 0);
 });
 
-test("jarvis commit-check: lê a mensagem do arquivo", (t) => {
+test("jarvis eng-global-commit-check: lê a mensagem do arquivo", (t) => {
   const { repo, git } = repositorio(t);
   const arquivo = join(repo, "MSG");
   writeFileSync(arquivo, "feat: criar\n\nRefs: 297\n# comentário\n");
@@ -417,7 +417,7 @@ test("commit-check: commentString e valor de mais de um caractere valem como pre
   assert.equal(jarvis(repo, "MSG").status, 1);
 });
 
-test("jarvis commit-check: convenção não entendida sai com 0 e avisa", (t) => {
+test("jarvis eng-global-commit-check: convenção não entendida sai com 0 e avisa", (t) => {
   const { repo } = repositorio(t, { arquivos: { "AGENTS.md": "## Commits\nSeja breve.\n" } });
   const { status, stderr } = jarvis(repo, "--message", "qualquer texto");
   assert.equal(status, 0);
@@ -425,7 +425,7 @@ test("jarvis commit-check: convenção não entendida sai com 0 e avisa", (t) =>
   assert.equal(jarvis(repo, "--message", "qualquer texto", "--key", "297").status, 1);
 });
 
-test("jarvis commit-check: o ARTIFACT_STYLE vem do ENV.md", (t) => {
+test("jarvis eng-global-commit-check: o ARTIFACT_STYLE vem do ENV.md", (t) => {
   const texto = "feat: criar\n\nRefs: 297\nCo-Authored-By: Claude <noreply@anthropic.com>";
   const humano = { ".claude": "ARTIFACT_STYLE=human-generated\n" };
   const { repo } = repositorio(t, { envs: humano });
@@ -446,7 +446,7 @@ test("jarvis commit-check: o ARTIFACT_STYLE vem do ENV.md", (t) => {
   assert.equal(jarvis(duas.repo, "--message", texto, "--ide", "cursor").status, 0);
 });
 
-test("jarvis commit-check: chamada errada sai com 2 e diz que nada foi conferido", (t) => {
+test("jarvis eng-global-commit-check: chamada errada sai com 2 e diz que nada foi conferido", (t) => {
   const { repo } = repositorio(t, { arquivos: { MSG: "feat: criar\n" } });
   for (const args of [
     [],
@@ -465,7 +465,7 @@ test("jarvis commit-check: chamada errada sai com 2 e diz que nada foi conferido
   assert.equal(jarvis(repo, "--message").status, 2);
 });
 
-test("jarvis commit-check: mostra todos os problemas de uma vez e sai com 1", (t) => {
+test("jarvis eng-global-commit-check: mostra todos os problemas de uma vez e sai com 1", (t) => {
   const { repo } = repositorio(t);
   const { status, stdout, stderr } = jarvis(repo, "--message", "feature: criar");
   assert.deepEqual([status, stdout], [1, ""]);
@@ -549,7 +549,10 @@ test("commit-check --install-hook: hook existente fica idêntico e a linha é mo
   const PATH = caminho(raiz, ATUAL);
   assert.equal(commitar(repo, PATH, "ajustes").status, 1);
   assert.match(commitar(repo, PATH, NO_PADRAO).stderr, /fim/);
-  for (const script of ["exit 1", "case $1 in --help) echo commit-check;; *) exit 2;; esac"]) {
+  for (const script of [
+    "exit 1",
+    "case $1 in --help) echo eng-global-commit-check;; *) exit 2;; esac",
+  ]) {
     assert.match(commitar(repo, caminho(raiz, script), "ajustes").stderr, /fim/, script);
   }
 
@@ -586,7 +589,7 @@ test("hook commit-msg: sem jarvis ou com jarvis antigo avisa e deixa passar", (t
 test("hook commit-msg: saída 2 avisa e deixa passar", (t) => {
   const { raiz, repo } = repositorio(t);
   jarvis(repo, "--install-hook");
-  const script = "case $1 in --help) echo commit-check;; *) exit 2;; esac";
+  const script = "case $1 in --help) echo eng-global-commit-check;; *) exit 2;; esac";
   const { status, stderr } = commitar(repo, caminho(raiz, script), "ajustes");
   assert.equal(status, 0);
   assert.match(stderr, /segue sem a mensagem conferida/);
@@ -627,12 +630,12 @@ test("hook commit-msg: assunto com #chave pelo -m é conferido como o git o grav
   assert.equal(commitar(repo, PATH, "#297 criar\n\nRefs: 297").status, 1);
 });
 
-test("jarvis commit-check: numa branch sem chave o Refs não é exigido", (t) => {
+test("jarvis eng-global-commit-check: numa branch sem chave o Refs não é exigido", (t) => {
   const { repo } = repositorio(t, { branch: "main" });
   assert.equal(jarvis(repo, "--message", "feat: criar").status, 0);
 });
 
-test("jarvis commit-check: erro inesperado sai com 2, para o hook não recusar o commit", (t) => {
+test("jarvis eng-global-commit-check: erro inesperado sai com 2, para o hook não recusar o commit", (t) => {
   const { repo } = repositorio(t);
   mkdirSync(join(repo, "CONTRIBUTING.md"));
   const { status, stderr } = jarvis(repo, "--message", "feat: criar");
@@ -646,7 +649,8 @@ const WORK = ler("workflows/engineering/eng.work.md");
 const PR = ler("workflows/engineering/eng.pr.md");
 const SKILL_PR = ler("skills/eng-global-pr/SKILL.md");
 const INIT = ler("skills/jarvis-init/SKILL.md");
-const CHAMADA = 'jarvis commit-check --message "{mensagem inteira}" --key {TASK_MANAGER_KEY}';
+const CHAMADA =
+  'jarvis eng-global-commit-check --message "{mensagem inteira}" --key {TASK_MANAGER_KEY}';
 
 /** Da linha do título até o próximo título numerado do mesmo nível ou acima (`# x` é comentário de bash). */
 function secao(texto, titulo) {
@@ -671,14 +675,17 @@ test("eng-global-pr: confere os dois commits que descreve", () => {
   assert.ok(passo3.includes(CHAMADA));
   assert.match(passo3, /\*\*Saída 1:\*\*.*só commite com a saída 0/);
   const passo7 = secao(SKILL_PR, "### 7. Processar Code Review");
-  assert.match(passo7, /Antes do commit, confira a mensagem com o `jarvis commit-check`/);
+  assert.match(
+    passo7,
+    /Antes do commit, confira a mensagem com o `jarvis eng-global-commit-check`/
+  );
 });
 
 test("eng.work e eng-global-pr: sem o commit-check avisam uma vez e seguem", () => {
   for (const texto of [WORK, SKILL_PR]) {
     assert.match(
       texto,
-      /`commit-check` não aparece em `jarvis --help`:\*\* avise uma vez.*commite como sempre/
+      /`eng-global-commit-check` não aparece em `jarvis --help`:\*\* avise uma vez.*commite como sempre/
     );
     assert.match(texto, /sem número de controle, chame sem o `--key`/);
   }
@@ -703,7 +710,7 @@ test("jarvis-init: o hook é gravado pelo CLI em cada repositório escolhido", (
   const passo = secao(INIT, "### 9.6 Hook que confere a mensagem de commit");
   assert.match(
     passo,
-    /em cada repositório escolhido.*`jarvis commit-check --install-hook --ide \{ide\}`/
+    /em cada repositório escolhido.*`jarvis eng-global-commit-check --install-hook --ide \{ide\}`/
   );
   assert.match(passo, /não escreva o arquivo à mão/);
   assert.match(passo, /core\.hooksPath/);
@@ -728,10 +735,10 @@ test("commit-check: todo exemplo de commit do framework passa na conferência", 
 
 test("commit-check: o guia traz as três saídas e como instalar e remover o hook", () => {
   const guia = ler("docs/comandos.md")
-    .split("### Mensagem de commit: `jarvis commit-check`")[1]
+    .split("### Mensagem de commit: `jarvis eng-global-commit-check`")[1]
     .split("\n### ")[0];
   for (const saida of [0, 1, 2]) assert.match(guia, new RegExp(`^\\| ${saida} \\|`, "m"));
-  assert.match(guia, /jarvis commit-check --install-hook/);
+  assert.match(guia, /jarvis eng-global-commit-check --install-hook/);
   assert.match(guia, /\*\*Remover:\*\* apague o arquivo `\.git\/hooks\/commit-msg`/);
   assert.match(guia, /--no-verify/);
 });

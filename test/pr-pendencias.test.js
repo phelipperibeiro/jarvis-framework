@@ -54,7 +54,7 @@ test("eng.pr: proofs.md verde e em dia dispensa rodar", () => {
     /o `Commit:` é o `HEAD` e a linha "Mudança sem commit" diz `nenhuma`/,
     /Use o resultado gravado e não rode nada do que as provas cobrem/,
   ]);
-  // Os rótulos citados são os que o `jarvis proofs` grava.
+  // Os rótulos citados são os que o `jarvis eng-global-proofs` grava.
   const repo = { name: "api", folder: "." };
   const proofs = buildReport({
     key: "1",
@@ -74,7 +74,7 @@ test("eng.pr: proofs.md verde e em dia dispensa rodar", () => {
 
 test("eng.pr: proofs.md ausente ou desatualizado refaz as provas uma vez", () => {
   const provas = secao(PR, PROVAS);
-  exige(PR, linha(PR, provas, "- **Não está em dia, ou não existe:**"), [/rode `jarvis proofs \{TASK_MANAGER_KEY\}` uma vez e mostre a linha de resultado/]);
+  exige(PR, linha(PR, provas, "- **Não está em dia, ou não existe:**"), [/rode `jarvis eng-global-proofs \{TASK_MANAGER_KEY\}` uma vez e mostre a linha de resultado/]);
   exige(PR, linha(PR, provas, "- **Fora das provas:**"), [
     /nenhuma prova usa o `Run` de um repositório tocado, rode-o uma vez/,
     /não tem prova nenhuma ou só tem prova `manual:`, rode também o `Build`/,
@@ -84,9 +84,9 @@ test("eng.pr: proofs.md ausente ou desatualizado refaz as provas uma vez", () =>
 test("eng.pr: sem Prova, sem o comando ou com saída 2 roda Run e Build como hoje", () => {
   const provas = secao(PR, PROVAS);
   exige(PR, linha(PR, provas, "- **Sem `Prova:` no plano, sem o comando**"), [
-    /`proofs` não aparece em `jarvis --help`/,
+    /`eng-global-proofs` não aparece em `jarvis --help`/,
     /com saída 2:\*\* siga o caminho abaixo/,
-    /ℹ️ Provas não conferidas pelo jarvis proofs/,
+    /ℹ️ Provas não conferidas pelo jarvis eng-global-proofs/,
     /Plano sem aprovação não é aprovado aqui/,
   ]);
   const caminho = provas.indexOf("**Caminho sem as provas.** Rode os comandos do cabeçalho do `plan.md`");
@@ -218,7 +218,7 @@ test("eng-global-pr: chamado pelo eng.pr não roda os testes de novo", () => {
 
 test("guia do eng.pr: explica as provas aproveitadas, as pendências e a pergunta", () => {
   exige(GUIA, read(GUIA), [
-    /Com o `proofs\.md` verde, do plano inteiro e do commit atual, usa o resultado e não roda os testes; se ele falta ou está desatualizado, roda o `jarvis proofs` uma vez/,
+    /Com o `proofs\.md` verde, do plano inteiro e do commit atual, usa o resultado e não roda os testes; se ele falta ou está desatualizado, roda o `jarvis eng-global-proofs` uma vez/,
     /\*\*Só quando há pendência sem resposta:\*\*.*\*\*Parar aqui para resolver\*\* ou \*\*Seguir e registrar no PR \(como hoje\)\*\*/,
   ]);
   exige(GUIA, secao(GUIA, "Pendências antes do PR"), [

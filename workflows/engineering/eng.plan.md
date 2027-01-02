@@ -147,12 +147,12 @@ Pela senioridade da área registrada no `context.md` (`jarvis-context-detect`):
 **Lições de outras tarefas:** leia as confirmadas da área da tarefa por "Carregar" de `$IDE/rules-on-demand/engineering/eng.lessons-rules.md`, e só por este comando:
 
 ```bash
-jarvis lessons list --confirmadas --area {área}
+jarvis eng-global-lessons list --confirmadas --area {área}
 ```
 
 - **A lição mudou uma tarefa do plano:** cite-a na própria tarefa, em "Como fazer", pelo número (`L-003`) e com o que mudou. A seção 2.6 do `architecture.md` já foi aprovada: não a reescreva.
 - **Nenhuma mudou nada:** siga sem citar.
-- **`lessons` não aparece em `jarvis --help`:** mostre o aviso de uma linha da regra e siga.
+- **`eng-global-lessons` não aparece em `jarvis --help`:** mostre o aviso de uma linha da regra e siga.
 
 ### Fase 2: Pesquisa no Codebase
 
@@ -210,7 +210,7 @@ jarvis lessons list --confirmadas --area {área}
 ### Fase 4: Validação
 
 0. **Passe crítico**, antes de apresentar: percorra o "Checklist de Conclusão" de `eng.plan-rules.md` item a item contra o `plan.md` (toda fase cabe em cerca de 1 hora; toda fase tem a tarefa `X.T`; toda tarefa tem o que, onde, como e prova; todo `CA-NN` não riscado aparece em ao menos uma prova; todo `run {nome}` tem o `Run {nome}` no cabeçalho; nenhum teste espera uma tarefa seguinte; toda tarefa cita ao menos um `CA-NN` que existe no `architecture.md` ou diz que é preparação ou que confere a fase (não vale para `architecture.md` sem `CA-NN`); todo comando do cabeçalho tem origem, e a origem o contém; a tabela "Camadas e testes" está preenchida, salvo em hotfix; dependências explícitas; status iniciais ⏳) e corrija o plano antes de mostrar. Registre o resultado nos comentários da última fase: `Passe crítico: {n} itens conferidos, {m} corrigidos`. Parecido com o `Reflection` (ver #171), como o passe crítico do `eng.start` (Fase 4.4).
-1. **Conferência de forma**, depois do passe crítico e antes de apresentar: rode `jarvis validate plan {TASK_MANAGER_KEY}` e corrija o que ele apontar, em até três rodadas, por "Conferência de forma" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` (leia só essa seção). O que só a pessoa sabe vira questão, e o que sobrar é mostrado com o plano. Se `validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência do item 0
+1. **Conferência de forma**, depois do passe crítico e antes de apresentar: rode `jarvis eng-global-validate plan {TASK_MANAGER_KEY}` e corrija o que ele apontar, em até três rodadas, por "Conferência de forma" de `$IDE/rules-on-demand/engineering/eng.start-rules.md` (leia só essa seção). O que só a pessoa sabe vira questão, e o que sobrar é mostrado com o plano. Se `eng-global-validate` não aparece em `jarvis --help`, avise em uma linha e siga com a conferência do item 0
 2. **Apresentar** o plano ao humano, com o consolidado de links da sessão (regra 5 de `eng.transitions-rules.md`: `context.md`, `architecture.md` e o `plan.md` novo)
 3. **Discutir** ajustes necessários
 4. **Atualizar** `architecture.md` se houver mudanças arquiteturais; critério que muda segue "Mudança de critério" de `eng.start-rules.md` (número novo, o antigo riscado). Ele já está aprovado: a mudança passa por "Mudança depois da aprovação" de `eng.transitions-rules.md`, com uma pergunta só

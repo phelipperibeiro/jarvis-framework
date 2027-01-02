@@ -1,6 +1,6 @@
 /**
  * @fileoverview Chave e pasta da sessão de uma tarefa, para os comandos que leem os documentos dela
- * (`jarvis proofs`, `jarvis validate`) e para o que guarda algo ao lado dela (`jarvis lessons`).
+ * (`jarvis eng-global-proofs`, `jarvis eng-global-validate`) e para o que guarda algo ao lado dela (`jarvis eng-global-lessons`).
  * A chave vira nome de pasta: a validação é o que impede `../`.
  * @module core/task-session
  */

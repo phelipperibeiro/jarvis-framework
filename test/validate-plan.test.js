@@ -1,4 +1,4 @@
-// Testes do `jarvis validate plan` (#303): campos do leitor, regras do plan.md e comando.
+// Testes do `jarvis eng-global-validate plan` (#303): campos do leitor, regras do plan.md e comando.
 // Rode com: npm run test:filtro
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -477,7 +477,7 @@ test("validate: erro inesperado sai com 2", () => {
 
   const cli = spawnSync(
     process.execPath,
-    [join(repoRoot, "bin/jarvis.js"), "validate", "plan", "ex-1"],
+    [join(repoRoot, "bin/jarvis.js"), "eng-global-validate", "plan", "ex-1"],
     {
       cwd: w,
       encoding: "utf8",

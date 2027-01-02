@@ -84,7 +84,7 @@ As fases seguem as do workflow `eng.pr`, com o mesmo número.
 ### Fase 1: Validação Pré-PR
 
 1. **Mudança sem commit:** perguntada primeiro, antes das provas (texto na Fase 2.3 do workflow).
-2. **Provas:** com `Prova:` no plano, vale o `proofs.md` em dia e verde; desatualizado ou ausente, o `jarvis proofs` roda uma vez. Vermelho para o comando.
+2. **Provas:** com `Prova:` no plano, vale o `proofs.md` em dia e verde; desatualizado ou ausente, o `jarvis eng-global-proofs` roda uma vez. Vermelho para o comando.
 3. **Pendências** (Fase 1.3 do workflow): fase aberta, achado aberto e lacuna 🔴 sem decisão numa lista só. Uma pergunta, só se alguma não tem resposta gravada; o que segue vai para "Pendências aceitas" do `pull-request.md`.
 
 **Sem as provas:** rodar os comandos do cabeçalho do `plan.md`, como na Fase 1.1 do workflow `eng.pr`: cada `Run` (testes) e cada comando do `Build` (build, tipos e lint). Sem eles no plano, vale a ordem de lá (`context.md`, arquivos do projeto, pergunta); nunca inventar o comando.
